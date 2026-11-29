@@ -466,6 +466,22 @@ export async function saveAbsenceSession(_: any, fd: FormData) {
   return { ok: "Saved", at: Date.now() };
 }
 
+export async function bulkReplace(_: any, fd: FormData) {
+  await requireAdmin();
+  const ids = fd.getAll("sid").map(Number).filter(Boolean);
+  if (!ids.length) return { error: "Tick at least one class." };
+  const t = (k: string) => { const v = str(fd, k); if (!v) return null; const [h, m] = v.split(":").map(Number); return h * 60 + m; };
+  const rd = str(fd, "repl_date"), rs = t("repl_start"), re = t("repl_end"), venue = str(fd, "repl_venue")?.toUpperCase() ?? null;
+  if (!rd) return { error: "Choose the replacement date." };
+  if (rs === null || re === null) return { error: "Add the start and end time." };
+  if (re <= rs) return { error: "End must be after start." };
+  const done = fd.get("repl_done") === "on";
+  await db()`UPDATE absence_sessions SET outcome='replace', covered_by=NULL, repl_date=${rd}, repl_start=${rs}, repl_end=${re}, repl_venue=${venue}, repl_done=${done}
+    WHERE id = ANY(${ids}::int[])`;
+  revalidatePath("/admin/absences", "layout");
+  return { ok: `${ids.length} class${ids.length > 1 ? "es" : ""} set`, at: Date.now() };
+}
+
 export async function updateAbsence(fd: FormData) {
   await requireAdmin();
   const id = num(fd, "id");

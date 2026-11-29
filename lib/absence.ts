@@ -13,7 +13,8 @@ export async function absenceList() {
   return db().query(`SELECT a.id, to_char(a.start_date,'YYYY-MM-DD') AS start_date, to_char(a.end_date,'YYYY-MM-DD') AS end_date,
       a.reason, a.note, a.notify,
       count(s.*)::int AS sessions,
-      count(s.*) FILTER (WHERE s.outcome='replace' AND NOT s.repl_done)::int AS owed,
+      count(s.*) FILTER (WHERE s.outcome='replace' AND NOT s.repl_done AND s.repl_date IS NULL)::int AS owed,
+      count(s.*) FILTER (WHERE s.outcome='replace' AND NOT s.repl_done AND s.repl_date IS NOT NULL)::int AS scheduled,
       count(s.*) FILTER (WHERE s.outcome='replace' AND s.repl_done)::int AS done
     FROM absences a LEFT JOIN absence_sessions s ON s.absence_id = a.id
     GROUP BY a.id ORDER BY a.start_date DESC`);
@@ -25,7 +26,7 @@ export async function absenceById(id: number) {
   return { ...a, sessions } as any;
 }
 export async function owedCount() {
-  return ((await db()`SELECT count(*)::int AS n FROM absence_sessions WHERE outcome='replace' AND NOT repl_done`)[0]?.n as number) || 0;
+  return ((await db()`SELECT count(*)::int AS n FROM absence_sessions WHERE outcome='replace' AND NOT repl_done AND repl_date IS NULL`)[0]?.n as number) || 0;
 }
 
 /** Notices for students of a class: missed/replaced sessions that are still upcoming or recent (last 2 days). */

@@ -6,6 +6,7 @@ import { allSlots } from "@/lib/timetable";
 import { Card, Empty, PageHeader, Section } from "@/components/ui";
 import { AbsenceForm } from "@/components/AbsenceForm";
 import { SessionCard } from "@/components/SessionCard";
+import { BulkReplace } from "@/components/BulkReplace";
 import { ConfirmButton } from "@/components/Confirm";
 import { deleteAbsence, updateAbsence } from "@/app/actions/admin";
 
@@ -33,8 +34,9 @@ export default async function Absence({ params }: { params: Promise<{ id: string
           <button className="btn-outline">Update</button>
         </form>
       </Card>
+      {a.sessions.length > 1 && <BulkReplace sessions={a.sessions} />}
       <Section title={`Missed classes · ${a.sessions.length}`}>
-        {a.sessions.length ? <div className="space-y-3">{a.sessions.map((s: any) => <SessionCard key={s.id} s={s} />)}</div>
+        {a.sessions.length ? <div className="space-y-3">{a.sessions.map((s: any) => <SessionCard key={`${s.id}-${s.outcome}-${s.repl_date}-${s.repl_start}-${s.repl_end}-${s.repl_venue}-${s.repl_done}`} s={s} />)}</div>
           : <Empty text="No classes in this absence." />}
       </Section>
       <form action={deleteAbsence}><input type="hidden" name="id" value={a.id} />
