@@ -6,6 +6,7 @@ import { fmtDate, pct, titleCase } from "@/lib/format";
 import { Badge, Card, PageHeader, Section, Stat, statusOf } from "@/components/ui";
 import { ConfirmButton } from "@/components/Confirm";
 import { StudentForm } from "@/components/StudentForm";
+import { NOTE_STATUS, dayRange, notesForStudent } from "@/lib/absenceNotes";
 import { deleteStudent, resetPin, startPreview, toggleActive } from "@/app/actions/admin";
 
 export default async function StudentDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -27,6 +28,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
          FROM assignments a LEFT JOIN submissions sb ON sb.assignment_id=a.id AND sb.student_id=${s.id}
          WHERE a.published AND (a.class_code IS NULL OR a.class_code=${s.class_code}) ORDER BY a.due_at NULLS LAST`,
   ]);
+  const notes = await notesForStudent(s.id);
   const marked = tasks.filter((t) => t.mark !== null);
   const avg = marked.length ? Math.round(marked.reduce((a, t) => a + pct(t.mark, t.max_mark)!, 0) / marked.length) : null;
 
@@ -42,6 +44,18 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
       </div>
 
       <div className="grid md:grid-cols-[1fr_1fr] gap-x-5">
+        {notes.length > 0 && (
+          <Section title="Absence reports" action={<Link href="/admin/student-absences?status=all" className="text-[12px] text-brand-700 font-medium">Review</Link>}>
+            <div className="card divide-y divide-slate-100">
+              {notes.map((n: any) => (
+                <div key={n.id} className="flex items-center gap-3 px-3.5 py-2.5">
+                  <div className="min-w-0 flex-1"><div className="text-[13px] font-medium">{dayRange(n.start_date, n.end_date)}</div><div className="text-[11px] text-slate-400">{n.reason}</div></div>
+                  <Badge tone={(NOTE_STATUS[n.status] ?? NOTE_STATUS.pending)[1]}>{(NOTE_STATUS[n.status] ?? NOTE_STATUS.pending)[0]}</Badge>
+                </div>
+              ))}
+            </div>
+          </Section>
+        )}
         <Section title="Tasks">
           <div className="card divide-y divide-slate-100">
             {tasks.length ? tasks.map((t) => {

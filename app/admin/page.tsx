@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ChevronRight, Plus, AlertCircle, PenLine, CalendarX2 } from "lucide-react";
+import { ChevronRight, AlertCircle, CalendarX2, UserX } from "lucide-react";
 import { db, currentSemester } from "@/lib/db";
 import { driveConnected } from "@/lib/drive";
 import { fmtDate, relDue, titleCase } from "@/lib/format";
 import { Badge, DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/components/ui";
 import { adminProfile } from "@/lib/auth";
 import { owedCount } from "@/lib/absence";
+import { pendingNotes } from "@/lib/absenceNotes";
 
 export default async function AdminHome() {
   const sql = db();
@@ -30,7 +31,7 @@ export default async function AdminHome() {
     currentSemester(),
     driveConnected(),
   ]);
-  const [prof, owed] = await Promise.all([adminProfile(), owedCount()]);
+  const [prof, owed, notes] = await Promise.all([adminProfile(), owedCount(), pendingNotes()]);
   const c = counts[0];
 
   return (
@@ -55,6 +56,13 @@ export default async function AdminHome() {
         </div>
       </section>
 
+      {notes > 0 && (
+        <Link href="/admin/student-absences" className="row card flex items-center gap-3 px-3.5 py-3 mb-3 border-amber-200 bg-amber-50/60">
+          <div className="size-9 rounded-lg bg-amber-100 text-amber-700 grid place-items-center shrink-0"><UserX size={18} /></div>
+          <div className="flex-1 text-[13.5px]"><b className="text-ink">{notes} student absence report{notes > 1 ? "s" : ""} to review</b><div className="text-[11.5px] text-slate-500">Reasons and documents from students</div></div>
+          <ChevronRight size={16} className="text-slate-400" />
+        </Link>
+      )}
       {owed > 0 && (
         <Link href="/admin/absences" className="row card flex items-center gap-3 px-3.5 py-3 mb-5 border-rose-200 bg-rose-50/60">
           <div className="size-9 rounded-lg bg-rose-100 text-rose-600 grid place-items-center shrink-0"><CalendarX2 size={18} /></div>

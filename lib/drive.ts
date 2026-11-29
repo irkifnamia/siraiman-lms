@@ -115,6 +115,13 @@ export async function uploadSubmission(file: File, name: string, cls: string, ta
   return uploadInto(file, name, folder);
 }
 
+/** Absence documents: <submission folder>/Absence notes/<CLASS>/<file>. */
+export async function uploadAbsenceDoc(file: File, name: string, cls: string) {
+  const sub = await getSetting("submission_folder_id");
+  const base = await findOrCreateFolder("Absence notes", sub || (await rootFolder()));
+  return uploadInto(file, name, await findOrCreateFolder(cls || "OTHER", base));
+}
+
 /** Upload a file into <root>/<subfolder>. Returns Drive file id. */
 export async function uploadToDrive(file: File, name: string, subfolder: string) {
   return uploadInto(file, name, await findOrCreateFolder(subfolder, await rootFolder()));

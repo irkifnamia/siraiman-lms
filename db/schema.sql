@@ -192,3 +192,20 @@ CREATE TABLE IF NOT EXISTS absence_sessions (   -- one row per missed class (sna
   repl_date DATE, repl_start INT, repl_end INT, repl_venue TEXT,
   repl_done BOOLEAN NOT NULL DEFAULT false
 );
+
+-- Student absence notes (reason + supporting document, reviewed by lecturer)
+CREATE TABLE IF NOT EXISTS absence_notes (
+  id SERIAL PRIMARY KEY,
+  student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  reason TEXT NOT NULL,
+  detail TEXT,
+  file_url TEXT,
+  file_name TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',   -- pending / accepted / rejected
+  remark TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reviewed_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS absence_notes_student ON absence_notes(student_id);

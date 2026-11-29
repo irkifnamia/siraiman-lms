@@ -15,6 +15,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       SELECT 1 FROM submissions WHERE file_url = ${ref} AND student_id = ${s.sid}
       UNION ALL SELECT 1 FROM submissions WHERE marked_file_url = ${ref} AND student_id = ${s.sid} AND status = 'returned'
       UNION ALL SELECT 1 FROM assignments WHERE attachment_url = ${ref} AND published AND (class_code IS NULL OR class_code = ${s.cls})
+      UNION ALL SELECT 1 FROM absence_notes WHERE file_url = ${ref} AND student_id = ${s.sid}
       UNION ALL SELECT 1 FROM resources WHERE url = ${ref} AND (class_code IS NULL OR class_code = ${s.cls})
       LIMIT 1`;
     if (!ok.length) return new NextResponse("Forbidden", { status: 403 });

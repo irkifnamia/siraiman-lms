@@ -509,3 +509,14 @@ export async function exitPreview() {
   (await cookies()).delete("lms_preview");
   redirect("/admin/student-view");
 }
+
+/** Lecturer reviews a student's absence note. */
+export async function reviewNote(_: any, fd: FormData) {
+  await requireAdmin();
+  const id = num(fd, "id"), status = str(fd, "status");
+  if (!id || !["accepted", "rejected", "pending"].includes(status || "")) return { error: "Choose Accept or Not accepted." };
+  await db()`UPDATE absence_notes SET status = ${status}, remark = ${str(fd, "remark")}, reviewed_at = ${status === "pending" ? null : new Date().toISOString()} WHERE id = ${id}`;
+  revalidatePath("/admin/student-absences");
+  revalidatePath("/admin");
+  return { ok: status === "accepted" ? "Accepted" : status === "rejected" ? "Marked not accepted" : "Moved back to pending", at: Date.now() };
+}
