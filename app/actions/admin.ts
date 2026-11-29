@@ -434,13 +434,17 @@ export async function createAbsence(_: any, fd: FormData) {
   const reason = str(fd, "reason") || "Leave", note = str(fd, "note"), notify = fd.get("notify") === "on";
   const slots = await db()`SELECT * FROM timetable_slots`;
   const hits: any[] = days.flatMap((d) => slots.filter((s: any) => s.day === d.dow).map((s: any) => ({ ...s, date: d.date })));
+  const picks = new Set(fd.getAll("pick").map(String));
+  const OUT = ["replace", "covered", "selfstudy", "cancelled"];
+  const chosen = hits.filter((h) => picks.has(`${h.id}|${h.date}`)).map((h) => { const o = String(fd.get(`out_${h.id}|${h.date}`) || "replace"); return { ...h, outcome: OUT.includes(o) ? o : "replace" }; });
+  if (hits.length && !chosen.length) return { error: "Tick at least one class you'll miss." };
   const aid = (await db()`INSERT INTO absences(start_date, end_date, reason, note, notify) VALUES (${start}, ${end}, ${reason}, ${note}, ${notify}) RETURNING id`)[0].id;
-  if (hits.length)
-    await db()`INSERT INTO absence_sessions(absence_id, slot_id, session_date, start_min, end_min, kind, label, class_codes, venue)
-      SELECT ${aid}, x.slot, x.d::date, x.s, x.e, x.k, x.l, string_to_array(x.c, ','), x.v
-      FROM unnest(${hits.map((h) => h.id)}::int[], ${hits.map((h) => h.date)}::text[], ${hits.map((h) => h.start_min)}::int[], ${hits.map((h) => h.end_min)}::int[],
-        ${hits.map((h) => h.kind)}::text[], ${hits.map((h) => h.label)}::text[], ${hits.map((h) => (h.class_codes || []).join(","))}::text[], ${hits.map((h) => h.venue)}::text[])
-      AS x(slot, d, s, e, k, l, c, v)`;
+  if (chosen.length)
+    await db()`INSERT INTO absence_sessions(absence_id, slot_id, session_date, start_min, end_min, kind, label, class_codes, venue, outcome)
+      SELECT ${aid}, x.slot, x.d::date, x.s, x.e, x.k, x.l, string_to_array(x.c, ','), x.v, x.o
+      FROM unnest(${chosen.map((h) => h.id)}::int[], ${chosen.map((h) => h.date)}::text[], ${chosen.map((h) => h.start_min)}::int[], ${chosen.map((h) => h.end_min)}::int[],
+        ${chosen.map((h) => h.kind)}::text[], ${chosen.map((h) => h.label)}::text[], ${chosen.map((h) => (h.class_codes || []).join(","))}::text[], ${chosen.map((h) => h.venue)}::text[], ${chosen.map((h) => h.outcome)}::text[])
+      AS x(slot, d, s, e, k, l, c, v, o)`;
   revalidatePath("/admin/absences");
   redirect(`/admin/absences/${aid}`);
 }
@@ -448,6 +452,7 @@ export async function createAbsence(_: any, fd: FormData) {
 export async function saveAbsenceSession(_: any, fd: FormData) {
   await requireAdmin();
   const id = num(fd, "id")!;
+  if (fd.get("remove")) { await db()`DELETE FROM absence_sessions WHERE id = ${id}`; revalidatePath("/admin/absences", "layout"); return { ok: "Removed", at: Date.now() }; }
   const outcome = str(fd, "outcome") || "replace";
   const t = (k: string) => { const v = str(fd, k); if (!v) return null; const [h, m] = v.split(":").map(Number); return h * 60 + m; };
   const rd = str(fd, "repl_date"), rs = t("repl_start"), re = t("repl_end");

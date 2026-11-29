@@ -35,7 +35,7 @@ export default async function Absence({ params }: { params: Promise<{ id: string
       </Card>
       <Section title={`Missed classes · ${a.sessions.length}`}>
         {a.sessions.length ? <div className="space-y-3">{a.sessions.map((s: any) => <SessionCard key={s.id} s={s} />)}</div>
-          : <Empty text="You have no classes on these dates." />}
+          : <Empty text="No classes in this absence." />}
       </Section>
       <form action={deleteAbsence}><input type="hidden" name="id" value={a.id} />
         <ConfirmButton message="Delete this absence record? Students' notices about it will disappear."><Trash2 size={14} /> Delete record</ConfirmButton></form>

@@ -20,7 +20,7 @@ export function SessionCard({ s }: { s: any }) {
       <input type="hidden" name="outcome" value={outcome} />
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-[14px] font-bold text-ink">{s.label} <span className="font-normal text-slate-500 text-[12.5px]">{s.kind}</span></div>
+          <div className="text-[14px] font-bold text-ink">{s.label} {!s.label.toLowerCase().includes(String(s.kind).toLowerCase()) && <span className="font-normal text-slate-500 text-[12.5px]">{s.kind}</span>}</div>
           <div className="text-[12px] text-slate-500 flex items-center gap-1">{fmt(s.session_date)} · {hm(s.start_min)} – {hm(s.end_min)}{s.venue && <> · <MapPin size={11} /> {s.venue}</>}</div>
         </div>
         {status && <span className={`chip ${status[1]}`}>{status[0]}</span>}
@@ -47,6 +47,8 @@ export function SessionCard({ s }: { s: any }) {
         <button disabled={pending} className="btn-primary h-9">{pending ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Save</button>
         {state?.error && <span className="text-[12px] text-rose-600">{state.error}</span>}
         {state?.ok && !pending && <span className="text-[12px] text-emerald-700">Saved ✓</span>}
+        <button name="remove" value="1" disabled={pending} onClick={(e) => { if (!confirm("Remove this class from the absence? Students will no longer see a notice for it.")) e.preventDefault(); }}
+          className="ml-auto text-[12px] text-slate-400 hover:text-rose-600">Remove</button>
       </div>
     </form>
   );
