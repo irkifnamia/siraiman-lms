@@ -8,7 +8,7 @@ export const NOTE_STATUS: Record<string, [string, string]> = {
 };
 
 const COLS = `n.id, n.student_id, to_char(n.start_date,'YYYY-MM-DD') AS start_date, to_char(n.end_date,'YYYY-MM-DD') AS end_date,
-  n.reason, n.detail, n.file_url, n.file_name, n.status, n.remark, n.created_at, n.reviewed_at`;
+  n.reason, n.detail, n.file_url, n.file_name, n.status, n.remark, n.created_at, n.reviewed_at, n.by_lecturer`;
 
 export async function notesForStudent(sid: number) {
   return db().query(`SELECT ${COLS} FROM absence_notes n WHERE n.student_id = $1 ORDER BY n.start_date DESC, n.id DESC`, [sid]);

@@ -13,7 +13,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
       {s.preview && (
         <div className="sticky top-13 md:top-0 z-10 -mx-4 -mt-4 md:mx-0 md:mt-0 mb-4 md:rounded-xl bg-ink text-white px-4 py-2 flex items-center gap-2.5 text-[12.5px]">
           <Eye size={15} className="text-marigold shrink-0" />
-          <span className="flex-1 min-w-0 truncate"><b>Student view</b> · {s.name} ({s.cls}) · read-only</span>
+          <span className="flex-1 min-w-0 truncate"><b>Student view</b> · {s.name} ({s.cls})</span>
           <form action={exitPreview}><button className="rounded-md bg-white/15 hover:bg-white/25 px-2.5 h-7 font-semibold">Exit</button></form>
         </div>
       )}

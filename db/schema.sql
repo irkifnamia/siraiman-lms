@@ -206,6 +206,7 @@ CREATE TABLE IF NOT EXISTS absence_notes (
   status TEXT NOT NULL DEFAULT 'pending',   -- pending / accepted / rejected
   remark TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  reviewed_at TIMESTAMPTZ
+  reviewed_at TIMESTAMPTZ,
+  by_lecturer BOOLEAN NOT NULL DEFAULT false
 );
 CREATE INDEX IF NOT EXISTS absence_notes_student ON absence_notes(student_id);

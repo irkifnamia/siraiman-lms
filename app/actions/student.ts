@@ -38,7 +38,6 @@ export async function submitInfo(_: any, fd: FormData) {
 
 export async function withdrawNote(fd: FormData) {
   const s = await requireStudent();
-  if (s.preview) return;
   await db()`DELETE FROM absence_notes WHERE id = ${Number(fd.get("id"))} AND student_id = ${s.sid} AND status = 'pending'`;
   revalidatePath("/absence");
 }

@@ -26,6 +26,18 @@ export async function requireAdmin(): Promise<Session> {
 export type StudentSession = Session & { sid: number; preview?: boolean };
 
 /** Student session — or, for the lecturer in "Student view", the chosen student's session (read-only). */
+/** Same as requireStudent but returns null instead of redirecting (for API routes). */
+export async function actingStudent(): Promise<StudentSession | null> {
+  const s = await getSession();
+  if (s?.role === "admin") {
+    const pid = Number((await cookies()).get(PREVIEW)?.value);
+    if (!pid || !(await isAdmin(s))) return null;
+    const r = (await db()`SELECT id, nickname, full_name, class_code FROM students WHERE id = ${pid}`)[0];
+    return r ? { role: "student", sid: r.id, name: r.nickname || r.full_name, cls: r.class_code, preview: true } : null;
+  }
+  return s?.role === "student" && s.sid ? (s as StudentSession) : null;
+}
+
 export async function requireStudent(): Promise<StudentSession> {
   const s = await getSession();
   if (s?.role === "admin") {
@@ -40,7 +52,7 @@ export async function requireStudent(): Promise<StudentSession> {
   return s as StudentSession;
 }
 
-export const PREVIEW_MSG = "This is Student view. Students can do this, but it's read-only for you.";
+export const PREVIEW_MSG = "In Student view you can only record absence reports. The student must do this themselves.";
 
 /** Lecturer profile shown in the app and on the login page. */
 export async function adminProfile() {

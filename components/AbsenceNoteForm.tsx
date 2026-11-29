@@ -6,7 +6,7 @@ import { prepareUpload } from "@/lib/prepareUpload";
 
 const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 
-export function AbsenceNoteForm({ reasons, canUpload, onDone }: { reasons: string[]; canUpload: boolean; onDone?: () => void }) {
+export function AbsenceNoteForm({ reasons, canUpload, onDone, label }: { reasons: string[]; canUpload: boolean; onDone?: () => void; label?: string }) {
   const router = useRouter();
   const [start, setStart] = useState(today());
   const [end, setEnd] = useState(today());
@@ -74,7 +74,7 @@ export function AbsenceNoteForm({ reasons, canUpload, onDone }: { reasons: strin
       </div>
       {msg?.error && <p className="text-[12.5px] text-rose-600">{msg.error}</p>}
       {msg?.ok && !busy && <p className="text-[12.5px] text-emerald-700">{msg.ok}</p>}
-      <button disabled={!!busy} className="btn-primary w-full h-11">{busy ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}{busy || "Send to Sir Aiman"}</button>
+      <button disabled={!!busy} className="btn-primary w-full h-11">{busy ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}{busy || label || "Send to Sir Aiman"}</button>
     </form>
   );
 }

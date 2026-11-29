@@ -31,7 +31,7 @@ export default async function StudentAbsences({ searchParams }: { searchParams: 
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link href={`/admin/students/${n.student_id}`} className="text-[13.5px] font-semibold text-ink">{titleCase(n.full_name)}</Link>
-                    <div className="text-[12px] text-slate-500">{n.class_code} · {dayRange(n.start_date, n.end_date)} · {n.reason}</div>
+                    <div className="text-[12px] text-slate-500">{n.class_code} · {dayRange(n.start_date, n.end_date)} · {n.reason}{n.by_lecturer && " · recorded by you"}</div>
                   </div>
                   <Badge tone={tone}>{label}</Badge>
                 </div>

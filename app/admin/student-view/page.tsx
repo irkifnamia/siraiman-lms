@@ -15,7 +15,7 @@ export default async function StudentView({ searchParams }: { searchParams: Prom
   const chip = (on: boolean) => `px-3 h-7 rounded-full text-[12px] border inline-flex items-center ${on ? "bg-brand-600 border-brand-600 text-white" : "bg-white border-slate-200 text-slate-600"}`;
   return (
     <>
-      <PageHeader title="Student view" sub="See the app exactly as a student sees it. Nothing you do there is saved." />
+      <PageHeader title="Student view" sub="See the app as a student sees it. You can record absence reports for them; everything else is view-only." />
       <form className="relative mb-3">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input name="q" defaultValue={q} placeholder="Search name or matric" className="input pl-9" />

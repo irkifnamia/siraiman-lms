@@ -10,10 +10,11 @@ import { withdrawNote } from "@/app/actions/student";
 export default async function MyAbsence() {
   const s = await requireStudent();
   const [notes, drive] = await Promise.all([notesForStudent(s.sid), driveConnected()]);
+  const sp = s.preview;
   return (
     <>
-      <PageHeader title="Absence" sub="Missed a class? Tell Sir Aiman why and attach your MC or letter." />
-      <Section title="Report an absence"><Card className="p-4"><AbsenceNoteForm reasons={NOTE_REASONS} canUpload={drive} /></Card></Section>
+      <PageHeader title="Absence" sub={sp ? `You're recording this for ${s.name}. It will show as sent by you.` : "Missed a class? Tell Sir Aiman why and attach your MC or letter."} />
+      <Section title="Report an absence"><Card className="p-4"><AbsenceNoteForm reasons={NOTE_REASONS} canUpload={drive} label={sp ? `Record for ${s.name}` : undefined} /></Card></Section>
       <Section title="Sent">
         {notes.length ? (
           <div className="card divide-y divide-slate-100">
@@ -24,7 +25,7 @@ export default async function MyAbsence() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="text-[13.5px] font-semibold text-ink">{dayRange(n.start_date, n.end_date)}</div>
-                      <div className="text-[12px] text-slate-500">{n.reason}</div>
+                      <div className="text-[12px] text-slate-500">{n.reason}{n.by_lecturer && " · recorded by Sir Aiman"}</div>
                     </div>
                     <Badge tone={tone}>{label}</Badge>
                   </div>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { PREVIEW_MSG, getSession } from "@/lib/auth";
+import { actingStudent } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { driveConnected, uploadAbsenceDoc } from "@/lib/drive";
 import { NOTE_REASONS } from "@/lib/absenceNotes";
@@ -9,9 +9,9 @@ export const maxDuration = 60;
 
 /** Student sends an absence reason with an optional supporting document (MC, letter…). */
 export async function POST(req: Request) {
-  const s = await getSession();
-  if (s?.role === "admin") return NextResponse.json({ error: PREVIEW_MSG }, { status: 403 });
-  if (!s || s.role !== "student" || !s.sid) return NextResponse.json({ error: "Your session has expired. Please log in again." }, { status: 401 });
+  // In Student view the lecturer may send a report on the student's behalf.
+  const s = await actingStudent();
+  if (!s) return NextResponse.json({ error: "Your session has expired. Please log in again." }, { status: 401 });
   let fd: FormData;
   try { fd = await req.formData(); } catch { return NextResponse.json({ error: "The upload was cut off. Please try again." }, { status: 400 }); }
   const start = String(fd.get("start_date") || ""), end = String(fd.get("end_date") || "") || start;
@@ -30,12 +30,13 @@ export async function POST(req: Request) {
       const id = await uploadAbsenceDoc(file, `${start}_${st.matric}_${st.nickname}${ext}`, s.cls || "");
       fileUrl = `drive:${id}`; fileName = file.name;
     }
-    await db()`INSERT INTO absence_notes(student_id, start_date, end_date, reason, detail, file_url, file_name)
-      VALUES (${s.sid}, ${start}, ${end}, ${reason}, ${detail}, ${fileUrl}, ${fileName})`;
+    await db()`INSERT INTO absence_notes(student_id, start_date, end_date, reason, detail, file_url, file_name, by_lecturer)
+      VALUES (${s.sid}, ${start}, ${end}, ${reason}, ${detail}, ${fileUrl}, ${fileName}, ${!!s.preview})`;
   } catch (e: any) {
     console.error("absence-note failed", e);
     return NextResponse.json({ error: e?.message?.includes("4 MB") ? "The document is too large (max 4 MB)." : "Couldn't send it. Please try again in a minute." }, { status: 500 });
   }
   revalidatePath("/absence");
-  return NextResponse.json({ ok: "Sent to Sir Aiman." });
+  revalidatePath("/admin/student-absences");
+  return NextResponse.json({ ok: s.preview ? `Recorded for ${s.name}.` : "Sent to Sir Aiman." });
 }
