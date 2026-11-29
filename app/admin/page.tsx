@@ -5,7 +5,6 @@ import { driveConnected } from "@/lib/drive";
 import { fmtDate, relDue, titleCase } from "@/lib/format";
 import { Badge, DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/components/ui";
 import { adminProfile } from "@/lib/auth";
-import { QuickLinks } from "@/components/QuickLinks";
 import { owedCount } from "@/lib/absence";
 
 export default async function AdminHome() {
@@ -31,7 +30,7 @@ export default async function AdminHome() {
     currentSemester(),
     driveConnected(),
   ]);
-  const [prof, links, owed] = await Promise.all([adminProfile(), sql`SELECT id, title, url FROM resources WHERE category = 'Websites' ORDER BY id`, owedCount()]);
+  const [prof, owed] = await Promise.all([adminProfile(), owedCount()]);
   const c = counts[0];
 
   return (
@@ -73,7 +72,6 @@ export default async function AdminHome() {
         </Link>
       )}
 
-      <QuickLinks links={links as any} />
 
       {!drive && (
         <Link href="/admin/settings" className="flex items-center gap-2.5 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 mb-4 text-[12.5px] text-amber-800">
