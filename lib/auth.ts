@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { COOKIE, verifySession, type Session } from "./session";
-import { getSetting } from "./db";
+import { db, getSetting } from "./db";
+
+export const PREVIEW = "lms_preview";
 
 export async function getSession(): Promise<Session | null> {
   const c = await cookies();
@@ -21,11 +23,24 @@ export async function requireAdmin(): Promise<Session> {
   return s!;
 }
 
-export async function requireStudent(): Promise<Session & { sid: number }> {
+export type StudentSession = Session & { sid: number; preview?: boolean };
+
+/** Student session — or, for the lecturer in "Student view", the chosen student's session (read-only). */
+export async function requireStudent(): Promise<StudentSession> {
   const s = await getSession();
+  if (s?.role === "admin") {
+    const pid = Number((await cookies()).get(PREVIEW)?.value);
+    if (pid && (await isAdmin(s))) {
+      const r = (await db()`SELECT id, nickname, full_name, class_code FROM students WHERE id = ${pid}`)[0];
+      if (r) return { role: "student", sid: r.id, name: r.nickname || r.full_name, cls: r.class_code, preview: true };
+    }
+    redirect("/admin");
+  }
   if (!s || s.role !== "student" || !s.sid) redirect("/login");
-  return s as Session & { sid: number };
+  return s as StudentSession;
 }
+
+export const PREVIEW_MSG = "This is Student view. Students can do this, but it's read-only for you.";
 
 /** Lecturer profile shown in the app and on the login page. */
 export async function adminProfile() {

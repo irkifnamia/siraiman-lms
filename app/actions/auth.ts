@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { db, getSetting, setSetting } from "@/lib/db";
 import { COOKIE, signSession } from "@/lib/session";
-import { adminProfile, requireAdmin, requireStudent } from "@/lib/auth";
+import { PREVIEW_MSG, adminProfile, requireAdmin, requireStudent } from "@/lib/auth";
 
 async function setCookie(token: string) {
   (await cookies()).set(COOKIE, token, {
@@ -41,12 +41,15 @@ export async function login(_: any, fd: FormData) {
 }
 
 export async function logout() {
-  (await cookies()).delete(COOKIE);
+  const c = await cookies();
+  if (c.get("lms_preview")?.value) { c.delete("lms_preview"); redirect("/admin/student-view"); } // leaving Student view, not logging out
+  c.delete(COOKIE);
   redirect("/login");
 }
 
 export async function changePin(_: any, fd: FormData) {
   const s = await requireStudent();
+  if (s.preview) return { error: PREVIEW_MSG };
   const cur = String(fd.get("current") || "");
   const next = String(fd.get("next") || "");
   if (!/^\d{4,8}$/.test(next)) return { error: "New PIN must be 4–8 digits." };

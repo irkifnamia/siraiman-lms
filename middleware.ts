@@ -13,7 +13,7 @@ export async function middleware(req: NextRequest) {
   if (!s) return NextResponse.redirect(new URL("/login", req.url));
   if (pathname.startsWith("/admin") && s.role !== "admin")
     return NextResponse.redirect(new URL("/", req.url));
-  if (!pathname.startsWith("/admin") && !pathname.startsWith("/api") && s.role === "admin")
+  if (!pathname.startsWith("/admin") && !pathname.startsWith("/api") && s.role === "admin" && !req.cookies.get("lms_preview")?.value)
     return NextResponse.redirect(new URL("/admin", req.url));
   return NextResponse.next();
 }

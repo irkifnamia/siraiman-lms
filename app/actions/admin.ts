@@ -494,3 +494,18 @@ export async function deleteAbsence(fd: FormData) {
   revalidatePath("/admin/absences");
   redirect("/admin/absences");
 }
+
+/** Student view: let the lecturer browse the student side as one student (read-only). */
+export async function startPreview(fd: FormData) {
+  await requireAdmin();
+  const id = num(fd, "id");
+  if (!id) return;
+  const { cookies } = await import("next/headers");
+  (await cookies()).set("lms_preview", String(id), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 4 });
+  redirect("/");
+}
+export async function exitPreview() {
+  const { cookies } = await import("next/headers");
+  (await cookies()).delete("lms_preview");
+  redirect("/admin/student-view");
+}

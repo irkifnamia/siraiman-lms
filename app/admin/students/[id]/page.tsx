@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, KeyRound, Power, Trash2 } from "lucide-react";
+import { ArrowLeft, Eye, KeyRound, Power, Trash2 } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
 import { fmtDate, pct, titleCase } from "@/lib/format";
 import { Badge, Card, PageHeader, Section, Stat, statusOf } from "@/components/ui";
 import { ConfirmButton } from "@/components/Confirm";
 import { StudentForm } from "@/components/StudentForm";
-import { deleteStudent, resetPin, toggleActive } from "@/app/actions/admin";
+import { deleteStudent, resetPin, startPreview, toggleActive } from "@/app/actions/admin";
 
 export default async function StudentDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -33,7 +33,8 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
   return (
     <>
       <Link href={`/admin/students?class=${s.class_code}`} className="inline-flex items-center gap-1 text-[12.5px] text-slate-500 mb-3"><ArrowLeft size={14} /> {s.class_code}</Link>
-      <PageHeader title={titleCase(s.full_name)} sub={<>{s.nickname} · {s.matric} · {s.class_code} · {s.system} {!s.active && <Badge tone="rose">inactive</Badge>}</>} />
+      <PageHeader title={titleCase(s.full_name)} sub={<>{s.nickname} · {s.matric} · {s.class_code} · {s.system} {!s.active && <Badge tone="rose">inactive</Badge>}</>}
+        action={<form action={startPreview}><input type="hidden" name="id" value={s.id} /><button className="btn-outline"><Eye size={15} /> Student view</button></form>} />
 
       <div className="grid grid-cols-2 gap-2.5 mb-5">
         <Stat label="Average" value={avg === null ? "—" : `${avg}%`} hint={`${marked.length} marked`} />

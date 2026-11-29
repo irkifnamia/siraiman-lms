@@ -1,12 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireStudent } from "@/lib/auth";
+import { PREVIEW_MSG, requireStudent } from "@/lib/auth";
 import { submitWork } from "@/lib/submit";
 
 export async function submitTask(prev: any, fd: FormData) {
   try {
     const st = await requireStudent();
+    if (st.preview) return { error: PREVIEW_MSG };
     return await submitWork(st, fd);
   } catch (e: any) {
     if (String(e?.digest || "").startsWith("NEXT_")) throw e;
@@ -17,6 +18,7 @@ export async function submitTask(prev: any, fd: FormData) {
 
 export async function submitInfo(_: any, fd: FormData) {
   const s = await requireStudent();
+  if (s.preview) return { error: PREVIEW_MSG };
   const rid = Number(fd.get("request_id"));
   const { requestsForStudent, validateAnswers } = await import("@/lib/info");
   const r = (await requestsForStudent(s.sid, s.cls!)).find((x: any) => x.id === rid);
