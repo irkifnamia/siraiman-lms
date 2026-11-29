@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ChevronRight, Plus, AlertCircle, PenLine } from "lucide-react";
+import { ChevronRight, Plus, AlertCircle, PenLine, CalendarX2 } from "lucide-react";
 import { db, currentSemester } from "@/lib/db";
 import { driveConnected } from "@/lib/drive";
 import { fmtDate, relDue, titleCase } from "@/lib/format";
 import { Badge, DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/components/ui";
 import { adminProfile } from "@/lib/auth";
 import { QuickLinks } from "@/components/QuickLinks";
+import { owedCount } from "@/lib/absence";
 
 export default async function AdminHome() {
   const sql = db();
@@ -30,7 +31,7 @@ export default async function AdminHome() {
     currentSemester(),
     driveConnected(),
   ]);
-  const [prof, links] = await Promise.all([adminProfile(), sql`SELECT id, title, url FROM resources WHERE category = 'Websites' ORDER BY id`]);
+  const [prof, links, owed] = await Promise.all([adminProfile(), sql`SELECT id, title, url FROM resources WHERE category = 'Websites' ORDER BY id`, owedCount()]);
   const c = counts[0];
 
   return (
@@ -63,6 +64,14 @@ export default async function AdminHome() {
           <Link href="/admin/assignments/new" className="rounded-xl bg-white/15 hover:bg-white/20 px-3.5 h-11 inline-flex items-center gap-1.5 text-[13px] font-semibold shrink-0"><Plus size={16} /> Task</Link>
         </div>
       </section>
+
+      {owed > 0 && (
+        <Link href="/admin/absences" className="row card flex items-center gap-3 px-3.5 py-3 mb-5 border-rose-200 bg-rose-50/60">
+          <div className="size-9 rounded-lg bg-rose-100 text-rose-600 grid place-items-center shrink-0"><CalendarX2 size={18} /></div>
+          <div className="flex-1 text-[13.5px]"><b className="text-ink">{owed} replacement class{owed > 1 ? "es" : ""} owed</b><div className="text-[11.5px] text-slate-500">Schedule or mark them done</div></div>
+          <ChevronRight size={16} className="text-slate-400" />
+        </Link>
+      )}
 
       <QuickLinks links={links as any} />
 

@@ -421,3 +421,55 @@ export async function deleteSlot(fd: FormData) {
   await db()`DELETE FROM timetable_slots WHERE id = ${num(fd, "id")}`;
   revalidatePath("/admin/timetable");
 }
+
+/* ---------- Absence & replacement classes ---------- */
+export async function createAbsence(_: any, fd: FormData) {
+  await requireAdmin();
+  const { eachDay } = await import("@/lib/absence");
+  const start = str(fd, "start_date"), end = str(fd, "end_date") || start;
+  if (!start) return { error: "Choose the date you'll be absent." };
+  if (end! < start) return { error: "End date can't be before the start date." };
+  const days = eachDay(start, end!);
+  if (days.length > 31) return { error: "That range is over a month. Record it in smaller parts." };
+  const reason = str(fd, "reason") || "Leave", note = str(fd, "note"), notify = fd.get("notify") === "on";
+  const slots = await db()`SELECT * FROM timetable_slots`;
+  const hits: any[] = days.flatMap((d) => slots.filter((s: any) => s.day === d.dow).map((s: any) => ({ ...s, date: d.date })));
+  const aid = (await db()`INSERT INTO absences(start_date, end_date, reason, note, notify) VALUES (${start}, ${end}, ${reason}, ${note}, ${notify}) RETURNING id`)[0].id;
+  if (hits.length)
+    await db()`INSERT INTO absence_sessions(absence_id, slot_id, session_date, start_min, end_min, kind, label, class_codes, venue)
+      SELECT ${aid}, x.slot, x.d::date, x.s, x.e, x.k, x.l, string_to_array(x.c, ','), x.v
+      FROM unnest(${hits.map((h) => h.id)}::int[], ${hits.map((h) => h.date)}::text[], ${hits.map((h) => h.start_min)}::int[], ${hits.map((h) => h.end_min)}::int[],
+        ${hits.map((h) => h.kind)}::text[], ${hits.map((h) => h.label)}::text[], ${hits.map((h) => (h.class_codes || []).join(","))}::text[], ${hits.map((h) => h.venue)}::text[])
+      AS x(slot, d, s, e, k, l, c, v)`;
+  revalidatePath("/admin/absences");
+  redirect(`/admin/absences/${aid}`);
+}
+
+export async function saveAbsenceSession(_: any, fd: FormData) {
+  await requireAdmin();
+  const id = num(fd, "id")!;
+  const outcome = str(fd, "outcome") || "replace";
+  const t = (k: string) => { const v = str(fd, k); if (!v) return null; const [h, m] = v.split(":").map(Number); return h * 60 + m; };
+  const rd = str(fd, "repl_date"), rs = t("repl_start"), re = t("repl_end");
+  if (outcome === "replace" && rd && (rs === null || re === null)) return { error: "Add the replacement start and end time." };
+  if (rs !== null && re !== null && re <= rs) return { error: "Replacement end must be after start." };
+  const done = fd.get("repl_done") === "on";
+  await db()`UPDATE absence_sessions SET outcome=${outcome}, covered_by=${str(fd, "covered_by")},
+    repl_date=${outcome === "replace" ? rd : null}, repl_start=${outcome === "replace" ? rs : null}, repl_end=${outcome === "replace" ? re : null},
+    repl_venue=${outcome === "replace" ? str(fd, "repl_venue")?.toUpperCase() ?? null : null}, repl_done=${outcome === "replace" && done} WHERE id=${id}`;
+  revalidatePath("/admin/absences", "layout");
+  return { ok: "Saved", at: Date.now() };
+}
+
+export async function updateAbsence(fd: FormData) {
+  await requireAdmin();
+  const id = num(fd, "id");
+  await db()`UPDATE absences SET reason=${str(fd, "reason") || "Leave"}, note=${str(fd, "note")}, notify=${fd.get("notify") === "on"} WHERE id=${id}`;
+  revalidatePath(`/admin/absences/${id}`);
+}
+export async function deleteAbsence(fd: FormData) {
+  await requireAdmin();
+  await db()`DELETE FROM absences WHERE id = ${num(fd, "id")}`;
+  revalidatePath("/admin/absences");
+  redirect("/admin/absences");
+}

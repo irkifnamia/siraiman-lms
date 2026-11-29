@@ -169,3 +169,26 @@ CREATE TABLE IF NOT EXISTS timetable_slots (
   class_codes TEXT[] NOT NULL DEFAULT '{}',-- app classes that attend (students see these)
   venue TEXT
 );
+
+-- Lecturer absence & replacement classes
+CREATE TABLE IF NOT EXISTS absences (
+  id SERIAL PRIMARY KEY,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  reason TEXT NOT NULL DEFAULT 'Leave',
+  note TEXT,
+  notify BOOLEAN NOT NULL DEFAULT true,   -- show notices to affected classes
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS absence_sessions (   -- one row per missed class (snapshot of the timetable slot)
+  id SERIAL PRIMARY KEY,
+  absence_id INT NOT NULL REFERENCES absences(id) ON DELETE CASCADE,
+  slot_id INT REFERENCES timetable_slots(id) ON DELETE SET NULL,
+  session_date DATE NOT NULL,
+  start_min INT NOT NULL, end_min INT NOT NULL,
+  kind TEXT, label TEXT NOT NULL, class_codes TEXT[] NOT NULL DEFAULT '{}', venue TEXT,
+  outcome TEXT NOT NULL DEFAULT 'replace',  -- replace / covered / selfstudy / cancelled
+  covered_by TEXT,
+  repl_date DATE, repl_start INT, repl_end INT, repl_venue TEXT,
+  repl_done BOOLEAN NOT NULL DEFAULT false
+);
