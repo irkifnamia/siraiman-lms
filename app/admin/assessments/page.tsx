@@ -3,6 +3,7 @@ import { ChevronRight, EyeOff, Plus } from "lucide-react";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/format";
 import { Badge, Empty, PageHeader } from "@/components/ui";
+import { ChapterMap, CourseWeights } from "@/components/CourseStructure";
 
 export default async function Assessments() {
   const rows = await db()`
@@ -13,6 +14,10 @@ export default async function Assessments() {
     <>
       <PageHeader title="Assessments" sub="Marks for work outside Tasks — assignments, group work, presentations"
         action={<Link href="/admin/assessments/new" className="btn-primary"><Plus size={15} /> New</Link>} />
+      <details className="mb-5 group">
+        <summary className="cursor-pointer list-none flex items-center justify-between text-[14px] font-semibold mb-2">Course assessment structure <span className="text-[12px] font-medium text-brand-700 group-open:hidden">Show</span><span className="text-[12px] font-medium text-brand-700 hidden group-open:inline">Hide</span></summary>
+        <div className="space-y-3"><CourseWeights /><ChapterMap /></div>
+      </details>
       {rows.length ? (
         <div className="card divide-y divide-slate-100">
           {rows.map((a) => (

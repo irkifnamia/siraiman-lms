@@ -6,6 +6,7 @@ import { studentById, tasksForStudent } from "@/lib/queries";
 import { leaderboard, markedRows } from "@/lib/analysis";
 import { describe, gradeOf, r1 } from "@/lib/stats";
 import { fmtDate } from "@/lib/format";
+import { CourseWeights } from "@/components/CourseStructure";
 import { Badge, Card, Empty, PageHeader, Section, Stat, gradeTone } from "@/components/ui";
 
 export default async function Performance() {
@@ -82,6 +83,7 @@ export default async function Performance() {
       </Section>
 
       <Section title="3. Assessment marks">
+        <div className="mb-3"><CourseWeights /></div>
         {assess.length ? (
           <div className="card divide-y divide-slate-100">
             {assess.map((a) => {

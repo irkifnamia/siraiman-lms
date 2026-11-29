@@ -6,6 +6,7 @@ import { PlanList } from "@/components/PlanList";
 import { Timetable } from "@/components/Timetable";
 import { noticesForClass } from "@/lib/absence";
 import { ClassNotices } from "@/components/ClassNotices";
+import { ChapterMap, CourseWeights } from "@/components/CourseStructure";
 
 export default async function Plan() {
   const s = await requireStudent();
@@ -16,6 +17,8 @@ export default async function Plan() {
       {notices.length > 0 && <Section title="Class changes"><ClassNotices items={notices} /></Section>}
       {slots.length > 0 && <Section title="My timetable"><Timetable slots={slots} /></Section>}
       <Section title="Learning plan"><PlanList rows={rows} /></Section>
+      <Section title="How you're assessed"><CourseWeights /></Section>
+      <Section title="Chapters by assessment"><ChapterMap /></Section>
     </>
   );
 }
