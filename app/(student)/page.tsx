@@ -17,12 +17,11 @@ export default async function StudentHome() {
     db()`SELECT id, title, url FROM resources WHERE category = 'Websites' AND (class_code IS NULL OR class_code = ${s.cls}) ORDER BY id`]);
   const [notices, board] = await Promise.all([noticesForClass(s.cls!), cpBoard(s.cls!)]);
   const cp = board.find((r: any) => r.id === s.sid);
-  // ring fill = standing in class (1st = full)
-  const cpPct = cp ? (Number(cp.of) > 1 ? Math.round(((Number(cp.of) - Number(cp.rank)) / (Number(cp.of) - 1)) * 100) : 100) : null;
   const infoTodo = infos.filter((r) => r.open && !r.answered_at);
   const pending = tasks.filter((t) => !t.sub_id);
   const returned = tasks.filter((t) => t.sub_status === "returned");
   const done = tasks.length - pending.length;
+  const progress = tasks.length ? Math.round((done / tasks.length) * 100) : null;
   const avg = returned.length ? Math.round(returned.reduce((a, t) => a + (pct(t.mark, t.max_mark) || 0), 0) / returned.length) : null;
   const upcoming = pending.filter((t) => !t.due_at || new Date(t.due_at).getTime() > Date.now());
   const overdue = pending.filter((t) => t.due_at && new Date(t.due_at).getTime() <= Date.now());
@@ -39,10 +38,12 @@ export default async function StudentHome() {
             <h1 className="!text-white text-[22px] font-bold leading-tight mt-0.5">{greeting()}, {titleCase(s.name)}</h1>
             <p className="text-[12.5px] text-brand-100 mt-1">{s.cls} · {sem}</p>
           </div>
-          <Link href="/cp" aria-label="Class points">
-            <Ring value={cpPct} size={76} color={(cp?.total ?? 0) < 0 ? "#fda4af" : "#fcd34d"}
-              label={<span><span className="block text-[17px] font-bold num">{cp?.total ?? 0}</span><span className="block text-[9.5px] text-brand-100 mt-0.5">CP · #{cp?.rank ?? "–"}</span></span>} />
-          </Link>
+          <div className="flex flex-col items-center gap-1.5 shrink-0">
+            <Ring value={progress} size={68} label={<span className="text-[15px] font-bold num">{progress ?? 0}<span className="text-[10px]">%</span></span>} />
+            <Link href="/cp" className="whitespace-nowrap text-[11.5px] text-brand-100">
+              <b className={`text-[15px] num font-extrabold ${(cp?.total ?? 0) < 0 ? "text-rose-300" : "text-emerald-300"}`}>{(cp?.total ?? 0) > 0 ? "+" : ""}{cp?.total ?? 0}</b> CP · #{cp?.rank ?? "–"}
+            </Link>
+          </div>
         </div>
         <div className="flex gap-5 mt-4 text-[12px] text-brand-100">
           <span><b className="text-white text-[15px] num">{done}</b>/{tasks.length} submitted</span>
