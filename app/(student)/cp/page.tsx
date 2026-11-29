@@ -42,8 +42,8 @@ export default async function ClassPoints() {
       <Section title="How to earn points">
         <ul className="card divide-y divide-slate-100 text-[12.5px]">
           <li className="flex justify-between px-3.5 py-2"><span>Among the first {CP.earlyN} in your class to submit</span>{pts(CP.early)}</li>
-          <li className="flex justify-between px-3.5 py-2"><span>Late submission</span>{pts(CP.late)}</li>
-          <li className="flex justify-between px-3.5 py-2"><span>No submission</span>{pts(CP.none)}</li>
+          <li className="flex justify-between px-3.5 py-2"><span>Late, up to 1 day after the deadline</span>{pts(CP.late)}</li>
+          <li className="flex justify-between px-3.5 py-2"><span>No submission, or more than 1 day late</span>{pts(CP.none)}</li>
           <li className="flex justify-between px-3.5 py-2"><span>Taking part in class (request below)</span><span className="text-slate-500">Sir Aiman decides</span></li>
         </ul>
         <p className="text-[11.5px] text-slate-500 mt-1.5">Resubmitting a task moves you to the back of the queue.</p>

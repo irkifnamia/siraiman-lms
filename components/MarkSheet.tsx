@@ -61,7 +61,7 @@ export function MarkSheet({ aid, max, group, rows }: { aid: number; max: number;
                     {group && <td className="px-2 py-1.5"><input name={`g_${r.id}`} defaultValue={r.grp ?? ""} placeholder="G1" className="input h-9 uppercase text-[12.5px]" /></td>}
                     <td className="px-1.5 py-1.5">
                       <select name={`s_${r.id}`} defaultValue={r.sub_status ?? ""} className="input h-9 px-1.5 text-[12px] w-24">
-                        <option value="">On time</option><option value="top5">First 5 (+20)</option><option value="late">Late (−20)</option><option value="none">None (−30)</option>
+                        <option value="">On time</option><option value="top5">First 5 (+20)</option><option value="late">Late ≤1 day (−20)</option><option value="none">None / &gt;1 day late (−30)</option>
                       </select>
                     </td>
                     <td className="px-3 py-1.5 text-right">
@@ -74,7 +74,7 @@ export function MarkSheet({ aid, max, group, rows }: { aid: number; max: number;
             </tbody>
           </table>
         </div>
-        <p className="text-[11.5px] text-slate-500 mt-2">Submission sets class points: First 5 +20 (max 5 per class), Late −20, None −30.</p>
+        <p className="text-[11.5px] text-slate-500 mt-2">Submission sets class points: First 5 +20 (max 5 per class), Late up to 1 day −20, not submitted or more than 1 day late −30.</p>
         {group && <p className="text-[11.5px] text-slate-500 mt-2">Tip: give members the same group name and enter the mark once — blank members get their group's mark when you save.</p>}
         <div className="sticky bottom-20 md:bottom-4 mt-3">
           <button disabled={pending} className="btn-primary w-full h-11 shadow-lg shadow-brand-900/15">{pending ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Save marks</button>

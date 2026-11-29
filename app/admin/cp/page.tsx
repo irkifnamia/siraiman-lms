@@ -16,7 +16,7 @@ export default async function ClassPointsAdmin({ searchParams }: { searchParams:
   const pts = (n: number) => <span className={`num ${n > 0 ? "text-emerald-700" : n < 0 ? "text-rose-600" : "text-slate-400"}`}>{sign(n)}</span>;
   return (
     <>
-      <PageHeader title="Class points" sub={`Auto: first ${CP.earlyN} to submit +${CP.early} · late ${CP.late} · none ${CP.none}`} />
+      <PageHeader title="Class points" sub={`Auto: first ${CP.earlyN} to submit +${CP.early} · late (≤1 day) ${CP.late} · none or >1 day late ${CP.none}`} />
       <div className="flex gap-1.5 mb-4">
         <Link href="?tab=board" className={chip(tab === "board")}>Leaderboard</Link>
         <Link href="?tab=requests" className={chip(tab === "requests")}>Requests{pending.length ? ` · ${pending.length}` : ""}</Link>

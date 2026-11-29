@@ -10,7 +10,7 @@ export const SUB_STATUS: Record<string, { label: string; pts: number }> = {
 
 /**
  * Automatic CP from tasks and assessments, one row per student per item that earns or loses points.
- * Tasks: no submission after the deadline -30, submitted after the deadline -20,
+ * Tasks: late (up to 1 day after the deadline) -20; not submitted, or more than 1 day late, -30;
  * first 5 on-time submissions in each class +20. A resubmission moves the student's time, so turns recalculate.
  * Assessments: the lecturer sets each student's submission (First 5 / Late / Not submitted) on the mark sheet.
  */
@@ -25,11 +25,13 @@ const AUTO = `
     WHERE s.active),
   task AS (
     SELECT student_id, 'task' AS src, item_id, title,
-      CASE WHEN submitted_at IS NULL AND due_at < now() THEN ${CP.none}
+      CASE WHEN submitted_at IS NULL AND due_at + interval '1 day' < now() THEN ${CP.none}
+           WHEN submitted_at > due_at + interval '1 day' THEN ${CP.none}
            WHEN submitted_at > due_at THEN ${CP.late}
            WHEN turn <= ${CP.earlyN} THEN ${CP.early} END AS points,
-      CASE WHEN submitted_at IS NULL AND due_at < now() THEN 'Not submitted'
-           WHEN submitted_at > due_at THEN 'Late submission'
+      CASE WHEN submitted_at IS NULL AND due_at + interval '1 day' < now() THEN 'Not submitted'
+           WHEN submitted_at > due_at + interval '1 day' THEN 'More than 1 day late (counts as not submitted)'
+           WHEN submitted_at > due_at THEN 'Late (within 1 day)'
            WHEN turn <= ${CP.earlyN} THEN 'Submitted ' || CASE turn WHEN 1 THEN '1st' WHEN 2 THEN '2nd' WHEN 3 THEN '3rd' ELSE turn || 'th' END END AS why,
       coalesce(submitted_at, due_at) AS at
     FROM x),

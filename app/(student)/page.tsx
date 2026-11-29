@@ -41,7 +41,7 @@ export default async function StudentHome() {
           <div className="flex flex-col items-center gap-1.5 shrink-0">
             <Ring value={progress} size={68} label={<span className="text-[15px] font-bold num">{progress ?? 0}<span className="text-[10px]">%</span></span>} />
             <Link href="/cp" className="whitespace-nowrap text-[11.5px] text-brand-100">
-              <b className={`text-[15px] num font-extrabold ${(cp?.total ?? 0) < 0 ? "text-rose-300" : "text-emerald-300"}`}>{(cp?.total ?? 0) > 0 ? "+" : ""}{cp?.total ?? 0}</b> CP · #{cp?.rank ?? "–"}
+              <b className={`text-[15px] num font-extrabold ${(cp?.total ?? 0) < 0 ? "text-[#ff4d4d]" : "text-emerald-300"}`}>{(cp?.total ?? 0) > 0 ? "+" : ""}{cp?.total ?? 0}</b> CP · #{cp?.rank ?? "–"}
             </Link>
           </div>
         </div>
