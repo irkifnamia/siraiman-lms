@@ -41,3 +41,24 @@ export async function withdrawNote(fd: FormData) {
   await db()`DELETE FROM absence_notes WHERE id = ${Number(fd.get("id"))} AND student_id = ${s.sid} AND status = 'pending'`;
   revalidatePath("/absence");
 }
+
+/** Student asks for class points for taking part in class. */
+export async function requestCp(_: any, fd: FormData) {
+  const s = await requireStudent();
+  if (s.preview) return { error: "In Student view, add points from Class points → Key in instead." };
+  const reason = String(fd.get("reason") || "").trim(), date = String(fd.get("class_date") || "");
+  if (reason.length < 3) return { error: "Say what you did in class." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Choose the class date." };
+  const dup = await db()`SELECT 1 FROM cp_entries WHERE student_id = ${s.sid} AND kind = 'request' AND status = 'pending' AND class_date = ${date} AND lower(reason) = lower(${reason})`;
+  if (dup.length) return { error: "You've already sent this request." };
+  await db()`INSERT INTO cp_entries(student_id, points, reason, kind, status, class_date) VALUES (${s.sid}, 0, ${reason.slice(0, 300)}, 'request', 'pending', ${date})`;
+  revalidatePath("/cp");
+  return { ok: "Request sent to Sir Aiman.", at: Date.now() };
+}
+
+export async function withdrawCp(fd: FormData) {
+  const s = await requireStudent();
+  if (s.preview) return;
+  await db()`DELETE FROM cp_entries WHERE id = ${Number(fd.get("id"))} AND student_id = ${s.sid} AND status = 'pending'`;
+  revalidatePath("/cp");
+}

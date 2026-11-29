@@ -353,7 +353,13 @@ export async function saveAssessmentMarks(_: any, fd: FormData) {
   const ids = fd.getAll("sid").map(Number);
   const rows = ids.map((sid) => ({
     sid, mark: str(fd, `m_${sid}`), grp: str(fd, `g_${sid}`)?.toUpperCase() ?? null, remark: str(fd, `r_${sid}`),
+    sub: ["top5", "late", "none"].includes(str(fd, `s_${sid}`) || "") ? str(fd, `s_${sid}`) : null,
   }));
+  const cls = new Map((await db()`SELECT id, class_code FROM students WHERE id = ANY(${ids}::int[])`).map((r: any) => [r.id, r.class_code]));
+  const top: Record<string, number> = {};
+  for (const r of rows) if (r.sub === "top5") top[cls.get(r.sid)] = (top[cls.get(r.sid)] || 0) + 1;
+  const over = Object.entries(top).find(([, n]) => n > 5);
+  if (over) return { error: `Only 5 students per class can be "First 5" (${over[0]} has ${over[1]}).` };
   for (const r of rows) {
     if (r.mark !== null && !/^\d+(\.\d+)?$/.test(r.mark)) return { error: `“${r.mark}” is not a number.` };
     if (r.mark !== null && Number(r.mark) > a.max) return { error: `Marks can't exceed ${a.max} (found ${r.mark}).` };
@@ -361,13 +367,14 @@ export async function saveAssessmentMarks(_: any, fd: FormData) {
   const groupMark = new Map<string, string>();
   rows.forEach((r) => { if (r.grp && r.mark !== null && !groupMark.has(r.grp)) groupMark.set(r.grp, r.mark); });
   rows.forEach((r) => { if (r.grp && r.mark === null && groupMark.has(r.grp)) r.mark = groupMark.get(r.grp)!; });
-  const keep = rows.filter((r) => r.mark !== null || r.grp || r.remark);
+  const keep = rows.filter((r) => r.mark !== null || r.grp || r.remark || r.sub);
   await db()`DELETE FROM assessment_marks WHERE assessment_id = ${aid} AND NOT (student_id = ANY(${keep.map((r) => r.sid)}::int[]))`;
   if (keep.length)
-    await db()`INSERT INTO assessment_marks(assessment_id, student_id, mark, grp, remark, updated_at)
-      SELECT ${aid}, x.sid, x.mark::numeric, x.grp, x.remark, now()
-      FROM unnest(${keep.map((r) => r.sid)}::int[], ${keep.map((r) => r.mark)}::text[], ${keep.map((r) => r.grp)}::text[], ${keep.map((r) => r.remark)}::text[]) AS x(sid, mark, grp, remark)
-      ON CONFLICT (assessment_id, student_id) DO UPDATE SET mark = EXCLUDED.mark, grp = EXCLUDED.grp, remark = EXCLUDED.remark, updated_at = now()`;
+    await db()`INSERT INTO assessment_marks(assessment_id, student_id, mark, grp, remark, sub_status, updated_at)
+      SELECT ${aid}, x.sid, x.mark::numeric, x.grp, x.remark, x.sub, now()
+      FROM unnest(${keep.map((r) => r.sid)}::int[], ${keep.map((r) => r.mark)}::text[], ${keep.map((r) => r.grp)}::text[], ${keep.map((r) => r.remark)}::text[], ${keep.map((r) => r.sub)}::text[]) AS x(sid, mark, grp, remark, sub)
+      ON CONFLICT (assessment_id, student_id) DO UPDATE SET mark = EXCLUDED.mark, grp = EXCLUDED.grp, remark = EXCLUDED.remark, sub_status = EXCLUDED.sub_status, updated_at = now()`;
+  revalidatePath("/admin/cp");
   revalidatePath(`/admin/assessments/${aid}`);
   const filled = keep.filter((r) => r.mark !== null).length;
   return { ok: `Saved ${filled} mark${filled === 1 ? "" : "s"}.`, at: Date.now() };
@@ -519,4 +526,37 @@ export async function reviewNote(_: any, fd: FormData) {
   revalidatePath("/admin/student-absences");
   revalidatePath("/admin");
   return { ok: status === "accepted" ? "Accepted" : status === "rejected" ? "Marked not accepted" : "Moved back to pending", at: Date.now() };
+}
+
+/* ---------- Class points ---------- */
+const cpPaths = () => { revalidatePath("/admin/cp"); revalidatePath("/admin"); revalidatePath("/cp"); revalidatePath("/"); };
+
+export async function reviewCp(_: any, fd: FormData) {
+  await requireAdmin();
+  const id = num(fd, "id"), status = str(fd, "status"), pts = Math.round(Number(str(fd, "points") ?? 0));
+  if (!id || !["approved", "rejected"].includes(status || "")) return { error: "Choose Approve or Reject." };
+  if (status === "approved" && (!pts || Math.abs(pts) > 100)) return { error: "Points must be between 1 and 100." };
+  await db()`UPDATE cp_entries SET status = ${status}, points = ${status === "approved" ? pts : 0}, remark = ${str(fd, "remark")}, reviewed_at = now() WHERE id = ${id}`;
+  cpPaths();
+  return { ok: status === "approved" ? `Approved +${pts}` : "Rejected", at: Date.now() };
+}
+
+export async function keyInCp(_: any, fd: FormData) {
+  await requireAdmin();
+  const ids = fd.getAll("sid").map(Number).filter(Boolean);
+  const pts = Math.round(Number(str(fd, "points") ?? 0)), reason = str(fd, "reason");
+  if (!ids.length) return { error: "Tick at least one student." };
+  if (!pts || Math.abs(pts) > 100) return { error: "Points must be between -100 and 100 (not 0)." };
+  if (!reason) return { error: "Add a reason." };
+  const date = str(fd, "class_date");
+  await db()`INSERT INTO cp_entries(student_id, points, reason, kind, status, class_date, reviewed_at)
+    SELECT x, ${pts}, ${reason}, 'manual', 'approved', ${date}::date, now() FROM unnest(${ids}::int[]) AS x`;
+  cpPaths();
+  return { ok: `${pts > 0 ? "+" : ""}${pts} CP for ${ids.length} student${ids.length > 1 ? "s" : ""}.`, at: Date.now() };
+}
+
+export async function deleteCp(fd: FormData) {
+  await requireAdmin();
+  await db()`DELETE FROM cp_entries WHERE id = ${num(fd, "id")}`;
+  cpPaths();
 }

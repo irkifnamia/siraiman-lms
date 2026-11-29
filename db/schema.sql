@@ -210,3 +210,18 @@ CREATE TABLE IF NOT EXISTS absence_notes (
   by_lecturer BOOLEAN NOT NULL DEFAULT false
 );
 CREATE INDEX IF NOT EXISTS absence_notes_student ON absence_notes(student_id);
+
+-- Class points: requests (class involvement) and lecturer key-ins. Task/assessment CP is computed (lib/cp.ts).
+CREATE TABLE IF NOT EXISTS cp_entries (
+  id SERIAL PRIMARY KEY,
+  student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  points INT NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'manual',      -- request / manual
+  status TEXT NOT NULL DEFAULT 'approved',  -- pending / approved / rejected
+  class_date DATE,
+  remark TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reviewed_at TIMESTAMPTZ
+);
+ALTER TABLE assessment_marks ADD COLUMN IF NOT EXISTS sub_status TEXT; -- top5 / late / none (for CP)

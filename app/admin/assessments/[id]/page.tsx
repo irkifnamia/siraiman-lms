@@ -20,7 +20,7 @@ export default async function Assessment({ params, searchParams }: { params: Pro
   const a = (await db()`SELECT * FROM assessments WHERE id = ${Number(id)}`)[0];
   if (!a) notFound();
   const rows = await db()`
-    SELECT s.id, s.nickname, s.matric, s.class_code, m.mark::float AS mark, m.grp, m.remark
+    SELECT s.id, s.nickname, s.matric, s.class_code, m.mark::float AS mark, m.grp, m.remark, m.sub_status
     FROM students s LEFT JOIN assessment_marks m ON m.student_id = s.id AND m.assessment_id = ${a.id}
     WHERE s.active AND (${a.class_code}::text IS NULL OR s.class_code = ${a.class_code})
     ORDER BY s.class_code, s.nickname`;

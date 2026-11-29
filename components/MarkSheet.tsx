@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 import { ClipboardPaste, Loader2, Save } from "lucide-react";
 import { pasteAssessmentMarks, saveAssessmentMarks } from "@/app/actions/admin";
 
-type Row = { id: number; nickname: string; matric: string; class_code: string; mark: number | null; grp: string | null; remark: string | null };
+type Row = { id: number; nickname: string; matric: string; class_code: string; mark: number | null; grp: string | null; remark: string | null; sub_status?: string | null };
 
 export function MarkSheet({ aid, max, group, rows }: { aid: number; max: number; group: boolean; rows: Row[] }) {
   const [state, action, pending] = useActionState(safe(saveAssessmentMarks), null as any);
@@ -44,13 +44,14 @@ export function MarkSheet({ aid, max, group, rows }: { aid: number; max: number;
             <thead className="bg-slate-50"><tr>
               <th className="th">Student</th>
               {group && <th className="th w-24">Group</th>}
+              <th className="th w-24">Submission</th>
               <th className="th w-28 text-right">Mark /{max}</th>
             </tr></thead>
             <tbody>
               {rows.map((r) => {
                 const head = r.class_code !== lastCls; lastCls = r.class_code;
                 return [
-                  head && <tr key={`h${r.class_code}`}><td colSpan={3} className="px-3 pt-3 pb-1 text-[12px] font-bold text-brand-700 bg-white">{r.class_code}</td></tr>,
+                  head && <tr key={`h${r.class_code}`}><td colSpan={4} className="px-3 pt-3 pb-1 text-[12px] font-bold text-brand-700 bg-white">{r.class_code}</td></tr>,
                   <tr key={r.id} className="border-t border-slate-100">
                     <td className="px-3 py-1.5"><input type="hidden" name="sid" value={r.id} />
                       <div className="font-medium truncate max-w-44">{r.nickname}</div><div className="text-[11px] text-slate-400">{r.matric}</div>
@@ -58,6 +59,11 @@ export function MarkSheet({ aid, max, group, rows }: { aid: number; max: number;
                         : <input type="hidden" name={`r_${r.id}`} value={r.remark ?? ""} />}
                     </td>
                     {group && <td className="px-2 py-1.5"><input name={`g_${r.id}`} defaultValue={r.grp ?? ""} placeholder="G1" className="input h-9 uppercase text-[12.5px]" /></td>}
+                    <td className="px-1.5 py-1.5">
+                      <select name={`s_${r.id}`} defaultValue={r.sub_status ?? ""} className="input h-9 px-1.5 text-[12px] w-24">
+                        <option value="">On time</option><option value="top5">First 5 (+20)</option><option value="late">Late (−20)</option><option value="none">None (−30)</option>
+                      </select>
+                    </td>
                     <td className="px-3 py-1.5 text-right">
                       <input data-mark name={`m_${r.id}`} defaultValue={r.mark ?? ""} inputMode="decimal" onKeyDown={next} placeholder="–"
                         className="input h-9 w-20 text-right text-[14px] font-semibold num ml-auto" />
@@ -68,6 +74,7 @@ export function MarkSheet({ aid, max, group, rows }: { aid: number; max: number;
             </tbody>
           </table>
         </div>
+        <p className="text-[11.5px] text-slate-500 mt-2">Submission sets class points: First 5 +20 (max 5 per class), Late −20, None −30.</p>
         {group && <p className="text-[11.5px] text-slate-500 mt-2">Tip: give members the same group name and enter the mark once — blank members get their group's mark when you save.</p>}
         <div className="sticky bottom-20 md:bottom-4 mt-3">
           <button disabled={pending} className="btn-primary w-full h-11 shadow-lg shadow-brand-900/15">{pending ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Save marks</button>

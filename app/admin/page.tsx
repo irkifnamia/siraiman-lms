@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, AlertCircle, CalendarX2, UserX } from "lucide-react";
+import { ChevronRight, AlertCircle, CalendarX2, Trophy, UserX } from "lucide-react";
 import { db, currentSemester } from "@/lib/db";
 import { driveConnected } from "@/lib/drive";
 import { fmtDate, relDue, titleCase } from "@/lib/format";
@@ -7,6 +7,7 @@ import { Badge, DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/comp
 import { adminProfile } from "@/lib/auth";
 import { owedCount } from "@/lib/absence";
 import { pendingNotes } from "@/lib/absenceNotes";
+import { pendingCp } from "@/lib/cp";
 
 export default async function AdminHome() {
   const sql = db();
@@ -31,7 +32,7 @@ export default async function AdminHome() {
     currentSemester(),
     driveConnected(),
   ]);
-  const [prof, owed, notes] = await Promise.all([adminProfile(), owedCount(), pendingNotes()]);
+  const [prof, owed, notes, cpReq] = await Promise.all([adminProfile(), owedCount(), pendingNotes(), pendingCp()]);
   const c = counts[0];
 
   return (
@@ -56,6 +57,13 @@ export default async function AdminHome() {
         </div>
       </section>
 
+      {cpReq > 0 && (
+        <Link href="/admin/cp?tab=requests" className="row card flex items-center gap-3 px-3.5 py-3 mb-3 border-brand-200 bg-brand-50/60">
+          <div className="size-9 rounded-lg bg-brand-100 text-brand-700 grid place-items-center shrink-0"><Trophy size={18} /></div>
+          <div className="flex-1 text-[13.5px]"><b className="text-ink">{cpReq} class point request{cpReq > 1 ? "s" : ""}</b><div className="text-[11.5px] text-slate-500">Students asking for class involvement points</div></div>
+          <ChevronRight size={16} className="text-slate-400" />
+        </Link>
+      )}
       {notes > 0 && (
         <Link href="/admin/student-absences" className="row card flex items-center gap-3 px-3.5 py-3 mb-3 border-amber-200 bg-amber-50/60">
           <div className="size-9 rounded-lg bg-amber-100 text-amber-700 grid place-items-center shrink-0"><UserX size={18} /></div>

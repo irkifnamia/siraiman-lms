@@ -8,13 +8,15 @@ import { QuickLinks } from "@/components/QuickLinks";
 import { noticesForClass } from "@/lib/absence";
 import { ClassNotices } from "@/components/ClassNotices";
 import { fmtDate, pct, titleCase } from "@/lib/format";
+import { cpBoard } from "@/lib/cp";
 import { DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/components/ui";
 
 export default async function StudentHome() {
   const s = await requireStudent();
   const [tasks, news, sem, infos, links] = await Promise.all([tasksForStudent(s.sid, s.cls!), announcementsFor(s.cls!, 3), currentSemester(), requestsForStudent(s.sid, s.cls!),
     db()`SELECT id, title, url FROM resources WHERE category = 'Websites' AND (class_code IS NULL OR class_code = ${s.cls}) ORDER BY id`]);
-  const notices = await noticesForClass(s.cls!);
+  const [notices, board] = await Promise.all([noticesForClass(s.cls!), cpBoard(s.cls!)]);
+  const cp = board.find((r: any) => r.id === s.sid);
   const infoTodo = infos.filter((r) => r.open && !r.answered_at);
   const pending = tasks.filter((t) => !t.sub_id);
   const returned = tasks.filter((t) => t.sub_status === "returned");
@@ -42,6 +44,7 @@ export default async function StudentHome() {
           <span><b className="text-white text-[15px] num">{done}</b>/{tasks.length} submitted</span>
           <span><b className="text-white text-[15px] num">{pending.length}</b> to do</span>
           {avg !== null && <span><b className="text-white text-[15px] num">{avg}%</b> average</span>}
+          <Link href="/cp" className="ml-auto"><b className="text-white text-[15px] num">{cp?.total ?? 0}</b> CP · #{cp?.rank ?? "–"}</Link>
         </div>
         {next ? (
           <Link href={`/tasks/${next.id}`} className="mt-4 flex items-center gap-3 rounded-xl bg-white text-slate-800 p-3 active:scale-[.99] transition-transform">
