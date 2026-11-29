@@ -53,15 +53,6 @@ export default async function AdminHome() {
             </Link>
           ))}
         </div>
-        <div className="flex gap-2 mt-4">
-          {toMark[0] ? (
-            <Link href={`/admin/assignments/${toMark[0].id}?f=tomark`} className="flex-1 min-w-0 flex items-center gap-2 rounded-xl bg-white text-ink px-3.5 h-11 text-[13px] font-semibold active:scale-[.99] transition-transform">
-              <PenLine size={16} className="text-brand-600 shrink-0" /><span className="truncate">Mark {toMark[0].title}</span>
-              <span className="ml-auto chip bg-marigold/25 text-amber-800 num shrink-0">{toMark[0].n} new</span>
-            </Link>
-          ) : <div className="flex-1 rounded-xl bg-white/10 px-3.5 h-11 grid items-center text-[12.5px] text-brand-100">All submissions are marked.</div>}
-          <Link href="/admin/assignments/new" className="rounded-xl bg-white/15 hover:bg-white/20 px-3.5 h-11 inline-flex items-center gap-1.5 text-[13px] font-semibold shrink-0"><Plus size={16} /> Task</Link>
-        </div>
       </section>
 
       {owed > 0 && (
@@ -80,21 +71,6 @@ export default async function AdminHome() {
       )}
 
       <div className="grid md:grid-cols-2 gap-x-5">
-        <Section title="Classes">
-          <div className="card divide-y divide-slate-100">
-            {classes.map((k) => (
-              <Link key={k.class_code} href={`/admin/students?class=${k.class_code}`} className="row flex items-center gap-3 px-3.5 py-3 hover:bg-slate-50">
-                <div className="h-9 px-2 rounded-lg bg-brand-50 text-brand-800 grid place-items-center text-[12px] font-bold">{k.class_code}</div>
-                <div className="flex-1">
-                  <div className="text-[13.5px] font-medium">{k.n} students</div>
-                  <div className="text-[11.5px] text-slate-500">SDS {k.sds} · SES {k.ses}</div>
-                </div>
-                <ChevronRight size={15} className="text-slate-300" />
-              </Link>
-            ))}
-          </div>
-        </Section>
-
         <Section title="Waiting to be marked">
           {toMark.length ? (
             <div className="card divide-y divide-slate-100">
