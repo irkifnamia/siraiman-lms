@@ -45,3 +45,35 @@ export function nowAndNext(slots: Slot[]) {
   const today = slots.filter((s) => s.day === day);
   return { current, next, today, day, min };
 }
+
+export type TodayItem = {
+  start: number; end: number; label: string; kind: string; venue: string | null;
+  type: "class" | "missed" | "replacement"; note?: string;
+};
+
+/** Lecturer's classes today (Malaysia time): timetable minus recorded absences, plus replacement classes. */
+export async function todaySchedule(): Promise<{ items: TodayItem[]; date: string; min: number }> {
+  const { day, min } = nowMYT();
+  const date = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  const [slots, missed, repl] = await Promise.all([
+    db()`SELECT * FROM timetable_slots WHERE day = ${day} ORDER BY start_min`,
+    db()`SELECT s.slot_id, s.start_min, s.outcome, s.covered_by, to_char(s.repl_date,'YYYY-MM-DD') AS repl_date, s.repl_start
+      FROM absence_sessions s WHERE s.session_date = ${date}`,
+    db()`SELECT s.repl_start, s.repl_end, s.repl_venue, array_agg(DISTINCT s.label ORDER BY s.label) AS labels, bool_or(s.kind = 'Lecture') AS lecture
+      FROM absence_sessions s WHERE s.outcome = 'replace' AND s.repl_date = ${date} AND s.repl_start IS NOT NULL
+      GROUP BY 1, 2, 3`,
+  ]);
+  const items: TodayItem[] = (slots as Slot[]).map((s) => {
+    const m: any = (missed as any[]).find((x) => x.slot_id === s.id || (x.slot_id == null && x.start_min === s.start_min));
+    if (!m) return { start: s.start_min, end: s.end_min, label: s.label, kind: s.kind, venue: s.venue, type: "class" };
+    const fmt = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-MY", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+    const note = m.outcome === "covered" ? `Covered${m.covered_by ? ` by ${m.covered_by}` : ""}`
+      : m.outcome === "selfstudy" ? "Self-study" : m.outcome === "cancelled" ? "Cancelled"
+      : m.repl_date ? `Replacement ${fmt(m.repl_date)}${m.repl_start != null ? `, ${hm(m.repl_start)}` : ""}` : "Replacement not set yet";
+    return { start: s.start_min, end: s.end_min, label: s.label, kind: s.kind, venue: s.venue, type: "missed", note };
+  });
+  for (const r of repl as any[])
+    items.push({ start: r.repl_start, end: r.repl_end ?? r.repl_start + 60, label: r.labels.join(" + "), kind: r.lecture ? "Lecture" : "Tutorial", venue: r.repl_venue, type: "replacement" });
+  items.sort((a, b) => a.start - b.start);
+  return { items, date, min };
+}

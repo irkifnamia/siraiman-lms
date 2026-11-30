@@ -8,6 +8,7 @@ import { adminProfile } from "@/lib/auth";
 import { owedCount } from "@/lib/absence";
 import { pendingNotes } from "@/lib/absenceNotes";
 import { pendingCp } from "@/lib/cp";
+import { TodayClasses } from "@/components/TodayClasses";
 
 export default async function AdminHome() {
   const sql = db();
@@ -56,6 +57,7 @@ export default async function AdminHome() {
           ))}
         </div>
       </section>
+      <TodayClasses />
 
       {cpReq > 0 && (
         <Link href="/admin/cp?tab=requests" className="row card flex items-center gap-3 px-3.5 py-3 mb-3 border-brand-200 bg-brand-50/60">
