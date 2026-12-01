@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Coffee } from "lucide-react";
+import { Gift } from "lucide-react";
 import { REWARD, nextReward } from "@/lib/cp";
 
-/** Student Home: the next ZUS reward and how close the student is to it. */
+/** Student Home: the next reward and how close the student is to it. */
 export function RewardCard({ cls, board, sid }: { cls: string; board: any[]; sid: number }) {
   const r = nextReward();
   const me = board.find((b) => b.id === sid);
@@ -17,7 +17,7 @@ export function RewardCard({ cls, board, sid }: { cls: string; board: any[]; sid
     : `You're ${gap} CP behind #1. Claim points every time you take part.`;
   return (
     <Link href="/cp" className="row card flex items-center gap-3 px-3.5 py-3 mb-3 border-amber-200 bg-gradient-to-r from-amber-50 to-white">
-      <span className="size-10 rounded-xl bg-[#1b2a5e] text-white grid place-items-center shrink-0"><Coffee size={19} /></span>
+      <span className="size-10 rounded-xl bg-amber-400 text-white grid place-items-center shrink-0"><Gift size={19} /></span>
       <span className="flex-1 min-w-0">
         <span className="block text-[13.5px] font-semibold text-ink">Top CP in {cls} wins {REWARD.name}</span>
         <span className="block text-[12px] text-slate-600">{r.label}, {when} · {line}</span>
