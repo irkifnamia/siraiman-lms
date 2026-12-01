@@ -7,7 +7,7 @@ import { Badge, DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/comp
 import { adminProfile } from "@/lib/auth";
 import { owedCount } from "@/lib/absence";
 import { pendingNotes } from "@/lib/absenceNotes";
-import { leaders, pendingCp, rewardDays } from "@/lib/cp";
+import { leaders, pendingCp, rewardDays, roundWindow } from "@/lib/cp";
 import { TodayClasses } from "@/components/TodayClasses";
 
 export default async function AdminHome() {
@@ -37,7 +37,7 @@ export default async function AdminHome() {
   const rNext = rdays.find((d) => d.daysLeft >= 0);
   const rDue = rNext && rNext.daysLeft <= 3 ? rNext : null;
   const rMissed = rdays.filter((d) => d.daysLeft < 0 && !d.given);
-  const rLead = rDue ? await leaders() : {};
+  const rLead = rDue ? await leaders(rDue.kind === "round" ? roundWindow(rDue) : undefined) : {};
   const c = counts[0];
 
   return (
@@ -68,8 +68,8 @@ export default async function AdminHome() {
           <div className="size-9 rounded-lg bg-amber-400 text-white grid place-items-center shrink-0"><Gift size={18} /></div>
           <div className="flex-1 min-w-0 text-[13.5px]">
             {rDue ? <>
-              <b className="text-ink">Reward day {rDue.daysLeft === 0 ? "today" : rDue.daysLeft === 1 ? "tomorrow" : `in ${rDue.daysLeft} days`} · {rDue.label}</b>
-              <div className="text-[11.5px] text-slate-600 truncate">Leading: {Object.entries(rLead).map(([c, w]: any) => `${c} ${w.names.join("/")}`).join(" · ") || "no CP yet"}</div>
+              <b className="text-ink">{rDue.kind === "final" ? "End-of-semester reward" : `Round ${rDue.no} reward`} {rDue.daysLeft === 0 ? "today" : rDue.daysLeft === 1 ? "tomorrow" : `in ${rDue.daysLeft} days`} · {rDue.label}</b>
+              <div className="text-[11.5px] text-slate-600 truncate">{rDue.kind === "final" ? "Top total CP" : "Top this round"}: {Object.entries(rLead).map(([c, w]: any) => `${c} ${w.names.join("/")}`).join(" · ") || "no CP yet"}</div>
             </> : <>
               <b className="text-ink">Record reward winners</b>
               <div className="text-[11.5px] text-slate-600">{rMissed.map((d) => d.label).join(", ")}</div>

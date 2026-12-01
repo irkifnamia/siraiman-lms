@@ -234,5 +234,6 @@ CREATE TABLE IF NOT EXISTS reward_dates (
   note TEXT,
   given BOOLEAN NOT NULL DEFAULT false,
   winners JSONB,
+  kind TEXT NOT NULL DEFAULT 'round', -- round (CP earned in the round) / final (total CP)
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

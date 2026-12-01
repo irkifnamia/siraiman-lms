@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db, getClasses } from "@/lib/db";
-import { CP, nextReward, cpBoard, cpRequests, recentManual, sign } from "@/lib/cp";
+import { CP, nextReward, roundWindow, cpBoard, cpRequests, recentManual, sign } from "@/lib/cp";
 import { fmtDate } from "@/lib/format";
 import { Empty, PageHeader } from "@/components/ui";
 import { CpKeyIn, CpReview } from "@/components/CpForms";
@@ -45,10 +45,11 @@ export default async function ClassPointsAdmin({ searchParams }: { searchParams:
 
 async function Board({ cls, classes, chip, pts }: any) {
   const [rows, r] = await Promise.all([cpBoard(cls), nextReward()]);
+  const round = r ? await cpBoard(cls, roundWindow(r)) : [];
   return (
     <>
       <div className="flex gap-1.5 mb-3">{classes.map((c: string) => <Link key={c} href={`?tab=board&class=${c}`} className={chip(c === cls)}>{c}</Link>)}</div>
-      {r && <Link href="/admin/rewards" className="block text-[12.5px] mb-3 rounded-lg bg-amber-50 px-3 py-2">Next reward: <b>{r.label}</b> ({r.daysLeft === 0 ? "today" : `${r.daysLeft} days`}) · leading in {cls}: <b>{rows.filter((x: any) => Number(x.rank) === 1).map((x: any) => x.nickname).join(", ") || "–"}</b></Link>}
+      {r && <Link href="/admin/rewards" className="block text-[12.5px] mb-3 rounded-lg bg-amber-50 px-3 py-2">Round {r.no} reward: <b>{r.label}</b> ({r.daysLeft === 0 ? "today" : `${r.daysLeft} days`}) · leading this round in {cls}: <b>{round.filter((x: any) => Number(x.rank) === 1 && x.total > 0).map((x: any) => `${x.nickname} (${x.total})`).join(", ") || "–"}</b></Link>}
       <div className="card overflow-hidden">
         <table className="w-full text-[12.5px]">
           <thead className="bg-slate-50 text-[11px] text-slate-500"><tr>
@@ -67,7 +68,7 @@ async function Board({ cls, classes, chip, pts }: any) {
           </tbody>
         </table>
       </div>
-      <p className="text-[11.5px] text-slate-500 mt-2">Tasks = automatic points from tasks and assessments. Class = approved involvement requests. Added = your key-ins.</p>
+      <p className="text-[11.5px] text-slate-500 mt-2">This table is total CP for the semester (used for the end-of-semester reward). Tasks = automatic points from tasks and assessments. Class = approved involvement requests. Added = your key-ins.</p>
     </>
   );
 }

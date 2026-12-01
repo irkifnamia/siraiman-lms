@@ -33,7 +33,7 @@ const AUTO = `
            WHEN submitted_at > due_at + interval '1 day' THEN 'More than 1 day late (counts as not submitted)'
            WHEN submitted_at > due_at THEN 'Late (within 1 day)'
            WHEN turn <= ${CP.earlyN} THEN 'Submitted ' || CASE turn WHEN 1 THEN '1st' WHEN 2 THEN '2nd' WHEN 3 THEN '3rd' ELSE turn || 'th' END END AS why,
-      coalesce(submitted_at, due_at) AS at
+      CASE WHEN submitted_at IS NULL THEN due_at + interval '1 day' ELSE submitted_at END AS at
     FROM x),
   asm AS (
     SELECT m.student_id, 'assessment' AS src, a.id AS item_id, a.title,
@@ -55,12 +55,18 @@ export async function cpHistory(sid: number) {
     ORDER BY at DESC NULLS LAST`, [sid]);
 }
 
-/** Totals per student (optionally one class), ranked within class. */
-export async function cpBoard(cls = "") {
+export type Window = { from: string | null; to: string | null };
+// Points belong to a round by when they happened (Malaysia dates): after the previous reward day, up to and including this one.
+const IN_WIN = (col: string) => `($2::date IS NULL OR ${col} >= (($2::date + 1)::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur'))
+  AND ($3::date IS NULL OR ${col} < (($3::date + 1)::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur'))`;
+
+/** Totals per student (optionally one class, optionally one round), ranked within class. */
+export async function cpBoard(cls = "", win: Window = { from: null, to: null }) {
   return db().query(`
-    WITH a AS (SELECT student_id, sum(points)::int AS pts FROM (${AUTO}) z GROUP BY 1),
+    WITH a AS (SELECT student_id, sum(points)::int AS pts FROM (${AUTO}) z WHERE ${IN_WIN("at")} GROUP BY 1),
     e AS (SELECT student_id, sum(points) FILTER (WHERE kind='request')::int AS inv, sum(points) FILTER (WHERE kind='manual')::int AS man
-          FROM cp_entries WHERE status = 'approved' GROUP BY 1)
+          FROM cp_entries WHERE status = 'approved'
+            AND ${IN_WIN("coalesce(class_date::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur', created_at)")} GROUP BY 1)
     SELECT s.id, s.nickname, s.full_name, s.matric, s.class_code,
       coalesce(a.pts,0) AS auto, coalesce(e.inv,0) AS involve, coalesce(e.man,0) AS manual,
       coalesce(a.pts,0) + coalesce(e.inv,0) + coalesce(e.man,0) AS total,
@@ -68,7 +74,7 @@ export async function cpBoard(cls = "") {
       count(*) OVER (PARTITION BY s.class_code) AS of
     FROM students s LEFT JOIN a ON a.student_id = s.id LEFT JOIN e ON e.student_id = s.id
     WHERE s.active AND ($1 = '' OR s.class_code = $1)
-    ORDER BY s.class_code, total DESC, s.nickname`, [cls]);
+    ORDER BY s.class_code, total DESC, s.nickname`, [cls, win.from, win.to]);
 }
 
 export async function cpRequests(status = "pending") {
@@ -94,19 +100,30 @@ const todayMYT = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0,
 export const dayLabel = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-MY", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 const daysUntil = (d: string) => Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(todayMYT() + "T00:00:00Z")) / 86400000);
 
-export type RewardDay = { id: number; date: string; note: string | null; given: boolean; winners: any; daysLeft: number; label: string };
+export type RewardDay = { id: number; date: string; note: string | null; given: boolean; winners: any; kind: string; daysLeft: number; label: string; no?: number; from?: string | null };
 export async function rewardDays(): Promise<RewardDay[]> {
-  const rows = await db()`SELECT id, to_char(date,'YYYY-MM-DD') AS date, note, given, winners FROM reward_dates ORDER BY date`;
-  return (rows as any[]).map((r) => ({ ...r, daysLeft: daysUntil(r.date), label: dayLabel(r.date) }));
+  const rows = await db()`SELECT id, to_char(date,'YYYY-MM-DD') AS date, note, given, winners, kind FROM reward_dates ORDER BY date`;
+  let no = 0, prev: string | null = null;
+  return (rows as any[]).map((r) => {
+    const d: RewardDay = { ...r, daysLeft: daysUntil(r.date), label: dayLabel(r.date) };
+    if (r.kind === "round") { d.no = ++no; d.from = prev; prev = r.date; }
+    return d;
+  });
 }
+/** The round in progress (next round reward day), or null when all rounds are over. */
 export async function nextReward(): Promise<RewardDay | null> {
-  return (await rewardDays()).find((r) => r.daysLeft >= 0) ?? null;
+  return (await rewardDays()).find((r) => r.kind === "round" && r.daysLeft >= 0) ?? null;
 }
-/** Current #1 (ties included) in each class. */
-export async function leaders() {
-  const rows = await cpBoard("");
+export const roundWindow = (r: RewardDay): Window => ({ from: r.from ?? null, to: r.date });
+/** Most recent round whose winners have been recorded. */
+export async function lastRecordedRound(): Promise<RewardDay | null> {
+  return (await rewardDays()).filter((r) => r.kind === "round" && r.given && r.daysLeft <= 0).pop() ?? null;
+}
+/** Current #1 (ties included) in each class — for a round, or overall when no window. */
+export async function leaders(win?: Window) {
+  const rows = await cpBoard("", win);
   const out: Record<string, { names: string[]; total: number }> = {};
-  for (const r of rows as any[]) if (Number(r.rank) === 1) {
+  for (const r of rows as any[]) if (Number(r.rank) === 1 && r.total > 0) {
     out[r.class_code] ??= { names: [], total: r.total };
     out[r.class_code].names.push(r.nickname);
   }

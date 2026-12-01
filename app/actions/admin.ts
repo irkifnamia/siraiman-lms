@@ -582,8 +582,11 @@ export async function recordWinners(fd: FormData) {
   const id = num(fd, "id");
   if (fd.get("undo")) await db()`UPDATE reward_dates SET given = false, winners = NULL WHERE id = ${id}`;
   else {
-    const { leaders } = await import("@/lib/cp");
-    await db()`UPDATE reward_dates SET given = true, winners = ${JSON.stringify(await leaders())}::jsonb WHERE id = ${id}`;
+    const { leaders, rewardDays, roundWindow } = await import("@/lib/cp");
+    const d = (await rewardDays()).find((x) => x.id === id);
+    if (!d) return;
+    const w = await leaders(d.kind === "round" ? roundWindow(d) : undefined);
+    await db()`UPDATE reward_dates SET given = true, winners = ${JSON.stringify(w)}::jsonb WHERE id = ${id}`;
   }
-  revalidatePath("/admin/rewards"); revalidatePath("/admin");
+  revalidatePath("/admin/rewards"); revalidatePath("/admin"); revalidatePath("/");
 }
