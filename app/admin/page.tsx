@@ -7,7 +7,7 @@ import { Badge, DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/comp
 import { adminProfile } from "@/lib/auth";
 import { owedCount } from "@/lib/absence";
 import { pendingNotes } from "@/lib/absenceNotes";
-import { leaders, pendingCp, rewardDays, roundWindow } from "@/lib/cp";
+import { pendingCp, rewardDays } from "@/lib/cp";
 import { TodayClasses } from "@/components/TodayClasses";
 
 export default async function AdminHome() {
@@ -37,7 +37,6 @@ export default async function AdminHome() {
   const rNext = rdays.find((d) => d.daysLeft >= 0);
   const rDue = rNext && rNext.daysLeft <= 3 ? rNext : null;
   const rMissed = rdays.filter((d) => d.daysLeft < 0 && !d.given);
-  const rLead = rNext ? await leaders(rNext.kind === "round" ? roundWindow(rNext) : undefined) : {};
   const c = counts[0];
 
   return (
@@ -77,7 +76,6 @@ export default async function AdminHome() {
           <div className="flex-1 min-w-0">
             <div className="text-[11.5px] text-slate-500">Upcoming reward</div>
             <b className="block text-[13.5px] text-ink">{rNext.kind === "final" ? "End-of-semester reward" : `Round ${rNext.no}`} · {rNext.label}</b>
-            <div className="text-[11.5px] text-slate-600">{rNext.kind === "final" ? "Top total CP" : "Top this round"}: {Object.entries(rLead).map(([c, w]: any) => `${c} ${w.names.join("/")} (${w.total})`).join(" · ") || "no CP yet"}</div>
           </div>
           <div className="text-right shrink-0">
             <div className={`text-[20px] font-bold num leading-none ${rDue ? "text-amber-600" : "text-ink"}`}>{rNext.daysLeft === 0 ? "Today" : rNext.daysLeft}</div>
