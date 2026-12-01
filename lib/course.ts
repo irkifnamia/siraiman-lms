@@ -6,15 +6,15 @@ export const WEIGHTS = [
   { key: "pspm", label: "PSPM exam", short: "PSPM exam", pct: 40, bar: "bg-violet-500", dot: "bg-violet-500" },
 ] as const;
 
-export type ChapterRow = { chap: number; pspm?: string; ups?: string; ind?: boolean; grp?: boolean };
+export type ChapterRow = { chap: number; name: string; pspm?: string; ups?: string; ind?: boolean; grp?: boolean };
 export const CHAPTERS: ChapterRow[] = [
-  { chap: 1, pspm: "B", ups: "UPS 1" },
-  { chap: 2, pspm: "B", ups: "UPS 1" },
-  { chap: 3, pspm: "B", ups: "UPS 2" },
-  { chap: 4, ups: "UPS 2", ind: true },
-  { chap: 5, pspm: "A", ind: true },
-  { chap: 6, ups: "UPS 3", grp: true },
-  { chap: 7, ups: "UPS 3", grp: true },
-  { chap: 8, pspm: "A & B" },
-  { chap: 9, pspm: "A & B" },
+  { chap: 1, name: "Numerical methods", pspm: "B", ups: "UPS 1" },
+  { chap: 2, name: "Integration", pspm: "B", ups: "UPS 1" },
+  { chap: 3, name: "Differential equations", pspm: "B", ups: "UPS 2" },
+  { chap: 4, name: "Conic sections", ups: "UPS 2", ind: true },
+  { chap: 5, name: "Vectors", pspm: "A", ind: true },
+  { chap: 6, name: "Data description", ups: "UPS 3", grp: true },
+  { chap: 7, name: "Probability", ups: "UPS 3", grp: true },
+  { chap: 8, name: "Random variables", pspm: "A & B" },
+  { chap: 9, name: "Special probability distributions", pspm: "A & B" },
 ];

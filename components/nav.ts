@@ -1,4 +1,4 @@
-export type Icon = "Home" | "ClipboardList" | "CalendarRange" | "Award" | "Menu" | "Users" | "Megaphone" | "BarChart3" | "BookOpen" | "Settings" | "Table2" | "FolderOpen" | "User" | "ClipboardCheck" | "CalendarClock" | "CalendarX2" | "Eye" | "UserX" | "Trophy";
+export type Icon = "Home" | "ClipboardList" | "CalendarRange" | "Award" | "Menu" | "Users" | "Megaphone" | "BarChart3" | "BookOpen" | "Settings" | "Table2" | "FolderOpen" | "User" | "ClipboardCheck" | "CalendarClock" | "CalendarX2" | "Eye" | "UserX" | "Trophy" | "Gift";
 export type Item = { href: string; label: string; icon: Icon };
 
 export const STUDENT_NAV: Item[] = [
@@ -20,6 +20,7 @@ export const ADMIN_NAV: Item[] = [
   { href: "/admin/assignments", label: "Tasks", icon: "ClipboardList" },
   { href: "/admin/analysis", label: "Analysis", icon: "BarChart3" },
   { href: "/admin/cp", label: "Class points", icon: "Trophy" },
+  { href: "/admin/rewards", label: "Rewards", icon: "Gift" },
   { href: "/admin/timetable", label: "Timetable", icon: "CalendarClock" },
   { href: "/admin/absences", label: "Absence & replacement", icon: "CalendarX2" },
   { href: "/admin/student-absences", label: "Student absences", icon: "UserX" },

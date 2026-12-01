@@ -89,12 +89,26 @@ export async function recentManual() {
 
 export const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
-/** Reward for the top CP student in each class, every 2nd Tuesday from 15 Dec 2026. */
-export const REWARD = { name: "a reward", first: "2026-12-15", everyDays: 14 };
-export function nextReward(today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)) {
-  const day = 86400000, t = Date.parse(today + "T00:00:00Z");
-  let d = Date.parse(REWARD.first + "T00:00:00Z");
-  while (d < t) d += REWARD.everyDays * day;
-  const date = new Date(d).toISOString().slice(0, 10);
-  return { date, daysLeft: Math.round((d - t) / day), label: new Date(d).toLocaleDateString("en-MY", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }) };
+/** Reward days (top CP student in each class), kept in reward_dates so the lecturer can edit them. */
+const todayMYT = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+export const dayLabel = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-MY", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+const daysUntil = (d: string) => Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(todayMYT() + "T00:00:00Z")) / 86400000);
+
+export type RewardDay = { id: number; date: string; note: string | null; given: boolean; winners: any; daysLeft: number; label: string };
+export async function rewardDays(): Promise<RewardDay[]> {
+  const rows = await db()`SELECT id, to_char(date,'YYYY-MM-DD') AS date, note, given, winners FROM reward_dates ORDER BY date`;
+  return (rows as any[]).map((r) => ({ ...r, daysLeft: daysUntil(r.date), label: dayLabel(r.date) }));
+}
+export async function nextReward(): Promise<RewardDay | null> {
+  return (await rewardDays()).find((r) => r.daysLeft >= 0) ?? null;
+}
+/** Current #1 (ties included) in each class. */
+export async function leaders() {
+  const rows = await cpBoard("");
+  const out: Record<string, { names: string[]; total: number }> = {};
+  for (const r of rows as any[]) if (Number(r.rank) === 1) {
+    out[r.class_code] ??= { names: [], total: r.total };
+    out[r.class_code].names.push(r.nickname);
+  }
+  return out;
 }

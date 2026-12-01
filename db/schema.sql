@@ -225,3 +225,13 @@ CREATE TABLE IF NOT EXISTS cp_entries (
   reviewed_at TIMESTAMPTZ
 );
 ALTER TABLE assessment_marks ADD COLUMN IF NOT EXISTS sub_status TEXT; -- top5 / late / none (for CP)
+
+-- Reward days: top CP student in each class. winners = snapshot taken when the lecturer records them.
+CREATE TABLE IF NOT EXISTS reward_dates (
+  id SERIAL PRIMARY KEY,
+  date DATE NOT NULL UNIQUE,
+  note TEXT,
+  given BOOLEAN NOT NULL DEFAULT false,
+  winners JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

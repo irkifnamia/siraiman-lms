@@ -33,7 +33,7 @@ export function ChapterMap() {
         <tbody className="divide-y divide-slate-100">
           {CHAPTERS.map((r) => (
             <tr key={r.chap}>
-              <td className="py-2 pl-3.5 text-left font-semibold text-ink">{r.chap}</td>
+              <td className="py-2 pl-3.5 text-left"><span className="font-semibold text-ink">{r.chap}</span> <span className="text-[11.5px] text-slate-500">{r.name}</span></td>
               <td>{r.pspm ? <span className="chip bg-violet-50 text-violet-700">{r.pspm.replace(" & ", "&")}</span> : <span className="text-slate-300">–</span>}</td>
               <td>{r.ups ? <span className={`chip ${upsTone[r.ups]}`}>{r.ups}</span> : <span className="text-slate-300">–</span>}</td>
               <td>{dot(r.ind, "bg-brand-600")}</td>

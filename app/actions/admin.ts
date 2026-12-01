@@ -560,3 +560,30 @@ export async function deleteCp(fd: FormData) {
   await db()`DELETE FROM cp_entries WHERE id = ${num(fd, "id")}`;
   cpPaths();
 }
+
+/* ---------- Reward days ---------- */
+export async function addRewardDay(_: any, fd: FormData) {
+  await requireAdmin();
+  const d = str(fd, "date");
+  if (!d) return { error: "Choose a date." };
+  const r = await db()`INSERT INTO reward_dates(date, note) VALUES (${d}, ${str(fd, "note")}) ON CONFLICT (date) DO NOTHING RETURNING id`;
+  if (!r.length) return { error: "That date is already on the list." };
+  revalidatePath("/admin/rewards"); revalidatePath("/admin"); revalidatePath("/");
+  return { ok: "Added", at: Date.now() };
+}
+export async function deleteRewardDay(fd: FormData) {
+  await requireAdmin();
+  await db()`DELETE FROM reward_dates WHERE id = ${num(fd, "id")}`;
+  revalidatePath("/admin/rewards"); revalidatePath("/admin"); revalidatePath("/");
+}
+/** Save who won (a snapshot of the current #1 in each class), or clear it. */
+export async function recordWinners(fd: FormData) {
+  await requireAdmin();
+  const id = num(fd, "id");
+  if (fd.get("undo")) await db()`UPDATE reward_dates SET given = false, winners = NULL WHERE id = ${id}`;
+  else {
+    const { leaders } = await import("@/lib/cp");
+    await db()`UPDATE reward_dates SET given = true, winners = ${JSON.stringify(await leaders())}::jsonb WHERE id = ${id}`;
+  }
+  revalidatePath("/admin/rewards"); revalidatePath("/admin");
+}

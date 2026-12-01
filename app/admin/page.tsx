@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, AlertCircle, CalendarX2, Trophy, UserX } from "lucide-react";
+import { ChevronRight, AlertCircle, CalendarX2, Gift, Trophy, UserX } from "lucide-react";
 import { db, currentSemester } from "@/lib/db";
 import { driveConnected } from "@/lib/drive";
 import { fmtDate, relDue, titleCase } from "@/lib/format";
@@ -7,7 +7,7 @@ import { Badge, DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/comp
 import { adminProfile } from "@/lib/auth";
 import { owedCount } from "@/lib/absence";
 import { pendingNotes } from "@/lib/absenceNotes";
-import { pendingCp } from "@/lib/cp";
+import { leaders, pendingCp, rewardDays } from "@/lib/cp";
 import { TodayClasses } from "@/components/TodayClasses";
 
 export default async function AdminHome() {
@@ -33,7 +33,11 @@ export default async function AdminHome() {
     currentSemester(),
     driveConnected(),
   ]);
-  const [prof, owed, notes, cpReq] = await Promise.all([adminProfile(), owedCount(), pendingNotes(), pendingCp()]);
+  const [prof, owed, notes, cpReq, rdays] = await Promise.all([adminProfile(), owedCount(), pendingNotes(), pendingCp(), rewardDays()]);
+  const rNext = rdays.find((d) => d.daysLeft >= 0);
+  const rDue = rNext && rNext.daysLeft <= 3 ? rNext : null;
+  const rMissed = rdays.filter((d) => d.daysLeft < 0 && !d.given);
+  const rLead = rDue ? await leaders() : {};
   const c = counts[0];
 
   return (
@@ -59,6 +63,21 @@ export default async function AdminHome() {
       </section>
       <TodayClasses />
 
+      {(rDue || rMissed.length > 0) && (
+        <Link href="/admin/rewards" className="row card flex items-center gap-3 px-3.5 py-3 mb-3 border-amber-300 bg-amber-50">
+          <div className="size-9 rounded-lg bg-amber-400 text-white grid place-items-center shrink-0"><Gift size={18} /></div>
+          <div className="flex-1 min-w-0 text-[13.5px]">
+            {rDue ? <>
+              <b className="text-ink">Reward day {rDue.daysLeft === 0 ? "today" : rDue.daysLeft === 1 ? "tomorrow" : `in ${rDue.daysLeft} days`} · {rDue.label}</b>
+              <div className="text-[11.5px] text-slate-600 truncate">Leading: {Object.entries(rLead).map(([c, w]: any) => `${c} ${w.names.join("/")}`).join(" · ") || "no CP yet"}</div>
+            </> : <>
+              <b className="text-ink">Record reward winners</b>
+              <div className="text-[11.5px] text-slate-600">{rMissed.map((d) => d.label).join(", ")}</div>
+            </>}
+          </div>
+          <ChevronRight size={16} className="text-slate-400" />
+        </Link>
+      )}
       {cpReq > 0 && (
         <Link href="/admin/cp?tab=requests" className="row card flex items-center gap-3 px-3.5 py-3 mb-3 border-brand-200 bg-brand-50/60">
           <div className="size-9 rounded-lg bg-brand-100 text-brand-700 grid place-items-center shrink-0"><Trophy size={18} /></div>

@@ -10,14 +10,14 @@ import { ClassNotices } from "@/components/ClassNotices";
 import { ClaimCp } from "@/components/ClaimCp";
 import { RewardCard } from "@/components/RewardCard";
 import { fmtDate, pct, titleCase } from "@/lib/format";
-import { cpBoard } from "@/lib/cp";
+import { cpBoard, nextReward } from "@/lib/cp";
 import { DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/components/ui";
 
 export default async function StudentHome() {
   const s = await requireStudent();
   const [tasks, news, sem, infos, links] = await Promise.all([tasksForStudent(s.sid, s.cls!), announcementsFor(s.cls!, 3), currentSemester(), requestsForStudent(s.sid, s.cls!),
     db()`SELECT id, title, url FROM resources WHERE category = 'Websites' AND (class_code IS NULL OR class_code = ${s.cls}) ORDER BY id`]);
-  const [notices, board] = await Promise.all([noticesForClass(s.cls!), cpBoard(s.cls!)]);
+  const [notices, board, reward] = await Promise.all([noticesForClass(s.cls!), cpBoard(s.cls!), nextReward()]);
   const cp = board.find((r: any) => r.id === s.sid);
   const waiting = ((await db()`SELECT count(*)::int AS n FROM cp_entries WHERE student_id = ${s.sid} AND status = 'pending'`)[0]?.n as number) || 0;
   const infoTodo = infos.filter((r) => r.open && !r.answered_at);
@@ -67,7 +67,7 @@ export default async function StudentHome() {
         )}
       </section>
 
-      <RewardCard cls={s.cls!} board={board as any[]} sid={s.sid} />
+      <RewardCard cls={s.cls!} board={board as any[]} sid={s.sid} r={reward} />
       <ClaimCp waiting={waiting} />
       <ClassNotices items={notices} />
 
