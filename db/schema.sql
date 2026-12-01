@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS learning_plan (
   objectives TEXT,
   activities TEXT,
   resource_url TEXT,
+  lecture TEXT,  -- lecture subtopics: lecturer only
   status TEXT NOT NULL DEFAULT 'planned', -- planned / ongoing / done
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

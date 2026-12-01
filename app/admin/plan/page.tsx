@@ -25,11 +25,12 @@ export default async function AdminPlan({ searchParams }: { searchParams: Promis
               <select name="status" defaultValue={e?.status ?? "planned"} className="input"><option value="planned">Planned</option><option value="ongoing">Ongoing</option><option value="done">Done</option></select>
             </label>
           </div>
-          <input name="topic" required defaultValue={e?.topic ?? ""} placeholder="Topic (e.g. Chapter 2: Differentiation)" className="input font-medium" />
-          <textarea name="subtopics" defaultValue={e?.subtopics ?? ""} placeholder="Subtopics" rows={2} className="input" />
+          <input name="topic" required defaultValue={e?.topic ?? ""} placeholder="Tutorial topic (students see this)" className="input font-medium" />
+          <textarea name="subtopics" defaultValue={e?.subtopics ?? ""} placeholder="Tutorial subtopics, separated by ;" rows={2} className="input" />
+          <textarea name="lecture" defaultValue={e?.lecture ?? ""} placeholder="Lecture subtopics (only you see these)" rows={2} className="input" />
           <div className="grid md:grid-cols-2 gap-3">
             <input name="objectives" defaultValue={e?.objectives ?? ""} placeholder="Learning outcomes" className="input" />
-            <input name="activities" defaultValue={e?.activities ?? ""} placeholder="Activities (tutorial, quiz…)" className="input" />
+            <input name="activities" defaultValue={e?.activities ?? ""} placeholder="Activities & dates, separated by ·" className="input" />
           </div>
           <input name="resource_url" type="url" defaultValue={e?.resource_url ?? ""} placeholder="Material link (optional)" className="input" />
           <div className="flex justify-end gap-2">
@@ -40,9 +41,9 @@ export default async function AdminPlan({ searchParams }: { searchParams: Promis
       </Card>
 
       <Section title={`Plan · ${rows.length} weeks`}>
-        <PlanList rows={rows} actions={(r) => (
+        <PlanList rows={rows} showLecture actions={(r) => (
           <div className="ml-auto flex items-center gap-1">
-            {["planned", "ongoing", "done"].filter((x) => x !== r.status).map((x) => (
+            {!r.start_date && ["planned", "ongoing", "done"].filter((x) => x !== r.status).map((x) => (
               <form key={x} action={setPlanStatus}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value={x} />
                 <button className="btn-ghost h-7 px-2 text-[11.5px] capitalize">{x}</button></form>
             ))}

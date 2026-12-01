@@ -50,9 +50,9 @@ export async function savePlan(fd: FormData) {
   const id = num(fd, "id");
   const week = num(fd, "week"), topic = str(fd, "topic");
   if (!week || !topic) return;
-  const [sd, sub, obj, act, url, status] = [str(fd, "start_date"), str(fd, "subtopics"), str(fd, "objectives"), str(fd, "activities"), str(fd, "resource_url"), str(fd, "status") || "planned"];
-  if (id) await db()`UPDATE learning_plan SET week=${week}, start_date=${sd}, topic=${topic}, subtopics=${sub}, objectives=${obj}, activities=${act}, resource_url=${url}, status=${status} WHERE id=${id}`;
-  else await db()`INSERT INTO learning_plan(week, start_date, topic, subtopics, objectives, activities, resource_url, status) VALUES (${week}, ${sd}, ${topic}, ${sub}, ${obj}, ${act}, ${url}, ${status})`;
+  const [sd, sub, obj, act, url, status, lec] = [str(fd, "start_date"), str(fd, "subtopics"), str(fd, "objectives"), str(fd, "activities"), str(fd, "resource_url"), str(fd, "status") || "planned", str(fd, "lecture")];
+  if (id) await db()`UPDATE learning_plan SET week=${week}, start_date=${sd}, topic=${topic}, subtopics=${sub}, objectives=${obj}, activities=${act}, resource_url=${url}, status=${status}, lecture=${lec} WHERE id=${id}`;
+  else await db()`INSERT INTO learning_plan(week, start_date, topic, subtopics, objectives, activities, resource_url, status, lecture) VALUES (${week}, ${sd}, ${topic}, ${sub}, ${obj}, ${act}, ${url}, ${status}, ${lec})`;
   revalidatePath("/admin/plan");
   redirect("/admin/plan");
 }
