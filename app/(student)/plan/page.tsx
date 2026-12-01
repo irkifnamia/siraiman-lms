@@ -13,10 +13,10 @@ export default async function Plan() {
   const [rows, slots, notices] = await Promise.all([planAll(), slotsForClass(s.cls!), noticesForClass(s.cls!)]);
   return (
     <>
-      <PageHeader title="Plan" sub={`Your ${s.cls} timetable and the weekly learning plan`} />
+      <PageHeader title="Plan" sub={`Your ${s.cls} timetable and the weekly lesson plan`} />
       {notices.length > 0 && <Section title="Class changes"><ClassNotices items={notices} /></Section>}
       {slots.length > 0 && <Section title="My timetable"><Timetable slots={slots} /></Section>}
-      <Section title="Learning plan"><PlanList rows={rows} /></Section>
+      <Section title="Lesson plan"><PlanList rows={rows} /></Section>
       <Section title="How you're assessed"><CourseWeights /></Section>
       <Section title="Chapters by assessment"><ChapterMap /></Section>
     </>

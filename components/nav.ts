@@ -28,7 +28,7 @@ export const ADMIN_NAV: Item[] = [
   { href: "/admin/assessments", label: "Assessments", icon: "Award" },
   { href: "/admin/info", label: "Info requests", icon: "ClipboardCheck" },
   { href: "/admin/announcements", label: "Announcements", icon: "Megaphone" },
-  { href: "/admin/plan", label: "Learning plan", icon: "CalendarRange" },
+  { href: "/admin/plan", label: "Lesson plan", icon: "CalendarRange" },
   { href: "/admin/resources", label: "Resources", icon: "FolderOpen" },
   { href: "/admin/student-view", label: "Student view", icon: "Eye" },
   { href: "/admin/settings", label: "Settings", icon: "Settings" },

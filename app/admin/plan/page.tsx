@@ -14,7 +14,7 @@ export default async function AdminPlan({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Learning plan" sub="Weekly topics students can follow" />
+      <PageHeader title="Lesson plan" sub="Weekly topics students can follow" />
       <Card className="p-4 mb-5">
         <form action={savePlan} className="space-y-3" key={e?.id ?? "new"}>
           {e && <input type="hidden" name="id" value={e.id} />}

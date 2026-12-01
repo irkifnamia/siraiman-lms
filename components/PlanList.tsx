@@ -6,7 +6,7 @@ const TONE: Record<string, string> = { done: "green", ongoing: "teal", planned: 
 
 export function PlanList({ rows: input, actions, showLecture }: { rows: any[]; actions?: (r: any) => React.ReactNode; showLecture?: boolean }) {
   let rows = input;
-  if (!rows.length) return <Empty text="The learning plan hasn't been published yet." />;
+  if (!rows.length) return <Empty text="The lesson plan hasn't been published yet." />;
   // Weeks with dates get their status from the calendar: done once the next week starts, current this week.
   const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   const d = (v: any) => (v ? new Date(v).toISOString().slice(0, 10) : null);
@@ -69,7 +69,9 @@ function Weeks({ rows, actions, showLecture }: { rows: any[]; actions?: (r: any)
               </div>
               <Badge tone={TONE[r.status]}>{r.status === "ongoing" ? "this week" : r.status}</Badge>
             </div>
-            <div className="text-[14.5px] font-semibold text-ink mt-1">{r.topic}</div>
+            <div className="text-[14.5px] font-semibold text-ink mt-1 leading-snug">
+              {String(r.topic).split(/\s*·\s*(?=Chapter)/).map((t: string, i: number) => <div key={i}>{t}</div>)}
+            </div>
             <Block label="Tutorial" list={items(r.subtopics)} />
             {showLecture && <Block label="Lecture" list={items(r.lecture)} muted />}
             {acts.length > 0 && (

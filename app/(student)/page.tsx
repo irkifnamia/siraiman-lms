@@ -63,7 +63,7 @@ export default async function StudentHome() {
             <DueChip due={next.due_at} />
           </Link>
         ) : (
-          <div className="mt-4 rounded-xl bg-white/10 px-3 py-2.5 text-[12.5px]">Nothing due. Check the learning plan for what's coming next.</div>
+          <div className="mt-4 rounded-xl bg-white/10 px-3 py-2.5 text-[12.5px]">Nothing due. Check the lesson plan for what's coming next.</div>
         )}
       </section>
 

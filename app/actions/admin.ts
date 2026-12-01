@@ -44,7 +44,7 @@ export async function togglePin(fd: FormData) {
   revalidatePath("/admin/announcements");
 }
 
-/* ---------- Learning plan ---------- */
+/* ---------- Lesson plan ---------- */
 export async function savePlan(fd: FormData) {
   await requireAdmin();
   const id = num(fd, "id");
