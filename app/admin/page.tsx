@@ -37,7 +37,7 @@ export default async function AdminHome() {
   const rNext = rdays.find((d) => d.daysLeft >= 0);
   const rDue = rNext && rNext.daysLeft <= 3 ? rNext : null;
   const rMissed = rdays.filter((d) => d.daysLeft < 0 && !d.given);
-  const rLead = rDue ? await leaders(rDue.kind === "round" ? roundWindow(rDue) : undefined) : {};
+  const rLead = rNext ? await leaders(rNext.kind === "round" ? roundWindow(rNext) : undefined) : {};
   const c = counts[0];
 
   return (
@@ -63,19 +63,26 @@ export default async function AdminHome() {
       </section>
       <TodayClasses />
 
-      {(rDue || rMissed.length > 0) && (
+      {rMissed.length > 0 && (
         <Link href="/admin/rewards" className="row card flex items-center gap-3 px-3.5 py-3 mb-3 border-amber-300 bg-amber-50">
           <div className="size-9 rounded-lg bg-amber-400 text-white grid place-items-center shrink-0"><Gift size={18} /></div>
-          <div className="flex-1 min-w-0 text-[13.5px]">
-            {rDue ? <>
-              <b className="text-ink">{rDue.kind === "final" ? "End-of-semester reward" : `Round ${rDue.no} reward`} {rDue.daysLeft === 0 ? "today" : rDue.daysLeft === 1 ? "tomorrow" : `in ${rDue.daysLeft} days`} · {rDue.label}</b>
-              <div className="text-[11.5px] text-slate-600 truncate">{rDue.kind === "final" ? "Top total CP" : "Top this round"}: {Object.entries(rLead).map(([c, w]: any) => `${c} ${w.names.join("/")}`).join(" · ") || "no CP yet"}</div>
-            </> : <>
-              <b className="text-ink">Record reward winners</b>
-              <div className="text-[11.5px] text-slate-600">{rMissed.map((d) => d.label).join(", ")}</div>
-            </>}
-          </div>
+          <div className="flex-1 min-w-0 text-[13.5px]"><b className="text-ink">Record reward winners</b>
+            <div className="text-[11.5px] text-slate-600">{rMissed.map((d) => (d.kind === "final" ? `End of semester (${d.label})` : `Round ${d.no} (${d.label})`)).join(", ")}</div></div>
           <ChevronRight size={16} className="text-slate-400" />
+        </Link>
+      )}
+      {rNext && (
+        <Link href="/admin/rewards" className={`row card flex items-center gap-3 px-3.5 py-3 mb-5 ${rDue ? "border-amber-300 bg-amber-50" : ""}`}>
+          <div className={`size-9 rounded-lg grid place-items-center shrink-0 ${rDue ? "bg-amber-400 text-white" : "bg-amber-50 text-amber-600"}`}><Gift size={18} /></div>
+          <div className="flex-1 min-w-0">
+            <div className="text-[11.5px] text-slate-500">Upcoming reward</div>
+            <b className="block text-[13.5px] text-ink">{rNext.kind === "final" ? "End-of-semester reward" : `Round ${rNext.no}`} · {rNext.label}</b>
+            <div className="text-[11.5px] text-slate-600">{rNext.kind === "final" ? "Top total CP" : "Top this round"}: {Object.entries(rLead).map(([c, w]: any) => `${c} ${w.names.join("/")} (${w.total})`).join(" · ") || "no CP yet"}</div>
+          </div>
+          <div className="text-right shrink-0">
+            <div className={`text-[20px] font-bold num leading-none ${rDue ? "text-amber-600" : "text-ink"}`}>{rNext.daysLeft === 0 ? "Today" : rNext.daysLeft}</div>
+            {rNext.daysLeft > 0 && <div className="text-[10.5px] text-slate-500">day{rNext.daysLeft > 1 ? "s" : ""} left</div>}
+          </div>
         </Link>
       )}
       {cpReq > 0 && (
