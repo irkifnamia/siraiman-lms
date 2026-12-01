@@ -8,6 +8,7 @@ import { QuickLinks } from "@/components/QuickLinks";
 import { noticesForClass } from "@/lib/absence";
 import { ClassNotices } from "@/components/ClassNotices";
 import { ClaimCp } from "@/components/ClaimCp";
+import { RewardCard } from "@/components/RewardCard";
 import { fmtDate, pct, titleCase } from "@/lib/format";
 import { cpBoard } from "@/lib/cp";
 import { DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/components/ui";
@@ -66,6 +67,7 @@ export default async function StudentHome() {
         )}
       </section>
 
+      <RewardCard cls={s.cls!} board={board as any[]} sid={s.sid} />
       <ClaimCp waiting={waiting} />
       <ClassNotices items={notices} />
 

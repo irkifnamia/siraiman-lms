@@ -88,3 +88,13 @@ export async function recentManual() {
 }
 
 export const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+
+/** ZUS Coffee reward for the top CP student in each class, every 2nd Tuesday from 15 Dec 2026. */
+export const REWARD = { name: "ZUS Coffee", first: "2026-12-15", everyDays: 14 };
+export function nextReward(today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)) {
+  const day = 86400000, t = Date.parse(today + "T00:00:00Z");
+  let d = Date.parse(REWARD.first + "T00:00:00Z");
+  while (d < t) d += REWARD.everyDays * day;
+  const date = new Date(d).toISOString().slice(0, 10);
+  return { date, daysLeft: Math.round((d - t) / day), label: new Date(d).toLocaleDateString("en-MY", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }) };
+}

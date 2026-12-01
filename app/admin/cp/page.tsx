@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db, getClasses } from "@/lib/db";
-import { CP, cpBoard, cpRequests, recentManual, sign } from "@/lib/cp";
+import { CP, REWARD, nextReward, cpBoard, cpRequests, recentManual, sign } from "@/lib/cp";
 import { fmtDate } from "@/lib/format";
 import { Empty, PageHeader } from "@/components/ui";
 import { CpKeyIn, CpReview } from "@/components/CpForms";
@@ -48,6 +48,8 @@ async function Board({ cls, classes, chip, pts }: any) {
   return (
     <>
       <div className="flex gap-1.5 mb-3">{classes.map((c: string) => <Link key={c} href={`?tab=board&class=${c}`} className={chip(c === cls)}>{c}</Link>)}</div>
+      {(() => { const r = nextReward(); const top = rows.filter((x: any) => Number(x.rank) === 1);
+        return <p className="text-[12.5px] mb-3 rounded-lg bg-amber-50 px-3 py-2">Next {REWARD.name} reward: <b>{r.label}</b> ({r.daysLeft === 0 ? "today" : `${r.daysLeft} days`}) · leading in {cls}: <b>{top.map((x: any) => x.nickname).join(", ") || "–"}</b>{top.length > 1 && " (tied)"}</p>; })()}
       <div className="card overflow-hidden">
         <table className="w-full text-[12.5px]">
           <thead className="bg-slate-50 text-[11px] text-slate-500"><tr>
