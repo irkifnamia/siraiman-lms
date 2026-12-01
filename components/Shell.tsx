@@ -3,13 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import {
-  Gift, Trophy, UserX, Eye, Home, ClipboardList, CalendarRange, Award, Menu, Users, Megaphone, BarChart3, ClipboardCheck, CalendarClock, CalendarX2,
+  Disc3, Gift, Trophy, UserX, Eye, Home, ClipboardList, CalendarRange, Award, Menu, Users, Megaphone, BarChart3, ClipboardCheck, CalendarClock, CalendarX2,
   BookOpen, Settings, Table2, FolderOpen, User, LogOut, GraduationCap,
 } from "lucide-react";
 
 import { ADMIN_NAV, STUDENT_NAV, type Icon, type Item } from "./nav";
 
-const ICONS = { Gift, Trophy, UserX, Eye, CalendarX2, CalendarClock, ClipboardCheck, Home, ClipboardList, CalendarRange, Award, Menu, Users, Megaphone, BarChart3, BookOpen, Settings, Table2, FolderOpen, User };
+const ICONS = { Disc3, Gift, Trophy, UserX, Eye, CalendarX2, CalendarClock, ClipboardCheck, Home, ClipboardList, CalendarRange, Award, Menu, Users, Megaphone, BarChart3, BookOpen, Settings, Table2, FolderOpen, User };
 
 export function Shell({
   role, name, sub, children, logout,
