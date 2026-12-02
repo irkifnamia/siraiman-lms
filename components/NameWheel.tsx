@@ -1,10 +1,19 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Loader2, RotateCcw, Shuffle, X } from "lucide-react";
+import { Check, Expand, Loader2, Minimize2, RotateCcw, Shuffle, X } from "lucide-react";
 import { keyInCp } from "@/app/actions/admin";
 
 type Stu = { id: number; nickname: string; class_code: string };
 const COLORS = ["#0f766e", "#0ea5e9", "#f59e0b", "#8b5cf6", "#14b8a6", "#f43f5e", "#22c55e", "#6366f1"];
+const CLASS_COLORS = ["#0f766e", "#0284c7", "#d97706", "#7c3aed", "#e11d48"];
+const ALL = "ALL";
+/** Mix classes evenly around the wheel (deterministic, so server and client agree). */
+const interleave = (list: Stu[], classes: string[]) => {
+  const groups = classes.map((c) => list.filter((s) => s.class_code === c));
+  const out: Stu[] = [];
+  for (let i = 0; groups.some((g) => i < g.length); i++) for (const g of groups) if (i < g.length) out.push(g[i]);
+  return out;
+};
 
 export function NameWheel({ classes, students }: { classes: string[]; students: Stu[] }) {
   const [cls, setCls] = useState(classes[0] ?? "");
@@ -18,7 +27,10 @@ export function NameWheel({ classes, students }: { classes: string[]; students: 
   const [showList, setShowList] = useState(false);
   const rotRef = useRef(0);
 
-  const inClass = students.filter((s) => s.class_code === cls);
+  const all = cls === ALL;
+  const inClass = useMemo(() => (all ? interleave(students, classes) : students.filter((s) => s.class_code === cls)), [all, cls, students, classes]);
+  const [big, setBig] = useState(false);
+  const colorOf = (s: Stu, k: number) => (all ? CLASS_COLORS[classes.indexOf(s.class_code) % CLASS_COLORS.length] : COLORS[k % COLORS.length]);
   const names = useMemo(() => inClass.filter((s) => !out.has(s.id)), [inClass, out]);
   const n = names.length;
   const step = n ? 360 / n : 0;
@@ -62,18 +74,26 @@ export function NameWheel({ classes, students }: { classes: string[]; students: 
     const f = (v: number) => v.toFixed(2);
     return `M${C},${C} L${f(C + R * Math.cos(a0))},${f(C + R * Math.sin(a0))} A${R},${R} 0 ${large} 1 ${f(C + R * Math.cos(a1))},${f(C + R * Math.sin(a1))} Z`;
   };
-  const fs = n > 24 ? 9 : n > 16 ? 11 : n > 10 ? 13 : 15;
+  const fs = n > 50 ? 7 : n > 36 ? 8 : n > 24 ? 9 : n > 16 ? 11 : n > 10 ? 13 : 15;
+  const maxLen = n > 36 ? 9 : 12;
   const chip = (on: boolean) => `px-3 h-8 rounded-full text-[12.5px] border ${on ? "bg-brand-600 border-brand-600 text-white" : "bg-white border-slate-200 text-slate-600"}`;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-1.5">
         {classes.map((c) => <button key={c} onClick={() => switchClass(c)} disabled={spinning} className={chip(c === cls)}>{c}</button>)}
+        <button onClick={() => switchClass(ALL)} disabled={spinning} className={chip(all)}>All students</button>
         <span className="ml-auto text-[12px] text-slate-500">{n} on the wheel</span>
       </div>
 
-      <div className="card p-4 flex flex-col items-center">
-        <div className="relative w-full max-w-[380px] aspect-square">
+      {all && (
+        <div className="flex flex-wrap gap-3 text-[12px] text-slate-600">
+          {classes.map((c, i) => <span key={c} className="inline-flex items-center gap-1.5"><span className="size-3 rounded-sm" style={{ background: CLASS_COLORS[i % CLASS_COLORS.length] }} />{c}</span>)}
+        </div>
+      )}
+      <div className={big ? "fixed inset-0 z-40 bg-white flex flex-col items-center justify-center p-4" : "card p-4 flex flex-col items-center"}>
+        {big && <button onClick={() => setBig(false)} className="absolute top-3 right-3 btn-outline h-9"><Minimize2 size={15} /> Exit full screen</button>}
+        <div className={`relative aspect-square ${big ? "w-[min(92vw,86vh)]" : all ? "w-full max-w-[640px]" : "w-full max-w-[380px]"}`}>
           {/* pointer */}
           <div className="absolute left-1/2 -top-1 -translate-x-1/2 z-10 w-0 h-0 border-l-[13px] border-r-[13px] border-t-[24px] border-l-transparent border-r-transparent border-t-ink drop-shadow" />
           <svg viewBox="0 0 340 340" className="w-full h-full" style={{ transform: `rotate(${rot}deg)`, transition: spinning ? "transform 5.2s cubic-bezier(0.12, 0.8, 0.12, 1)" : "none" }}>
@@ -82,9 +102,9 @@ export function NameWheel({ classes, students }: { classes: string[]; students: 
                 const mid = (k + 0.5) * step;
                 return (
                   <g key={s.id}>
-                    <path d={arc(k)} fill={COLORS[k % COLORS.length]} stroke="#fff" strokeWidth={1.5} />
+                    <path d={arc(k)} fill={colorOf(s, k)} stroke="#fff" strokeWidth={n > 36 ? 0.6 : 1.5} />
                     <text x={C} y={C} transform={`rotate(${(mid - 90).toFixed(2)} ${C} ${C}) translate(${R - 12} 0)`} textAnchor="end" dominantBaseline="middle"
-                      fill="#fff" fontSize={fs} fontWeight={600} style={{ fontFamily: "inherit" }}>{s.nickname.length > 12 ? s.nickname.slice(0, 11) + "…" : s.nickname}</text>
+                      fill="#fff" fontSize={fs} fontWeight={600} style={{ fontFamily: "inherit" }}>{s.nickname.length > maxLen ? s.nickname.slice(0, maxLen - 1) + "…" : s.nickname}</text>
                   </g>
                 );
               })}
@@ -92,7 +112,7 @@ export function NameWheel({ classes, students }: { classes: string[]; students: 
             <circle cx={C} cy={C} r={26} fill="#fff" stroke="#e2e8f0" strokeWidth={2} />
           </svg>
           <button onClick={spin} disabled={n < 2 || spinning}
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 size-16 rounded-full bg-ink text-white text-[13px] font-bold shadow-lg disabled:opacity-60">
+            className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 ${big || all ? "size-20 text-[15px]" : "size-16"} rounded-full bg-ink text-white text-[13px] font-bold shadow-lg disabled:opacity-60`}>
             {spinning ? "…" : "SPIN"}
           </button>
         </div>
@@ -101,6 +121,7 @@ export function NameWheel({ classes, students }: { classes: string[]; students: 
           <label className="flex items-center gap-2"><input type="checkbox" checked={removeAfter} onChange={(e) => setRemoveAfter(e.target.checked)} className="accent-brand-600 size-4" /> Remove name after picked</label>
           <button onClick={() => { setOut(new Set()); setPicked([]); }} disabled={spinning} className="btn-ghost h-8 px-2.5"><RotateCcw size={14} /> Reset</button>
           <button onClick={() => setShowList(!showList)} className="btn-ghost h-8 px-2.5"><Shuffle size={14} /> {showList ? "Hide" : "Choose"} names</button>
+          {!big && <button onClick={() => setBig(true)} className="btn-ghost h-8 px-2.5"><Expand size={14} /> Full screen</button>}
         </div>
       </div>
 
@@ -116,7 +137,7 @@ export function NameWheel({ classes, students }: { classes: string[]; students: 
             {inClass.map((s) => (
               <label key={s.id} className="flex items-center gap-2 text-[12.5px] py-1">
                 <input type="checkbox" checked={!out.has(s.id)} onChange={() => setOut((o) => { const x = new Set(o); x.has(s.id) ? x.delete(s.id) : x.add(s.id); return x; })} className="accent-brand-600 size-4" />
-                <span className="truncate">{s.nickname}</span>
+                <span className="truncate">{s.nickname}{all && <span className="text-slate-400 text-[11px]"> {s.class_code}</span>}</span>
               </label>
             ))}
           </div>
