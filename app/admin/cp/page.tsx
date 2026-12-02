@@ -4,6 +4,7 @@ import { CP, nextReward, roundWindow, cpBoard, cpRequests, recentManual, sign } 
 import { fmtDate } from "@/lib/format";
 import { Empty, PageHeader } from "@/components/ui";
 import { CpKeyIn, CpReview } from "@/components/CpForms";
+import { CpLineEdit } from "@/components/CpLineEdit";
 import { ConfirmButton } from "@/components/Confirm";
 import { deleteCp } from "@/app/actions/admin";
 
@@ -21,6 +22,7 @@ export default async function ClassPointsAdmin({ searchParams }: { searchParams:
         <Link href="?tab=board" className={chip(tab === "board")}>Leaderboard</Link>
         <Link href="?tab=requests" className={chip(tab === "requests")}>Requests{pending.length ? ` · ${pending.length}` : ""}</Link>
         <Link href="?tab=keyin" className={chip(tab === "keyin")}>Key in</Link>
+        <Link href="?tab=records" className={chip(tab === "records")}>Records</Link>
       </div>
 
       {tab === "board" && <Board cls={cls} classes={classes} chip={chip} pts={pts} />}
@@ -39,6 +41,7 @@ export default async function ClassPointsAdmin({ searchParams }: { searchParams:
       ) : <Empty text="No requests waiting." />)}
 
       {tab === "keyin" && <KeyIn classes={classes} pts={pts} />}
+      {tab === "records" && <Records cls={sp.class ?? ""} classes={classes} chip={chip} />}
     </>
   );
 }
@@ -92,6 +95,28 @@ async function KeyIn({ classes, pts }: any) {
           </div>
         </section>
       )}
+    </>
+  );
+}
+
+async function Records({ cls, classes, chip }: any) {
+  const rows = await db().query(`SELECT e.id, e.points, e.reason, e.kind, e.status, to_char(e.class_date,'YYYY-MM-DD') AS class_date, e.created_at,
+      s.id AS student_id, s.nickname, s.class_code
+    FROM cp_entries e JOIN students s ON s.id = e.student_id
+    WHERE e.status <> 'pending' AND ($1 = '' OR s.class_code = $1) ORDER BY e.created_at DESC LIMIT 200`, [cls]);
+  return (
+    <>
+      <div className="flex flex-wrap gap-1.5 mb-3">{["", ...classes].map((c: string) => <Link key={c || "all"} href={`?tab=records&class=${c}`} className={chip(c === cls)}>{c || "All"}</Link>)}</div>
+      <p className="text-[11.5px] text-slate-500 mb-2">Approved requests and key-ins, newest first. Tap the pencil to edit or delete. To change automatic task points, open the student&apos;s page.</p>
+      {rows.length ? (
+        <div className="card divide-y divide-slate-100">
+          {rows.map((r: any) => (
+            <CpLineEdit key={`${r.id}-${r.points}-${r.status}`} sid={r.student_id}
+              h={{ src: r.kind, id: r.id, title: r.reason, points: r.points, status: r.status, class_date: r.class_date,
+                   why: `${r.nickname} · ${r.class_code} · ${r.kind === "request" ? "involvement" : "key-in"}${r.class_date ? ` · ${r.class_date}` : ""}` }} />
+          ))}
+        </div>
+      ) : <Empty text="No records yet." />}
     </>
   );
 }

@@ -237,3 +237,14 @@ CREATE TABLE IF NOT EXISTS reward_dates (
   kind TEXT NOT NULL DEFAULT 'round', -- round (CP earned in the round) / final (total CP)
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Lecturer overrides for automatic CP lines (task / assessment). points replaces the computed value.
+CREATE TABLE IF NOT EXISTS cp_adjust (
+  student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  src TEXT NOT NULL,          -- task / assessment
+  item_id INT NOT NULL,
+  points INT NOT NULL,
+  note TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (student_id, src, item_id)
+);

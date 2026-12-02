@@ -41,16 +41,20 @@ const AUTO = `
       CASE m.sub_status WHEN 'top5' THEN 'First 5 to submit' WHEN 'late' THEN 'Late submission' WHEN 'none' THEN 'Not submitted' END AS why,
       coalesce(a.held_on::timestamptz, m.updated_at) AS at
     FROM assessment_marks m JOIN assessments a ON a.id = m.assessment_id JOIN students s ON s.id = m.student_id
-    WHERE s.active AND m.sub_status IS NOT NULL)
-  SELECT * FROM task WHERE points IS NOT NULL UNION ALL SELECT * FROM asm`;
+    WHERE s.active AND m.sub_status IS NOT NULL),
+  u AS (SELECT * FROM task WHERE points IS NOT NULL UNION ALL SELECT * FROM asm)
+  SELECT u.student_id, u.src, u.item_id, u.title, coalesce(j.points, u.points) AS points,
+    CASE WHEN j.points IS NULL THEN u.why ELSE u.why || ' · adjusted' || coalesce(': ' || j.note, '') END AS why,
+    u.at, u.points AS auto_points, (j.points IS NOT NULL) AS adjusted
+  FROM u LEFT JOIN cp_adjust j ON j.student_id = u.student_id AND j.src = u.src AND j.item_id = u.item_id`;
 
 /** Every CP line for one student, newest first. */
 export async function cpHistory(sid: number) {
   return db().query(`
-    SELECT src, item_id, title, why, points, at, NULL::int AS id, NULL AS status, NULL AS remark FROM (${AUTO}) a WHERE student_id = $1
+    SELECT src, item_id, title, why, points, at, NULL::int AS id, NULL AS status, NULL AS remark, auto_points, adjusted, NULL AS class_date FROM (${AUTO}) a WHERE student_id = $1
     UNION ALL
     SELECT kind, NULL, reason, CASE kind WHEN 'request' THEN 'Class involvement' ELSE 'Added by Sir Aiman' END,
-      points, coalesce(class_date::timestamptz, created_at), id, status, remark
+      points, coalesce(class_date::timestamptz, created_at), id, status, remark, NULL::int, false, to_char(class_date,'YYYY-MM-DD')
     FROM cp_entries WHERE student_id = $1
     ORDER BY at DESC NULLS LAST`, [sid]);
 }

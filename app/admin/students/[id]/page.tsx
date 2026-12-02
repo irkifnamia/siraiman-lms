@@ -6,7 +6,8 @@ import { fmtDate, pct, titleCase } from "@/lib/format";
 import { Badge, Card, PageHeader, Section, Stat, statusOf } from "@/components/ui";
 import { ConfirmButton } from "@/components/Confirm";
 import { StudentForm } from "@/components/StudentForm";
-import { cpHistory, sign } from "@/lib/cp";
+import { cpHistory } from "@/lib/cp";
+import { CpLineEdit } from "@/components/CpLineEdit";
 import { NOTE_STATUS, dayRange, notesForStudent } from "@/lib/absenceNotes";
 import { deleteStudent, resetPin, startPreview, toggleActive } from "@/app/actions/admin";
 
@@ -30,8 +31,8 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
          WHERE a.published AND (a.class_code IS NULL OR a.class_code=${s.class_code}) ORDER BY a.due_at NULLS LAST`,
   ]);
   const [notes, cph] = await Promise.all([notesForStudent(s.id), cpHistory(s.id)]);
-  const cpLines = cph.filter((h: any) => !h.status || h.status === "approved");
-  const cpTotal = cpLines.reduce((a: number, h: any) => a + h.points, 0);
+  const cpLines = cph.filter((h: any) => h.status !== "pending");
+  const cpTotal = cpLines.filter((h: any) => h.status !== "rejected").reduce((a: number, h: any) => a + Number(h.points), 0);
   const marked = tasks.filter((t) => t.mark !== null);
   const avg = marked.length ? Math.round(marked.reduce((a, t) => a + pct(t.mark, t.max_mark)!, 0) / marked.length) : null;
 
@@ -49,13 +50,8 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
       <div className="grid md:grid-cols-[1fr_1fr] gap-x-5">
         <Section title={`Class points · ${cpTotal}`} action={<Link href="/admin/cp?tab=keyin" className="text-[12px] text-brand-700 font-medium">Key in</Link>}>
           {cpLines.length ? (
-            <div className="card divide-y divide-slate-100 max-h-72 overflow-y-auto">
-              {cpLines.map((h: any, i: number) => (
-                <div key={i} className="flex items-center gap-3 px-3.5 py-2">
-                  <div className="min-w-0 flex-1"><div className="text-[13px] truncate">{h.title}</div><div className="text-[11px] text-slate-400">{h.why}</div></div>
-                  <b className={`num text-[13px] ${h.points > 0 ? "text-emerald-700" : "text-rose-600"}`}>{sign(h.points)}</b>
-                </div>
-              ))}
+            <div className="card divide-y divide-slate-100 max-h-96 overflow-y-auto">
+              {cpLines.map((h: any, i: number) => <CpLineEdit key={`${h.src}-${h.id ?? h.item_id}-${h.points}-${i}`} h={h} sid={s.id} />)}
             </div>
           ) : <p className="text-[12.5px] text-slate-500">No class points yet.</p>}
         </Section>

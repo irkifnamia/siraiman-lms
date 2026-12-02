@@ -590,3 +590,35 @@ export async function recordWinners(fd: FormData) {
   }
   revalidatePath("/admin/rewards"); revalidatePath("/admin"); revalidatePath("/");
 }
+
+/** Edit or delete a recorded CP entry (request or key-in). */
+export async function editCp(_: any, fd: FormData) {
+  await requireAdmin();
+  const id = num(fd, "id");
+  if (!id) return { error: "Missing entry." };
+  if (fd.get("delete")) { await db()`DELETE FROM cp_entries WHERE id = ${id}`; cpPaths(); revalidatePath("/admin/students", "layout"); return { ok: "Deleted", at: Date.now(), gone: true }; }
+  const pts = Math.round(Number(str(fd, "points") ?? NaN)), reason = str(fd, "reason");
+  if (!Number.isFinite(pts) || Math.abs(pts) > 100) return { error: "Points must be between -100 and 100." };
+  if (!reason) return { error: "Add a reason." };
+  await db()`UPDATE cp_entries SET points = ${pts}, reason = ${reason}, class_date = ${str(fd, "class_date")}::date,
+    status = CASE WHEN status = 'rejected' AND ${pts} <> 0 THEN 'approved' ELSE status END WHERE id = ${id}`;
+  cpPaths(); revalidatePath("/admin/students", "layout");
+  return { ok: "Saved", at: Date.now() };
+}
+
+/** Override (or reset) an automatic task/assessment CP line for one student. */
+export async function adjustAutoCp(_: any, fd: FormData) {
+  await requireAdmin();
+  const sid = num(fd, "student_id"), item = num(fd, "item_id"), src = str(fd, "src");
+  if (!sid || !item || !["task", "assessment"].includes(src || "")) return { error: "Missing line." };
+  if (fd.get("reset")) {
+    await db()`DELETE FROM cp_adjust WHERE student_id = ${sid} AND src = ${src} AND item_id = ${item}`;
+  } else {
+    const pts = Math.round(Number(str(fd, "points") ?? NaN));
+    if (!Number.isFinite(pts) || Math.abs(pts) > 100) return { error: "Points must be between -100 and 100." };
+    await db()`INSERT INTO cp_adjust(student_id, src, item_id, points, note) VALUES (${sid}, ${src}, ${item}, ${pts}, ${str(fd, "note")})
+      ON CONFLICT (student_id, src, item_id) DO UPDATE SET points = EXCLUDED.points, note = EXCLUDED.note, updated_at = now()`;
+  }
+  cpPaths(); revalidatePath("/admin/students", "layout");
+  return { ok: fd.get("reset") ? "Back to automatic" : "Saved", at: Date.now() };
+}
