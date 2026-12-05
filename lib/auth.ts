@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { COOKIE, verifySession, type Session } from "./session";
 import { db, getSetting } from "./db";
+import { BRAND } from "@/lib/brand";
 
 export const PREVIEW = "lms_preview";
 
@@ -57,5 +58,5 @@ export const PREVIEW_MSG = "In Student view you can only record absence reports.
 /** Lecturer profile shown in the app and on the login page. */
 export async function adminProfile() {
   const [name, username] = await Promise.all([getSetting("admin_display_name"), getSetting("admin_username")]);
-  return { name: name || "Sir Aiman", username: username || "" };
+  return { name: name || BRAND.teacher, username: username || "" };
 }

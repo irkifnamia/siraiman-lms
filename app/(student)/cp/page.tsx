@@ -6,8 +6,9 @@ import { Badge, PageHeader, Section } from "@/components/ui";
 import { CpRequestForm } from "@/components/CpForms";
 import { ConfirmButton } from "@/components/Confirm";
 import { withdrawCp } from "@/app/actions/student";
+import { BRAND } from "@/lib/brand";
 
-const SRC: Record<string, string> = { task: "Task", assessment: "Assessment", request: "Class involvement", manual: "Sir Aiman" };
+const SRC: Record<string, string> = { task: "Task", assessment: "Assessment", request: "Class involvement", manual: BRAND.teacher };
 
 export default async function ClassPoints() {
   const s = await requireStudent();
@@ -35,7 +36,7 @@ export default async function ClassPoints() {
         <div className="grid grid-cols-3 gap-2 mt-4 text-[11.5px] text-brand-100">
           <div className="rounded-lg bg-white/10 px-2.5 py-2"><b className="block text-white text-[15px] num">{sign(me?.auto ?? 0)}</b>Tasks</div>
           <div className="rounded-lg bg-white/10 px-2.5 py-2"><b className="block text-white text-[15px] num">{sign(me?.involve ?? 0)}</b>Involvement</div>
-          <div className="rounded-lg bg-white/10 px-2.5 py-2"><b className="block text-white text-[15px] num">{sign(me?.manual ?? 0)}</b>From Sir Aiman</div>
+          <div className="rounded-lg bg-white/10 px-2.5 py-2"><b className="block text-white text-[15px] num">{sign(me?.manual ?? 0)}</b>From {BRAND.teacher}</div>
         </div>
       </section>
 
@@ -44,7 +45,7 @@ export default async function ClassPoints() {
           <li className="flex justify-between px-3.5 py-2"><span>Among the first {CP.earlyN} in your class to submit</span>{pts(CP.early)}</li>
           <li className="flex justify-between px-3.5 py-2"><span>Late, up to 1 day after the deadline</span>{pts(CP.late)}</li>
           <li className="flex justify-between px-3.5 py-2"><span>No submission, or more than 1 day late</span>{pts(CP.none)}</li>
-          <li className="flex justify-between px-3.5 py-2"><span>Taking part in class (request below)</span><span className="text-slate-500">Sir Aiman decides</span></li>
+          <li className="flex justify-between px-3.5 py-2"><span>Taking part in class (request below)</span><span className="text-slate-500">{BRAND.teacher} decides</span></li>
         </ul>
         <p className="text-[11.5px] text-slate-500 mt-1.5">Resubmitting a task moves you to the back of the queue.</p>
       </Section>
@@ -82,7 +83,7 @@ export default async function ClassPoints() {
                 <div className="min-w-0 flex-1">
                   <div className="text-[13px] truncate">{h.title}</div>
                   <div className="text-[11px] text-slate-400">{h.src === "task" || h.src === "assessment" ? `${SRC[h.src]} · ${h.why}` : h.why}{h.at && ` · ${fmtDate(h.at)}`}</div>
-                  {h.remark && <div className="text-[11.5px] text-slate-500 mt-0.5">Sir Aiman: {h.remark}</div>}
+                  {h.remark && <div className="text-[11.5px] text-slate-500 mt-0.5">{BRAND.teacher}: {h.remark}</div>}
                 </div>
                 {pts(h.points)}
               </div>

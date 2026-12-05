@@ -4,6 +4,7 @@ import { keep } from "@/lib/keepForm";
 import { useActionState, useState } from "react";
 import { GraduationCap, Loader2 } from "lucide-react";
 import { login } from "@/app/actions/auth";
+import { BRAND } from "@/lib/brand";
 
 export function LoginForm({ hasUsername }: { hasUsername: boolean }) {
   const [role, setRole] = useState<"student" | "admin">("student");
@@ -13,9 +14,9 @@ export function LoginForm({ hasUsername }: { hasUsername: boolean }) {
     <div className="min-h-dvh grid place-items-center px-5 py-10 graph-teal">
       <div className="w-full max-w-[360px]">
         <div className="text-center text-white mb-6">
-          <img src="/logo.png" alt="Sir Aiman LMS" className="mx-auto size-24 mb-3 drop-shadow-xl" />
-          <h1 className="!text-white text-[24px] font-bold">Sir Aiman LMS</h1>
-          <p className="text-[12.5px] text-brand-100 mt-1">Mathematics · Kedah Matriculation College</p>
+          <img src={BRAND.logo("logo.png")} alt={BRAND.short} className="mx-auto size-24 mb-3 drop-shadow-xl" />
+          <h1 className="!text-white text-[24px] font-bold">{BRAND.short}</h1>
+          <p className="text-[12.5px] text-brand-100 mt-1">{BRAND.subject} · {BRAND.college}</p>
         </div>
 
         <div className="card p-5 shadow-xl shadow-brand-900/10">

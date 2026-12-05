@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Loader2, Plus, Search, Trash2 } from "lucide-react"
 import { saveInfoRequest } from "@/app/actions/admin";
 import { FIELD_TYPES, type Field, type FieldType } from "@/lib/infoTypes";
 import { toLocalInput } from "@/lib/format";
+import { BRAND } from "@/lib/brand";
 
 const uid = () => Math.random().toString(36).slice(2, 8);
 const TEMPLATES: { name: string; fields: Omit<Field, "id">[] }[] = [
@@ -21,7 +22,7 @@ const TEMPLATES: { name: string; fields: Omit<Field, "id">[] }[] = [
     { label: "State", type: "text", required: true },
   ] },
   { name: "Programme check", fields: [
-    { label: "Are you taking Mathematics (DM025) this semester?", type: "yesno", required: true },
+    { label: `Are you taking ${BRAND.subject} (${BRAND.course}) this semester?`, type: "yesno", required: true },
     { label: "Preferred tutorial slot", type: "choice", required: false, options: ["Morning", "Afternoon", "Evening"] },
   ] },
 ];

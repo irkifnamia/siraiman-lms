@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { BRAND } from "@/lib/brand";
 
 /** Class point rules. */
 export const CP = { none: -30, late: -20, early: 20, earlyN: 5, request: 10 };
@@ -53,10 +54,10 @@ export async function cpHistory(sid: number) {
   return db().query(`
     SELECT src, item_id, title, why, points, at, NULL::int AS id, NULL AS status, NULL AS remark, auto_points, adjusted, NULL AS class_date FROM (${AUTO}) a WHERE student_id = $1
     UNION ALL
-    SELECT kind, NULL, reason, CASE kind WHEN 'request' THEN 'Class involvement' ELSE 'Added by Sir Aiman' END,
+    SELECT kind, NULL, reason, CASE kind WHEN 'request' THEN 'Class involvement' ELSE 'Added by ' || $2::text END,
       points, coalesce(class_date::timestamptz, created_at), id, status, remark, NULL::int, false, to_char(class_date,'YYYY-MM-DD')
     FROM cp_entries WHERE student_id = $1
-    ORDER BY at DESC NULLS LAST`, [sid]);
+    ORDER BY at DESC NULLS LAST`, [sid, BRAND.teacher]);
 }
 
 export type Window = { from: string | null; to: string | null };

@@ -6,6 +6,7 @@ import { ImportForm } from "@/components/ImportForm";
 import { AccountForm } from "@/components/AccountForm";
 import { adminProfile } from "@/lib/auth";
 import { disconnectDrive, saveSemester, saveSubmissionFolder } from "@/app/actions/admin";
+import { BRAND } from "@/lib/brand";
 
 export default async function Settings({ searchParams }: { searchParams: Promise<{ drive?: string; err?: string }> }) {
   const { drive, err } = await searchParams;
@@ -63,7 +64,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <Section title="Submission folder">
         <Card className="p-4">
           <form action={saveSubmissionFolder} className="space-y-2">
-            <p className="text-[12.5px] text-slate-500">Paste the Drive folder link. Class subfolders (F3T1, H7T5, J1T2…) are used if they exist, or created.</p>
+            <p className="text-[12.5px] text-slate-500">Paste the Drive folder link. Class subfolders ({BRAND.classes.join(", ")}…) are used if they exist, or created.</p>
             <div className="flex gap-2">
               <input name="folder" defaultValue={subFolder ? `https://drive.google.com/drive/folders/${subFolder}` : ""} placeholder="https://drive.google.com/drive/folders/…" className="input" />
               <button className="btn-outline shrink-0">Save</button>

@@ -8,6 +8,7 @@ import { describe, gradeOf, r1 } from "@/lib/stats";
 import { fmtDate } from "@/lib/format";
 import { CourseWeights } from "@/components/CourseStructure";
 import { Badge, Card, Empty, PageHeader, Section, Stat, gradeTone } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 
 export default async function Performance() {
   const s = await requireStudent();
@@ -53,7 +54,7 @@ export default async function Performance() {
 
       <Section title="1. Academic background">
         <Card className="p-3.5 grid grid-cols-4 gap-2 text-center">
-          {[["SPM Add Math", me.spm_addmath], ["SPM Math", me.spm_math], ["DM015", me.dm015], ["DM025", me.dm025]].map(([l, g]) => (
+          {[["SPM Add Math", me.spm_addmath], ["SPM Math", me.spm_math], [BRAND.semGrades[0], me.dm015], [BRAND.semGrades[1], me.dm025]].map(([l, g]) => (
             <div key={l}><div className="text-[10.5px] text-slate-500 leading-tight min-h-7">{l}</div><div className="mt-1"><Badge tone={gradeTone(g)}>{g || "—"}</Badge></div></div>
           ))}
         </Card>

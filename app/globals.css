@@ -21,6 +21,24 @@
   @keyframes draw { from { stroke-dashoffset: var(--len); } }
 }
 
+/* Pink & black theme (MADAM ZAHIRAH LMS): set NEXT_PUBLIC_THEME=pink. */
+html[data-theme="pink"] {
+  --color-brand-50: #fdf2f8;
+  --color-brand-100: #fce7f3;
+  --color-brand-200: #fbcfe8;
+  --color-brand-300: #f9a8d4;
+  --color-brand-400: #f472b6;
+  --color-brand-500: #ec4899;
+  --color-brand-600: #db2777;
+  --color-brand-700: #be185d;
+  --color-brand-800: #9d174d;
+  --color-brand-900: #831843;
+  --color-ink: #111111;       /* headings: black */
+  --color-paper: #faf7f9;
+  --color-graph: #f3dbe7;
+  --hero: #111111;            /* hero panels and login: black graph paper */
+}
+
 html { -webkit-tap-highlight-color: transparent; }
 body { @apply bg-paper text-slate-800 antialiased text-[14px]; font-feature-settings: "tnum" 0; }
 h1, h2, h3 { color: var(--color-ink); letter-spacing: -0.015em; }
@@ -29,7 +47,7 @@ h1, h2, h3 { color: var(--color-ink); letter-spacing: -0.015em; }
 
 /* The one signature: exercise-book graph paper, used on the hero panels and login only. */
 .graph-teal {
-  background-color: var(--color-brand-700);
+  background-color: var(--hero, var(--color-brand-700));
   background-image:
     linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px),

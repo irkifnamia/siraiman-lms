@@ -2,10 +2,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Expand, Loader2, Minimize2, RotateCcw, Shuffle, X } from "lucide-react";
 import { keyInCp } from "@/app/actions/admin";
+import { BRAND } from "@/lib/brand";
 
 type Stu = { id: number; nickname: string; class_code: string };
-const COLORS = ["#0f766e", "#0ea5e9", "#f59e0b", "#8b5cf6", "#14b8a6", "#f43f5e", "#22c55e", "#6366f1"];
-const CLASS_COLORS = ["#0f766e", "#0284c7", "#d97706", "#7c3aed", "#e11d48"];
+const COLORS = [BRAND.colors.accent, "#0ea5e9", "#f59e0b", "#8b5cf6", "#14b8a6", "#f43f5e", "#22c55e", "#6366f1"];
+const CLASS_COLORS = [BRAND.colors.accent, "#0284c7", "#d97706", "#7c3aed", "#e11d48"];
 const ALL = "ALL";
 /** Mix classes evenly around the wheel (deterministic, so server and client agree). */
 const interleave = (list: Stu[], classes: string[]) => {

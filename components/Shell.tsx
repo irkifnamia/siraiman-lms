@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { ADMIN_NAV, STUDENT_NAV, type Icon, type Item } from "./nav";
+import { BRAND } from "@/lib/brand";
 
 const ICONS = { Disc3, Gift, Trophy, UserX, Eye, CalendarX2, CalendarClock, ClipboardCheck, Home, ClipboardList, CalendarRange, Award, Menu, Users, Megaphone, BarChart3, BookOpen, Settings, Table2, FolderOpen, User };
 
@@ -52,8 +53,8 @@ export function Shell({
       <header className="md:hidden sticky top-0 z-20 bg-paper/90 backdrop-blur border-b border-slate-200/70">
         <div className="flex items-center justify-between px-4 h-13">
           <div className="flex items-center gap-2">
-            <img src="/logo-128.png" alt="" className="size-8 rounded-full" />
-            <span className="font-bold text-[14px] text-ink tracking-tight">Sir Aiman LMS</span>
+            <img src={BRAND.logo("logo-128.png")} alt="" className="size-8 rounded-full" />
+            <span className="font-bold text-[14px] text-ink tracking-tight">{BRAND.short}</span>
           </div>
           <Link href={role === "admin" ? "/admin/settings" : "/profile"} className="flex items-center gap-2" aria-label="Profile">
             <span className="text-[11.5px] text-slate-500 truncate max-w-32">{sub}</span>
@@ -88,9 +89,9 @@ export function Shell({
 export function Brand({ sub }: { sub?: string }) {
   return (
     <div className="flex items-center gap-2.5 px-4 h-16 border-b border-slate-100">
-      <img src="/logo-128.png" alt="" className="size-9 rounded-full" />
+      <img src={BRAND.logo("logo-128.png")} alt="" className="size-9 rounded-full" />
       <div>
-        <div className="text-[14px] font-bold text-ink tracking-tight leading-none">Sir Aiman LMS</div>
+        <div className="text-[14px] font-bold text-ink tracking-tight leading-none">{BRAND.short}</div>
         {sub && <div className="text-[11px] text-slate-400 mt-1">{sub}</div>}
       </div>
     </div>

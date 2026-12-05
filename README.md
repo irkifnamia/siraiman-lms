@@ -25,3 +25,10 @@ See `.env.example`. Schema is in `db/schema.sql`.
 ## Google Drive (optional)
 Create an OAuth Web client (scope `drive.file`), redirect URI `https://<app>/api/google/callback`, set
 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `APP_URL`, then Admin → Settings → Connect Google Drive.
+
+## Running a second app (e.g. MADAM ZAHIRAH LMS)
+The same code runs as several apps. Each app is its own Vercel project with its own Neon database,
+admin password and Google Drive connection; only the `NEXT_PUBLIC_*` branding variables differ
+(see `.env.example`). `NEXT_PUBLIC_THEME=pink` gives the pink & black theme, and
+`NEXT_PUBLIC_LOGO_DIR=brand-zahirah` uses the logo set in `public/brand-zahirah/`.
+Fixes pushed to `main` reach every app on its next deploy.

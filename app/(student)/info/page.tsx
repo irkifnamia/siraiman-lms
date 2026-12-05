@@ -5,6 +5,7 @@ import { requestsForStudent } from "@/lib/info";
 import { studentById } from "@/lib/queries";
 import { fmtDate, titleCase } from "@/lib/format";
 import { Badge, Card, DueChip, PageHeader, Section, gradeTone } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 
 export default async function MyInfo() {
   const s = await requireStudent();
@@ -20,11 +21,11 @@ export default async function MyInfo() {
     ...(me.email ? [["Email", me.email] as [string, string]] : []),
     ...(me.phone ? [["Phone", me.phone] as [string, string]] : []),
   ];
-  const grades: [string, string | null][] = [["SPM Add Math", me.spm_addmath], ["SPM Math", me.spm_math], ["DM015", me.dm015], ["DM025", me.dm025]];
+  const grades: [string, string | null][] = [["SPM Add Math", me.spm_addmath], ["SPM Math", me.spm_math], [BRAND.semGrades[0], me.dm015], [BRAND.semGrades[1], me.dm025]];
 
   return (
     <>
-      <PageHeader title="My info" sub="Your record with Sir Aiman, plus anything he asks you to fill in" />
+      <PageHeader title="My info" sub={`Your record with ${BRAND.teacher}, plus anything you are asked to fill in`} />
 
       <Section title="Basic info">
         <Card className="divide-y divide-slate-100">
@@ -43,7 +44,7 @@ export default async function MyInfo() {
             </div>
           </div>
         </Card>
-        <p className="text-[11.5px] text-slate-500 mt-2">Something wrong? Tell Sir Aiman so he can correct your record.</p>
+        <p className="text-[11.5px] text-slate-500 mt-2">Something wrong? Tell {BRAND.teacher} so your record can be corrected.</p>
       </Section>
 
       <Section title={`Requested info${todo ? ` · ${todo} to fill in` : ""}`}>
@@ -65,7 +66,7 @@ export default async function MyInfo() {
           <div className="card border-dashed px-4 py-6 text-center">
             <CircleDashed size={20} className="mx-auto mb-2 text-brand-300" strokeWidth={1.6} />
             <div className="text-[13px] text-slate-600">No requests yet.</div>
-            <div className="text-[12px] text-slate-500 mt-0.5">When Sir Aiman asks for information, the form will appear here and on your home screen.</div>
+            <div className="text-[12px] text-slate-500 mt-0.5">When {BRAND.teacher} asks for information, the form will appear here and on your home screen.</div>
           </div>
         )}
       </Section>

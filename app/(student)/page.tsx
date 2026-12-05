@@ -12,6 +12,7 @@ import { RewardCard } from "@/components/RewardCard";
 import { fmtDate, pct, titleCase } from "@/lib/format";
 import { cpBoard, lastRecordedRound, nextReward, roundWindow } from "@/lib/cp";
 import { DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 
 export default async function StudentHome() {
   const s = await requireStudent();
@@ -79,7 +80,7 @@ export default async function StudentHome() {
           <div className="size-9 rounded-lg bg-marigold/30 text-amber-800 grid place-items-center shrink-0"><ClipboardCheck size={18} /></div>
           <div className="min-w-0 flex-1">
             <div className="text-[13.5px] font-semibold text-ink truncate">{infoTodo.length === 1 ? infoTodo[0].title : `${infoTodo.length} info requests`}</div>
-            <div className="text-[11.5px] text-amber-800">Sir Aiman needs some information from you</div>
+            <div className="text-[11.5px] text-amber-800">{BRAND.teacher} needs some information from you</div>
           </div>
           <ChevronRight size={16} className="text-amber-700" />
         </Link>
@@ -109,7 +110,7 @@ export default async function StudentHome() {
               const p = pct(t.mark, t.max_mark) ?? 0;
               return (
                 <Link key={t.id} href={`/tasks/${t.id}`} className="row flex items-center gap-3 px-3.5 py-3">
-                  <Ring value={p} size={34} stroke={4} track="#e2efec" color={p >= 50 ? "#0d8078" : "#e11d48"} />
+                  <Ring value={p} size={34} stroke={4} track={BRAND.colors.track} color={p >= 50 ? BRAND.colors.accent : "#e11d48"} />
                   <div className="min-w-0 flex-1">
                     <div className="text-[13.5px] font-medium truncate">{t.title}</div>
                     <div className="text-[11.5px] text-slate-500">Returned {fmtDate(t.returned_at)}</div>
