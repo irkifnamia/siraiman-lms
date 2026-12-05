@@ -3,6 +3,7 @@ import { getSession, isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { leaderboard, markedRows } from "@/lib/analysis";
 import { gradeOf, r1 } from "@/lib/stats";
+import { BRAND } from "@/lib/brand";
 
 const esc = (v: any) => {
   const s = v === null || v === undefined ? "" : String(v);
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
 
   if (type === "students") {
     const r = await db()`SELECT * FROM students WHERE (${cls} = '' OR class_code = ${cls}) ORDER BY class_code, full_name`;
-    out = [["KELAS", "NAMA PENUH", "NO MATRIK", "NICKNAME", "SISTEM", "SPM ADDMATH", "SPM MATH", "DM015", "DM025", "EMAIL", "PHONE", "ACTIVE"],
+    out = [["KELAS", "NAMA PENUH", "NO MATRIK", "NICKNAME", "SISTEM", "SPM ADDMATH", "SPM MATH", BRAND.semGrades[0], BRAND.semGrades[1], "EMAIL", "PHONE", "ACTIVE"],
       ...r.map((x) => [x.class_code, x.full_name, x.matric, x.nickname, x.system, x.spm_addmath, x.spm_math, x.dm015, x.dm025, x.email, x.phone, x.active])];
     name = `students${cls ? "_" + cls : ""}`;
   } else if (type === "task") {

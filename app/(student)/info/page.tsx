@@ -21,7 +21,7 @@ export default async function MyInfo() {
     ...(me.email ? [["Email", me.email] as [string, string]] : []),
     ...(me.phone ? [["Phone", me.phone] as [string, string]] : []),
   ];
-  const grades: [string, string | null][] = [["SPM Add Math", me.spm_addmath], ["SPM Math", me.spm_math], ["DM015", me.dm015], ["DM025", me.dm025]];
+  const grades: [string, string | null][] = [["SPM Add Math", me.spm_addmath], ["SPM Math", me.spm_math], [BRAND.semGrades[0], me.dm015], [BRAND.semGrades[1], me.dm025]];
 
   return (
     <>

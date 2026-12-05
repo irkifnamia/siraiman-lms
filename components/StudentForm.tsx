@@ -3,6 +3,7 @@ import { safe } from "@/lib/safeAction";
 import { keep } from "@/lib/keepForm";
 import { useActionState } from "react";
 import { saveStudent } from "@/app/actions/admin";
+import { BRAND } from "@/lib/brand";
 
 const F = ({ n, l, d, ...p }: any) => (
   <label className="block"><span className="label">{l}</span><input name={n} defaultValue={d ?? ""} className="input" {...p} /></label>
@@ -30,8 +31,8 @@ export function StudentForm({ s, classes }: { s?: any; classes: string[] }) {
       <div className="grid grid-cols-4 gap-2">
         <F n="spm_addmath" l="SPM AM" d={s?.spm_addmath} />
         <F n="spm_math" l="SPM Math" d={s?.spm_math} />
-        <F n="dm015" l="DM015" d={s?.dm015} />
-        <F n="dm025" l="DM025" d={s?.dm025} />
+        <F n="dm015" l={BRAND.semGrades[0]} d={s?.dm015} />
+        <F n="dm025" l={BRAND.semGrades[1]} d={s?.dm025} />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <F n="email" l="Email" d={s?.email} type="email" />

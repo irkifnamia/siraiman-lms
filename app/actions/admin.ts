@@ -5,6 +5,7 @@ import { db, setSetting } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { driveConnected, folderIdFrom, uploadToDrive } from "@/lib/drive";
 import { fromLocalInput } from "@/lib/format";
+import { BRAND } from "@/lib/brand";
 
 const str = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
@@ -244,7 +245,7 @@ export async function importStudents(_: any, fd: FormData) {
   const idx = (re: RegExp) => head.findIndex((h) => re.test(h));
   const c = {
     cls: idx(/^KELAS|^CLASS/), name: idx(/^NAMA|^FULL ?NAME|^NAME/), matric: idx(/MATRI/), nick: idx(/NICK/), sys: idx(/SISTEM|SYSTEM/),
-    am: idx(/ADD ?MATH/), m: idx(/^SPM ?MATH/), d1: idx(/DM015/), d2: idx(/DM025/),
+    am: idx(/ADD ?MATH/), m: idx(/^SPM ?MATH/), d1: idx(new RegExp(`DM015|${BRAND.semGrades[0]}`, "i")), d2: idx(new RegExp(`DM025|${BRAND.semGrades[1]}`, "i")),
   };
   if (c.matric < 0 || c.name < 0) return { error: "CSV needs at least NO MATRIK and NAMA PENUH columns." };
   const g = (r: string[], i: number) => (i < 0 ? null : (r[i] || "").trim().toUpperCase() || null);

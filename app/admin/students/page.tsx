@@ -3,6 +3,7 @@ import { Download, Plus, Search } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
 import { titleCase } from "@/lib/format";
 import { Badge, Empty, PageHeader, gradeTone } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 
 export default async function Students({ searchParams }: { searchParams: Promise<{ class?: string; q?: string; sys?: string }> }) {
   const { class: cls = "", q = "", sys = "" } = await searchParams;
@@ -49,7 +50,7 @@ export default async function Students({ searchParams }: { searchParams: Promise
               </div>
               <div className="hidden sm:flex gap-1">
                 <Badge tone={gradeTone(s.spm_addmath)}>AM {s.spm_addmath || "—"}</Badge>
-                {s.dm025 && <Badge tone={gradeTone(s.dm025)}>DM025 {s.dm025}</Badge>}
+                {s.dm025 && <Badge tone={gradeTone(s.dm025)}>{BRAND.semGrades[1]} {s.dm025}</Badge>}
               </div>
               <Badge tone={s.system === "SES" ? "blue" : "teal"}>{s.system}</Badge>
             </Link>

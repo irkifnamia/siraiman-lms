@@ -30,6 +30,8 @@ export const BRAND = {
   usernameHint: env(process.env.NEXT_PUBLIC_USERNAME_HINT, "siraiman"),
   /** Class codes in display order; sets each class's colour in the timetable. */
   classes: env(process.env.NEXT_PUBLIC_CLASSES, "F3T1,H7T5,J1T2").split(",").map((c) => c.trim()).filter(Boolean),
+  /** Labels for the two matriculation grade columns (stored as dm015 / dm025). */
+  semGrades: (env(process.env.NEXT_PUBLIC_SEM_GRADES, "DM015,DM025").split(",").map((c) => c.trim()).concat(["DM015", "DM025"]).slice(0, 2)) as [string, string],
   theme,
   colors: THEMES[theme],
   /** Logo files live in /public (default) or /public/<LOGO_DIR>. */
