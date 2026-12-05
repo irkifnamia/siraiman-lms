@@ -4,6 +4,7 @@ import { keep } from "@/lib/keepForm";
 import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
 import { updateAccount } from "@/app/actions/auth";
+import { BRAND } from "@/lib/brand";
 
 export function AccountForm({ name, username }: { name: string; username: string }) {
   const [state, action, pending] = useActionState(safe(updateAccount), null as any);
@@ -13,7 +14,7 @@ export function AccountForm({ name, username }: { name: string; username: string
         <label className="block"><span className="label">Display name</span>
           <input name="name" defaultValue={name} maxLength={40} className="input" /></label>
         <label className="block"><span className="label">Username (optional)</span>
-          <input name="username" defaultValue={username} autoCapitalize="none" placeholder="e.g. siraiman" className="input" /></label>
+          <input name="username" defaultValue={username} autoCapitalize="none" placeholder={`e.g. ${BRAND.usernameHint}`} className="input" /></label>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <label className="block"><span className="label">New password</span>

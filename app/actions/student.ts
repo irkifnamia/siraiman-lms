@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { PREVIEW_MSG, requireStudent } from "@/lib/auth";
 import { submitWork } from "@/lib/submit";
+import { BRAND } from "@/lib/brand";
 
 export async function submitTask(prev: any, fd: FormData) {
   try {
@@ -53,7 +54,7 @@ export async function requestCp(_: any, fd: FormData) {
   if (dup.length) return { error: "You've already sent this request." };
   await db()`INSERT INTO cp_entries(student_id, points, reason, kind, status, class_date) VALUES (${s.sid}, 0, ${reason.slice(0, 300)}, 'request', 'pending', ${date})`;
   revalidatePath("/cp");
-  return { ok: "Request sent to Sir Aiman.", at: Date.now() };
+  return { ok: `Request sent to ${BRAND.teacher}.`, at: Date.now() };
 }
 
 export async function withdrawCp(fd: FormData) {

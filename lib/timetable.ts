@@ -1,19 +1,24 @@
 import { db } from "./db";
+import { BRAND } from "./brand";
 
 export type Slot = { id: number; day: number; start_min: number; end_min: number; kind: string; label: string; class_codes: string[]; venue: string | null };
 export const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** Colour per class; lectures share one colour. Kept in one place so every view matches. */
-const PALETTE: Record<string, { bar: string; bg: string; text: string; dot: string }> = {
-  F3T1: { bar: "bg-brand-500", bg: "bg-brand-50", text: "text-brand-800", dot: "#149f93" },
-  H7T5: { bar: "bg-sky-500", bg: "bg-sky-50", text: "text-sky-800", dot: "#0ea5e9" },
-  J1T2: { bar: "bg-marigold", bg: "bg-amber-50", text: "text-amber-900", dot: "#f2b33d" },
-  LECTURE: { bar: "bg-violet-500", bg: "bg-violet-50", text: "text-violet-800", dot: "#8b5cf6" },
-  OTHER: { bar: "bg-slate-400", bg: "bg-slate-50", text: "text-slate-700", dot: "#94a3b8" },
+/** Colour per class, by its position in BRAND.classes; lectures share one colour. Kept in one place so every view matches. */
+const CLASS_PALETTE = [
+  { bar: "bg-brand-500", bg: "bg-brand-50", text: "text-brand-800", dot: BRAND.colors.accent },
+  { bar: "bg-sky-500", bg: "bg-sky-50", text: "text-sky-800", dot: "#0ea5e9" },
+  { bar: "bg-marigold", bg: "bg-amber-50", text: "text-amber-900", dot: "#f2b33d" },
+  { bar: "bg-emerald-500", bg: "bg-emerald-50", text: "text-emerald-800", dot: "#10b981" },
+];
+const LECTURE = { bar: "bg-violet-500", bg: "bg-violet-50", text: "text-violet-800", dot: "#8b5cf6" };
+const OTHER = { bar: "bg-slate-400", bg: "bg-slate-50", text: "text-slate-700", dot: "#94a3b8" };
+export const colorOf = (s: Pick<Slot, "kind" | "label">) => {
+  if (s.kind === "Lecture") return LECTURE;
+  const i = BRAND.classes.indexOf(s.label);
+  return i < 0 ? OTHER : CLASS_PALETTE[i % CLASS_PALETTE.length];
 };
-export const colorOf = (s: Pick<Slot, "kind" | "label">) =>
-  s.kind === "Lecture" ? PALETTE.LECTURE : PALETTE[s.label] || PALETTE.OTHER;
 
 export const hm = (m: number) => {
   const h = Math.floor(m / 60), mm = m % 60, h12 = ((h + 11) % 12) + 1;

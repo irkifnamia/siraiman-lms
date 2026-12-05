@@ -4,6 +4,7 @@ import { actingStudent } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { driveConnected, uploadAbsenceDoc } from "@/lib/drive";
 import { NOTE_REASONS } from "@/lib/absenceNotes";
+import { BRAND } from "@/lib/brand";
 
 export const maxDuration = 60;
 
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
   let fileUrl: string | null = null, fileName: string | null = null;
   try {
     if (file && file.size > 0) {
-      if (!(await driveConnected())) return NextResponse.json({ error: "Document upload isn't available right now. Send it without the document and show it to Sir Aiman." }, { status: 400 });
+      if (!(await driveConnected())) return NextResponse.json({ error: `Document upload isn't available right now. Send it without the document and show it to ${BRAND.teacher}.` }, { status: 400 });
       const st = (await db()`SELECT matric, nickname FROM students WHERE id = ${s.sid}`)[0];
       const ext = file.name.includes(".") ? file.name.slice(file.name.lastIndexOf(".")) : "";
       const id = await uploadAbsenceDoc(file, `${start}_${st.matric}_${st.nickname}${ext}`, s.cls || "");
@@ -38,5 +39,5 @@ export async function POST(req: Request) {
   }
   revalidatePath("/absence");
   revalidatePath("/admin/student-absences");
-  return NextResponse.json({ ok: s.preview ? `Recorded for ${s.name}.` : "Sent to Sir Aiman." });
+  return NextResponse.json({ ok: s.preview ? `Recorded for ${s.name}.` : `Sent to ${BRAND.teacher}.` });
 }

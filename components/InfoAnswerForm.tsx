@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
 import { submitInfo } from "@/app/actions/student";
 import type { Field } from "@/lib/infoTypes";
+import { BRAND } from "@/lib/brand";
 
 export function InfoAnswerForm({ id, fields, answers, open }: { id: number; fields: Field[]; answers: Record<string, string> | null; open: boolean }) {
   const [state, action, pending] = useActionState(safe(submitInfo), null as any);
@@ -50,7 +51,7 @@ export function InfoAnswerForm({ id, fields, answers, open }: { id: number; fiel
       {state?.ok && <p className="text-[12.5px] text-emerald-700">{state.ok}</p>}
       {open ? (
         <button disabled={pending} className="btn-primary h-11 w-full text-[14px]">{pending && <Loader2 size={15} className="animate-spin" />}{answers ? "Update answers" : "Submit"}</button>
-      ) : <p className="text-[12.5px] text-slate-500">This request is closed. Contact Sir Aiman to change an answer.</p>}
+      ) : <p className="text-[12.5px] text-slate-500">This request is closed. Contact {BRAND.teacher} to change an answer.</p>}
     </form>
   );
 }
