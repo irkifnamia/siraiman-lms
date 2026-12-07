@@ -37,7 +37,7 @@ export async function TodayClasses() {
                   <span className={`w-1 self-stretch rounded-full ${i.type === "missed" ? "bg-slate-200" : c.bar}`} />
                   <div className="min-w-0 flex-1">
                     <div className={`text-[13.5px] font-semibold truncate ${i.type === "missed" ? "text-slate-400 line-through" : "text-ink"}`}>
-                      {i.label}{i.kind !== "Lecture" && !/lecture/i.test(i.label) && <span className="font-normal text-slate-500"> · {i.kind}</span>}
+                      {i.label}{i.kind !== "Lecture" && !/lecture/i.test(i.label) && <span className={i.kind === "Other" ? "font-semibold text-red-600" : "font-normal text-slate-500"}> · {i.kind}</span>}
                     </div>
                     <div className="text-[11.5px] text-slate-500 truncate">{i.type === "missed" ? i.note : i.venue || "No venue"}</div>
                   </div>

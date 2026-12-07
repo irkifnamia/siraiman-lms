@@ -33,7 +33,7 @@ export function Timetable({ slots, actions, editable }: { slots: Slot[]; actions
                         <div className="w-20 shrink-0 px-2.5 py-2 text-[11.5px] text-slate-500 num leading-tight">{hm(s.start_min)}<br /><span className="text-slate-400">{hm(s.end_min)}</span></div>
                         <div className="flex-1 min-w-0 py-2 pr-3">
                           <div className={`text-[14px] font-bold ${c.text}`}>{s.label}{live && <span className="ml-2 chip bg-brand-600 text-white">Now</span>}</div>
-                          <div className="text-[12px] text-slate-500 flex items-center gap-1"><span>{s.kind}</span>{s.venue && <><span>·</span><MapPin size={11} /><b className="text-slate-700 font-semibold">{s.venue}</b></>}</div>
+                          <div className="text-[12px] text-slate-500 flex items-center gap-1"><span className={s.kind === "Other" ? "font-semibold text-red-600" : ""}>{s.kind}</span>{s.venue && <><span>·</span><MapPin size={11} /><b className="text-slate-700 font-semibold">{s.venue}</b></>}</div>
                         </div>
                         {actions && <div className="flex items-center pr-2">{actions(s)}</div>}
                       </div>
@@ -66,7 +66,7 @@ export function Timetable({ slots, actions, editable }: { slots: Slot[]; actions
                 const c = colorOf(s);
                 const cls = `absolute inset-x-1 rounded-lg ${c.bg} ${c.text} border-l-4 px-2 py-1 overflow-hidden ${editable ? "hover:brightness-95 hover:ring-2 hover:ring-brand-300" : ""}`;
                 const style = { top: ((s.start_min - hours[0]) / 60) * ROW + 2, height: ((s.end_min - s.start_min) / 60) * ROW - 4, borderLeftColor: c.dot };
-                const body = (<><div className="text-[12.5px] font-bold leading-tight">{s.label}</div><div className="text-[10.5px] opacity-80 leading-tight">{s.kind}{s.venue && ` · ${s.venue}`}</div></>);
+                const body = (<><div className="text-[12.5px] font-bold leading-tight">{s.label}</div><div className="text-[10.5px] leading-tight"><span className={s.kind === "Other" ? "font-semibold text-red-600" : "opacity-80"}>{s.kind}</span><span className="opacity-80">{s.venue && ` · ${s.venue}`}</span></div></>);
                 return editable
                   ? <Link key={s.id} href={`?edit=${s.id}`} className={cls} style={style} title="Edit">{body}</Link>
                   : <div key={s.id} className={cls} style={style}>{body}</div>;
@@ -102,7 +102,7 @@ export function NextClass({ now, next, today }: { now: Slot | null; next: Slot |
       <div className={`w-1.5 ${c.bar}`} />
       <div className="flex-1 min-w-0 px-3.5 py-2.5">
         <div className="text-[11px] text-slate-500">{when} · {range(s)}</div>
-        <div className={`text-[14px] font-bold ${c.text}`}>{s.label} <span className="text-slate-500 font-normal text-[12px]">{s.kind}</span></div>
+        <div className={`text-[14px] font-bold ${c.text}`}>{s.label} <span className={`font-normal text-[12px] ${s.kind === "Other" ? "text-red-600 font-semibold" : "text-slate-500"}`}>{s.kind}</span></div>
       </div>
       {s.venue && <div className="px-3.5 grid place-items-center text-center"><MapPin size={14} className="text-slate-400 mx-auto" /><div className="text-[13px] font-bold text-ink">{s.venue}</div></div>}
     </div>
