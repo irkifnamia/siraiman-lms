@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS assignments (
   max_mark NUMERIC NOT NULL DEFAULT 100,
   attachment_url TEXT,
   published BOOLEAN NOT NULL DEFAULT true,
+  protected BOOLEAN NOT NULL DEFAULT false, -- attachment shown only in the in-app viewer (no download, watermarked)
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

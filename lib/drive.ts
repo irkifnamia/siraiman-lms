@@ -45,7 +45,7 @@ export async function exchangeCode(code: string) {
 
 let cached: { token: string; exp: number } | null = null;
 
-async function accessToken() {
+export async function accessToken() {
   if (cached && cached.exp > Date.now() + 60000) return cached.token;
   const refresh = await getSetting("google_refresh_token");
   if (!refresh) throw new Error("Google Drive is not connected");

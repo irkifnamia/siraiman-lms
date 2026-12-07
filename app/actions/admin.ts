@@ -82,14 +82,14 @@ export async function saveAssignment(_: any, fd: FormData) {
   }
   const v = {
     description: str(fd, "description"), kind: str(fd, "kind") || "Tutorial", cls: str(fd, "class_code"),
-    due: fromLocalInput(str(fd, "due_at")), max: num(fd, "max_mark") ?? 100, published: fd.get("published") === "on",
+    due: fromLocalInput(str(fd, "due_at")), max: num(fd, "max_mark") ?? 100, published: fd.get("published") === "on", prot: fd.get("protected") === "on",
   };
   let aid = id;
   if (id) {
-    await db()`UPDATE assignments SET title=${title}, description=${v.description}, kind=${v.kind}, class_code=${v.cls}, due_at=${v.due}, max_mark=${v.max}, attachment_url=${att}, published=${v.published} WHERE id=${id}`;
+    await db()`UPDATE assignments SET title=${title}, description=${v.description}, kind=${v.kind}, class_code=${v.cls}, due_at=${v.due}, max_mark=${v.max}, attachment_url=${att}, published=${v.published}, protected=${v.prot} WHERE id=${id}`;
   } else {
-    const r = await db()`INSERT INTO assignments(title, description, kind, class_code, due_at, max_mark, attachment_url, published)
-      VALUES (${title}, ${v.description}, ${v.kind}, ${v.cls}, ${v.due}, ${v.max}, ${att}, ${v.published}) RETURNING id`;
+    const r = await db()`INSERT INTO assignments(title, description, kind, class_code, due_at, max_mark, attachment_url, published, protected)
+      VALUES (${title}, ${v.description}, ${v.kind}, ${v.cls}, ${v.due}, ${v.max}, ${att}, ${v.published}, ${v.prot}) RETURNING id`;
     aid = r[0].id;
   }
   revalidatePath("/admin/assignments");

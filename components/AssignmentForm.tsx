@@ -35,6 +35,10 @@ export function AssignmentForm({ a, classes, canUpload }: { a?: any; classes: st
         {existing.startsWith("drive:") && <p className="text-[11px] text-slate-400 mt-1">An uploaded file is attached. Choose a new one to replace it.</p>}
       </div>
       <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="published" defaultChecked={a ? a.published : true} className="accent-brand-600 size-4" /> Visible to students</label>
+      <label className="flex items-start gap-2 text-[13px]">
+        <input type="checkbox" name="protected" defaultChecked={!!a?.protected} className="accent-brand-600 size-4 mt-0.5" />
+        <span>Protected view<span className="block text-[11.5px] text-slate-500">Students can only view the attachment inside the app: no download, and every page is watermarked with their name and matric. Works with PDFs, photos and Google Drive files.</span></span>
+      </label>
       {state?.error && <p className="text-[12.5px] text-rose-600">{state.error}</p>}
       <button disabled={pending} className="btn-primary">{a ? "Save task" : "Create task"}</button>
     </form>

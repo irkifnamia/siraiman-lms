@@ -59,7 +59,7 @@ export default async function AssignmentDetail({ params, searchParams }: {
     <>
       <Link href="/admin/assignments" className="inline-flex items-center gap-1 text-[12.5px] text-slate-500 mb-3"><ArrowLeft size={14} /> Tasks</Link>
       <PageHeader title={a.title}
-        sub={<>{a.kind} · {a.class_code || "All classes"} · {a.due_at ? `${fmtDate(a.due_at, true)} · ${relDue(a.due_at)}` : "No due date"} {!a.published && <Badge>hidden</Badge>}</>}
+        sub={<>{a.kind} · {a.class_code || "All classes"} · {a.due_at ? `${fmtDate(a.due_at, true)} · ${relDue(a.due_at)}` : "No due date"} {!a.published && <Badge>hidden</Badge>} {a.protected && <Badge tone="teal">protected</Badge>}</>}
         action={<Link href={edit ? `/admin/assignments/${a.id}` : `?edit=1`} className="btn-outline">{edit ? "Close" : "Edit"}</Link>} />
 
       {edit ? (

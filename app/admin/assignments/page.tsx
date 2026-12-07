@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Plus, EyeOff } from "lucide-react";
+import { ChevronRight, Plus, EyeOff, ShieldCheck } from "lucide-react";
 import { db } from "@/lib/db";
 import { fmtDate, relDue } from "@/lib/format";
 import { Badge, Empty, KindIcon, PageHeader } from "@/components/ui";
@@ -24,7 +24,7 @@ export default async function Assignments() {
               <KindIcon kind={a.kind} size={34} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 text-[13.5px] font-medium">
-                  {!a.published && <EyeOff size={13} className="text-slate-400" />}<span className="truncate">{a.title}</span>
+                  {!a.published && <EyeOff size={13} className="text-slate-400" />}{a.protected && <ShieldCheck size={13} className="text-brand-600 shrink-0" />}<span className="truncate">{a.title}</span>
                 </div>
                 <div className="text-[11.5px] text-slate-500">
                   {a.kind} · {a.class_code || "All classes"} · {a.due_at ? `${fmtDate(a.due_at, true)} (${relDue(a.due_at)})` : "No due date"}

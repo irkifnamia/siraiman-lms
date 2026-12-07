@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProtectedViewer } from "@/components/ProtectedViewer";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, FileText, MessageSquare } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
@@ -20,6 +21,8 @@ export default async function TaskDetail({ params }: { params: Promise<{ id: str
   if (!a) notFound();
   const sub = sr[0];
   const st = statusOf(sub, a.due_at);
+  const me = a.protected ? (await db()`SELECT full_name, matric FROM students WHERE id = ${s.sid}`)[0] : null;
+  const mark = me ? `${me.full_name} · ${me.matric} · ${new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)}` : "";
 
   return (
     <>
@@ -37,8 +40,9 @@ export default async function TaskDetail({ params }: { params: Promise<{ id: str
           <div><div className="text-slate-400">Full mark</div><div className="font-medium">{Number(a.max_mark)}</div></div>
         </div>
         {a.description && <p className="text-[13px] text-slate-600 mt-3 whitespace-pre-line">{a.description}</p>}
-        {a.attachment_url && (
-          <a href={fileHref(a.attachment_url)!} target="_blank" className="btn-outline mt-3"><FileText size={15} /> Question / attachment</a>
+        {a.attachment_url && (a.protected
+          ? <ProtectedViewer aid={a.id} mark={mark} />
+          : <a href={fileHref(a.attachment_url)!} target="_blank" className="btn-outline mt-3"><FileText size={15} /> Question / attachment</a>
         )}
       </Card>
 
