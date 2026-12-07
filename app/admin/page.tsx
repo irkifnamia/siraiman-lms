@@ -1,36 +1,22 @@
 import Link from "next/link";
 import { ChevronRight, AlertCircle, CalendarX2, Gift, Trophy, UserX } from "lucide-react";
-import { db, currentSemester } from "@/lib/db";
+import { db } from "@/lib/db";
 import { driveConnected } from "@/lib/drive";
-import { fmtDate, relDue, titleCase } from "@/lib/format";
-import { Badge, DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/components/ui";
+import { Ring, greeting } from "@/components/ui";
 import { adminProfile } from "@/lib/auth";
 import { owedCount } from "@/lib/absence";
 import { pendingNotes } from "@/lib/absenceNotes";
 import { pendingCp, rewardDays } from "@/lib/cp";
-import { TodayClasses } from "@/components/TodayClasses";
+import { WeekTable } from "@/components/WeekTable";
 
 export default async function AdminHome() {
   const sql = db();
-  const [counts, classes, toMark, recent, upcoming, sem, drive] = await Promise.all([
+  const [counts, drive] = await Promise.all([
     sql`SELECT
       (SELECT count(*) FROM students WHERE active)::int AS students,
       (SELECT count(*) FROM assignments WHERE published)::int AS tasks,
       (SELECT count(*) FROM submissions WHERE status='submitted')::int AS to_mark,
-      (SELECT count(*) FROM submissions WHERE status='returned')::int AS returned,
-      (SELECT round(avg(100.0*s.mark/a.max_mark)) FROM submissions s JOIN assignments a ON a.id=s.assignment_id WHERE s.mark IS NOT NULL)::int AS avg`,
-    sql`SELECT s.class_code, count(*)::int n,
-          count(*) FILTER (WHERE system='SDS')::int sds, count(*) FILTER (WHERE system='SES')::int ses
-        FROM students s WHERE active GROUP BY 1 ORDER BY 1`,
-    sql`SELECT a.id, a.title, a.class_code, count(s.*)::int n FROM submissions s JOIN assignments a ON a.id=s.assignment_id
-        WHERE s.status='submitted' GROUP BY a.id ORDER BY min(s.submitted_at) LIMIT 5`,
-    sql`SELECT s.submitted_at, st.nickname, st.class_code, a.title, a.id FROM submissions s
-        JOIN students st ON st.id=s.student_id JOIN assignments a ON a.id=s.assignment_id
-        WHERE s.file_url IS NOT NULL ORDER BY s.submitted_at DESC LIMIT 6`,
-    sql`SELECT a.*, (SELECT count(*) FROM submissions WHERE assignment_id=a.id AND file_url IS NOT NULL)::int subs,
-          (SELECT count(*) FROM students WHERE active AND (a.class_code IS NULL OR class_code=a.class_code))::int total
-        FROM assignments a WHERE published AND due_at > now() ORDER BY due_at LIMIT 4`,
-    currentSemester(),
+      (SELECT count(*) FROM submissions WHERE status='returned')::int AS returned`,
     driveConnected(),
   ]);
   const [prof, owed, notes, cpReq, rdays] = await Promise.all([adminProfile(), owedCount(), pendingNotes(), pendingCp(), rewardDays()]);
@@ -52,7 +38,7 @@ export default async function AdminHome() {
             label={<span className="text-[10px] leading-tight text-brand-100"><b className="block text-white text-[15px] num">{c.to_mark}</b>to mark</span>} />
         </div>
         <div className="grid grid-cols-4 gap-2 mt-4">
-          {[[c.students, "students", "/admin/students"], [c.tasks, "tasks", "/admin/assignments"], [c.returned, "returned", "/admin/assignments"], [c.avg === null ? "—" : `${c.avg}%`, "average", "/admin/analysis"]].map(([v, l, h]) => (
+          {[[c.students, "students", "/admin/students"], [c.tasks, "tasks", "/admin/assignments"], [c.returned, "returned", "/admin/assignments"], [c.to_mark, "to be marked", "/admin/assignments"]].map(([v, l, h]) => (
             <Link key={l as string} href={h as string} className="rounded-xl bg-white/10 hover:bg-white/15 px-2.5 py-2 transition-colors">
               <div className="text-[17px] font-bold num">{v}</div>
               <div className="text-[11px] text-brand-100">{l}</div>
@@ -60,7 +46,7 @@ export default async function AdminHome() {
           ))}
         </div>
       </section>
-      <TodayClasses />
+      <WeekTable />
 
       {rMissed.length > 0 && (
         <Link href="/admin/rewards" className="row card flex items-center gap-3 px-3.5 py-3 mb-3 border-amber-300 bg-amber-50">
@@ -111,59 +97,6 @@ export default async function AdminHome() {
           <AlertCircle size={16} className="shrink-0" /> Connect Google Drive so students can upload files directly. <ChevronRight size={14} className="ml-auto" />
         </Link>
       )}
-
-      <div className="grid md:grid-cols-2 gap-x-5">
-        <Section title="Waiting to be marked">
-          {toMark.length ? (
-            <div className="card divide-y divide-slate-100">
-              {toMark.map((t) => (
-                <Link key={t.id} href={`/admin/assignments/${t.id}`} className="row flex items-center gap-3 px-3.5 py-3 hover:bg-slate-50">
-                  <div className="min-w-0 flex-1"><div className="text-[13.5px] font-medium truncate">{t.title}</div><div className="text-[11.5px] text-slate-500">{t.class_code || "All classes"}</div></div>
-                  <Badge tone="amber">{t.n} new</Badge>
-                </Link>
-              ))}
-            </div>
-          ) : <Empty text="Nothing waiting. 🎉" />}
-        </Section>
-
-        <Section title="Upcoming deadlines">
-          {upcoming.length ? (
-            <div className="card divide-y divide-slate-100">
-              {upcoming.map((t) => (
-                <Link key={t.id} href={`/admin/assignments/${t.id}`} className="row flex items-center gap-3 px-3.5 py-3 hover:bg-slate-50">
-                  <KindIcon kind={t.kind} size={32} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="text-[13.5px] font-medium truncate">{t.title}</div>
-                      <DueChip due={t.due_at} />
-                    </div>
-                    <div className="mt-1.5 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                      <div className="h-full bg-brand-500 rounded-full" style={{ width: `${t.total ? (t.subs / t.total) * 100 : 0}%` }} />
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-1 num">{t.subs} of {t.total} submitted{t.class_code ? ` in ${t.class_code}` : ""}</div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          ) : <Empty text="No upcoming deadlines." />}
-        </Section>
-
-        <Section title="Recent submissions">
-          {recent.length ? (
-            <div className="card divide-y divide-slate-100">
-              {recent.map((r, i) => (
-                <Link key={i} href={`/admin/assignments/${r.id}`} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-slate-50">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[13px]"><b className="font-medium">{titleCase(r.nickname)}</b> <span className="text-slate-400">({r.class_code})</span></div>
-                    <div className="text-[11.5px] text-slate-500 truncate">{r.title}</div>
-                  </div>
-                  <span className="text-[11px] text-slate-400 shrink-0">{fmtDate(r.submitted_at, true)}</span>
-                </Link>
-              ))}
-            </div>
-          ) : <Empty text="No submissions yet." />}
-        </Section>
-      </div>
 
     </>
   );
