@@ -46,16 +46,6 @@ export default async function AdminHome() {
           ))}
         </div>
       </section>
-      <WeekTable />
-
-      {rMissed.length > 0 && (
-        <Link href="/admin/rewards" className="row card flex items-center gap-3 px-3.5 py-3 mb-3 border-amber-300 bg-amber-50">
-          <div className="size-9 rounded-lg bg-amber-400 text-white grid place-items-center shrink-0"><Gift size={18} /></div>
-          <div className="flex-1 min-w-0 text-[13.5px]"><b className="text-ink">Record reward winners</b>
-            <div className="text-[11.5px] text-slate-600">{rMissed.map((d) => (d.kind === "final" ? `End of semester (${d.label})` : `Round ${d.no} (${d.label})`)).join(", ")}</div></div>
-          <ChevronRight size={16} className="text-slate-400" />
-        </Link>
-      )}
       {rNext && (
         <Link href="/admin/rewards" className={`row card flex items-center gap-3 px-3.5 py-3 mb-5 ${rDue ? "border-amber-300 bg-amber-50" : ""}`}>
           <div className={`size-9 rounded-lg grid place-items-center shrink-0 ${rDue ? "bg-amber-400 text-white" : "bg-amber-50 text-amber-600"}`}><Gift size={18} /></div>
@@ -67,6 +57,16 @@ export default async function AdminHome() {
             <div className={`text-[20px] font-bold num leading-none ${rDue ? "text-amber-600" : "text-ink"}`}>{rNext.daysLeft === 0 ? "Today" : rNext.daysLeft}</div>
             {rNext.daysLeft > 0 && <div className="text-[10.5px] text-slate-500">day{rNext.daysLeft > 1 ? "s" : ""} left</div>}
           </div>
+        </Link>
+      )}
+      <WeekTable />
+
+      {rMissed.length > 0 && (
+        <Link href="/admin/rewards" className="row card flex items-center gap-3 px-3.5 py-3 mb-3 border-amber-300 bg-amber-50">
+          <div className="size-9 rounded-lg bg-amber-400 text-white grid place-items-center shrink-0"><Gift size={18} /></div>
+          <div className="flex-1 min-w-0 text-[13.5px]"><b className="text-ink">Record reward winners</b>
+            <div className="text-[11.5px] text-slate-600">{rMissed.map((d) => (d.kind === "final" ? `End of semester (${d.label})` : `Round ${d.no} (${d.label})`)).join(", ")}</div></div>
+          <ChevronRight size={16} className="text-slate-400" />
         </Link>
       )}
       {cpReq > 0 && (
