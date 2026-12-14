@@ -13,11 +13,11 @@ Mobile-first learning management app for Sir Aiman's mathematics classes (Kolej 
 - **Gradebook** – class × task matrix with averages
 - **Attendance** – P / L / A / E per session with history
 - **Resources** – notes, slides, past papers, videos
-- **In-Class Arena** – live class games on the projector, played on students' phones; no realtime service (screens poll `/api/arena`). Two modes: **Quiz** (speed scoring, live leaderboard, CP for the top 3) and **Bridge Builder** (team race: each problem's working steps + wrong steps are dealt as cards across a team's phones; right step = plank, wrong/too early = crack, 3 cracks = collapse; first team to N bridges wins; CP per team place, default 30/15/8/4). Quiz bank and Bridge bank with a review workflow (waiting review / approved / draft / rejected; only approved items are used). Math with $...$ (KaTeX)
+- **Class Clash** – live class games on the projector, played on students' phones; no realtime service (screens poll `/api/arena`). Two modes: **Quiz** (speed scoring, live leaderboard, CP for the top 3) and **Bridge Builder** (team race: each problem's working steps + wrong steps are dealt as cards across a team's phones; right step = plank, wrong/too early = crack, 3 cracks = collapse; first team to N bridges wins; CP per team place, default 30/15/8/4). Quiz bank and Bridge bank with a review workflow (waiting review / approved / draft / rejected; only approved items are used). Math with $...$ (KaTeX)
 - **Guide (Panduan)** – `/guide` for students, `/admin/guide` for the lecturer (`components/Guide.tsx`). **Update it whenever a feature changes.**
-- **Student portal** – home, tasks, plan, marks, attendance, PIN change, Arena
+- **Student portal** – home, tasks, plan, marks, attendance, PIN change, Class Clash
 
-## In-Class Arena
+## Class Clash
 How to run a game is in the in-app Guide (`components/Guide.tsx`). Code: `lib/arena.ts` (tables, created on first use, plus the one-time Chapter 2 starter set from `lib/arenaSeed.ts`, loaded as *waiting review* in the DM025 app only), `lib/bridge.ts` (Bridge Builder rules), `app/api/arena/route.ts` (polling API), `components/ArenaHost.tsx`, `ArenaPlay.tsx`, `Bridge.tsx`.
 
 ## Login

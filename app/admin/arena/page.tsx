@@ -44,7 +44,7 @@ export default async function ArenaAdmin({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="In-Class Arena" sub="Live class games on the projector. Students play on their phones; winners earn class points." />
+      <PageHeader title="Class Clash" sub="Live class games on the projector. Students play on their phones; winners earn class points." />
       <div className="flex flex-wrap gap-1.5 mb-4">
         <Link href="?tab=play" className={chip(tab === "play")}>Play</Link>
         <Link href="?tab=bank" className={chip(tab === "bank")}>Quiz bank{pendingQ ? ` · ${pendingQ} to review` : ""}</Link>

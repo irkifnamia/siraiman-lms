@@ -85,7 +85,7 @@ export function ArenaHost({ roomId }: { roomId: number }) {
           {!big && <Link href="/admin/arena" className="btn-ghost px-2" title="Back"><ArrowLeft size={17} /></Link>}
           <img src={BRAND.logo("logo-128.png")} alt="" className="size-9 rounded-full" />
           <div className="min-w-0 flex-1">
-            <div className="font-bold text-ink text-[clamp(15px,1.6vw,28px)] leading-tight truncate">{bridge ? "🌉 Bridge Builder" : "In-Class Arena"} · {room.title}</div>
+            <div className="font-bold text-ink text-[clamp(15px,1.6vw,28px)] leading-tight truncate">{bridge ? "🌉 Bridge Builder" : "Class Clash"} · {room.title}</div>
             <div className="text-slate-500 text-[clamp(12px,1vw,18px)]">{room.cls}{!bridge && room.status !== "lobby" && room.status !== "ended" && room.status !== "closed" ? ` · Question ${room.index + 1} of ${room.total}` : ""}</div>
           </div>
           <span className="inline-flex items-center gap-1.5 text-slate-600 text-[clamp(13px,1.2vw,22px)] num"><Users size={18} /> {joined}</span>
@@ -99,7 +99,7 @@ export function ArenaHost({ roomId }: { roomId: number }) {
           <div className="flex-1 flex flex-col items-center justify-center text-center gap-[2vw] py-6">
             <div className="graph-teal rounded-3xl text-white px-[4vw] py-[3vw] shadow-lg max-w-4xl w-full">
               <div className="text-brand-100 text-[clamp(14px,1.4vw,26px)]">Open <b className="text-white">{BRAND.short}</b> on your phone</div>
-              <div className="font-extrabold text-[clamp(28px,5vw,96px)] leading-tight my-1">Arena → Join</div>
+              <div className="font-extrabold text-[clamp(28px,5vw,96px)] leading-tight my-1">Class Clash → Join</div>
               <div className="text-brand-100 text-[clamp(13px,1.2vw,22px)]">Class {room.cls} · {room.total} questions · faster correct answers score more</div>
             </div>
             <div className="flex flex-wrap justify-center gap-2 max-w-5xl min-h-12">

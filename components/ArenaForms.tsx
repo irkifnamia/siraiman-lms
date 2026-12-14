@@ -25,7 +25,7 @@ export function ArenaStart({ classes, quiz, bridge }: { classes: string[]; quiz:
       <input type="hidden" name="mode" value={mode} />
       <div className="flex gap-2">
         <button type="button" onClick={() => { setMode("quiz"); setChapter(""); }} className={tile(mode === "quiz")}>
-          <div className="font-semibold text-ink text-[14px]">⚡ Quiz Arena</div>
+          <div className="font-semibold text-ink text-[14px]">⚡ Quiz</div>
           <div className="text-[11.5px] text-slate-500">Everyone answers on their own · speed scoring</div>
         </button>
         <button type="button" onClick={() => { setMode("bridge"); setChapter(""); }} className={tile(mode === "bridge")}>

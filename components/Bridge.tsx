@@ -78,7 +78,7 @@ export function BridgeHost({ v, act, busy, now }: { v: BridgeHostData; act: (op:
     <div className="flex-1 flex flex-col items-center gap-[1.5vw] py-4">
       <div className="graph-teal rounded-3xl text-white px-[4vw] py-[2vw] shadow-lg max-w-4xl w-full text-center">
         <div className="text-brand-100 text-[clamp(14px,1.4vw,26px)]">Open the app on your phone</div>
-        <div className="font-extrabold text-[clamp(26px,4.5vw,88px)] leading-tight my-1">Arena → Join</div>
+        <div className="font-extrabold text-[clamp(26px,4.5vw,88px)] leading-tight my-1">Class Clash → Join</div>
         <div className="text-brand-100 text-[clamp(13px,1.2vw,22px)]">🌉 Bridge Builder · {room.teams} teams · first to build {room.target} bridge{room.target > 1 ? "s" : ""} wins</div>
       </div>
       {teams.length ? (

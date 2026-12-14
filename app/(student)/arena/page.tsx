@@ -7,7 +7,7 @@ export default async function ArenaPage() {
   const s = await requireStudent();
   return (
     <>
-      <PageHeader title="In-Class Arena" sub={`Live games in ${BRAND.teacher}'s class. How to play: see the Guide.`} />
+      <PageHeader title="Class Clash" sub={`Live games in ${BRAND.teacher}'s class. How to play: see the Guide.`} />
       <ArenaPlay preview={!!s.preview} />
     </>
   );

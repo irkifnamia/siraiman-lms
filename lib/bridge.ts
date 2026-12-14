@@ -2,7 +2,7 @@ import { db } from "./db";
 import type { Room } from "./arena";
 
 /**
- * Bridge Builder (team mode of the In-Class Arena).
+ * Bridge Builder (team mode of the Class Clash).
  * Each team builds bridges one after another. A bridge is a worked solution: its steps plus a few wrong
  * steps are shuffled into cards and dealt across the team's online phones, so members must talk to
  * pick the next step. Right step = plank; wrong or too-early step = crack; 3 cracks = collapse (same
@@ -240,7 +240,7 @@ export async function awardTeams(room: Room, pts: number[]) {
   teams.forEach((t, i) => {
     const p = pts[i] ?? 0;
     if (p > 0) for (const m of ms.filter((x) => x.team === t.team_no))
-      rows.push({ sid: m.student_id, pts: p, why: `In-Class Arena · Bridge Builder · ${place[i]} team, ${TEAM_NAMES[t.team_no]} (${room.title})` });
+      rows.push({ sid: m.student_id, pts: p, why: `Class Clash · Bridge Builder · ${place[i]} team, ${TEAM_NAMES[t.team_no]} (${room.title})` });
   });
   if (rows.length)
     await db()`INSERT INTO cp_entries(student_id, points, reason, kind, status, class_date, reviewed_at)

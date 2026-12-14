@@ -77,7 +77,7 @@ export default async function StudentHome() {
           <span className="grid place-items-center size-10 rounded-xl bg-white/50"><Swords size={20} /></span>
           <div className="min-w-0 flex-1">
             <div className="text-[14px] font-bold">Live game in class!</div>
-            <div className="text-[12px] truncate">In-Class Arena · {arena!.title}</div>
+            <div className="text-[12px] truncate">Class Clash · {arena!.title}</div>
           </div>
           <span className="rounded-lg bg-ink text-white px-3 h-8 grid place-items-center text-[13px] font-semibold">Join</span>
         </Link>

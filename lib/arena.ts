@@ -3,7 +3,7 @@ import { BRAND } from "./brand";
 import { SEED_CHAPTER, SEED_PUZZLES, SEED_QUESTIONS } from "./arenaSeed";
 
 /**
- * In-Class Arena (live quiz). The lecturer's projector screen and students' phones both poll
+ * Class Clash (live quiz). The lecturer's projector screen and students' phones both poll
  * /api/arena, so no realtime service is needed. Tables are created on first use, so every app
  * that runs this code (e.g. MADAM ZAHIRAH LMS) gets them without a manual migration.
  */

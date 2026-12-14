@@ -152,7 +152,7 @@ export async function POST(req: NextRequest) {
       const place = ["1st", "2nd", "3rd"];
       const rows = board
         .filter((b) => b.correct > 0)
-        .map((b) => ({ sid: b.student_id, pts: b.rank <= 3 ? pts[b.rank - 1] : pts[3], why: `In-Class Arena · ${b.rank <= 3 ? place[b.rank - 1] + " place" : "took part"} (${r.title})` }))
+        .map((b) => ({ sid: b.student_id, pts: b.rank <= 3 ? pts[b.rank - 1] : pts[3], why: `Class Clash · ${b.rank <= 3 ? place[b.rank - 1] + " place" : "took part"} (${r.title})` }))
         .filter((x) => x.pts > 0);
       const claim = await db()`UPDATE arena_rooms SET cp_given = true WHERE id = ${r.id} AND NOT cp_given RETURNING 1`;
       if (!claim.length) return json({ error: "Class points were already given for this game." }, 409);
