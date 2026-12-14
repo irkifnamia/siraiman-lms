@@ -92,7 +92,7 @@ export function LecturerGuide() {
           <li>Students tap the yellow banner on Home (or Arena) and <b>Join</b>. Only that class sees the game. Starting a new game for a class closes its old one.</li>
           <li><b>Quiz</b>: tap Start. Each question reveals by itself when time is up or everyone has answered. Tap Next question.</li>
           <li><b>Bridge Builder</b>: tap <b>Make teams</b> (random and even; tap again to re-mix), then <b>Start race</b>. The projector shows every team's bridge live. Late joiners go into the smallest team. The race ends when every team finishes, or when you tap End race.</li>
-          <li>At the end, set the class points and tap <b>Give class points</b> (once per game). Quiz: top 3 + everyone with at least one correct answer. Bridge Builder: every member of each team, by place (default 40 / 20 / 10 / 5). They count in the current reward round, as key-ins.</li>
+          <li>At the end, set the class points and tap <b>Give class points</b> (once per game). Quiz: top 3 + everyone with at least one correct answer. Bridge Builder: every member of each team, by place (default 30 / 15 / 8 / 4). They count in the current reward round, as key-ins.</li>
           <li>Tap <b>Close game for students</b> when done.</li>
         </ol>
         <p className="font-semibold text-ink">Good to know</p>

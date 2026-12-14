@@ -140,7 +140,7 @@ export function BridgeHost({ v, act, busy, now }: { v: BridgeHostData; act: (op:
 
 function BridgeFinal({ v, act, busy }: { v: BridgeHostData; act: (op: string, extra?: Record<string, unknown>) => Promise<any>; busy: boolean }) {
   const order = [...v.teams].sort((a, b) => a.rank - b.rank);
-  const [pts, setPts] = useState([40, 20, 10, 5].slice(0, order.length));
+  const [pts, setPts] = useState([30, 15, 8, 4].slice(0, order.length));
   const [done, setDone] = useState("");
   const award = async () => {
     if (!confirm("Give these class points to every member of each team? This can only be done once per game.")) return;
