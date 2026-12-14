@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { actingStudent, getSession, isAdmin } from "@/lib/auth";
 import { GRACE, getRoom, leaderboard, openRoomFor, questionAt, score, type Room } from "@/lib/arena";
+import * as bridge from "@/lib/bridge";
 
 export const dynamic = "force-dynamic";
 const json = (d: any, status = 200) => NextResponse.json(d, { status, headers: { "Cache-Control": "no-store" } });
@@ -14,13 +15,13 @@ export async function GET(req: NextRequest) {
     if (!(await isAdmin(await getSession()))) return json({ error: "Not allowed" }, 403);
     const r = await getRoom(roomId);
     if (!r) return json({ error: "Game not found" }, 404);
-    return json(await hostView(r));
+    return json(r.mode === "bridge" ? await bridge.hostView(r) : await hostView(r));
   }
   const s = await actingStudent();
   if (!s) return json({ error: "Please log in again." }, 401);
   const r = await openRoomFor(s.cls!);
   if (!r) return json({ room: null, now: Date.now() });
-  return json(await studentView(r, s.sid));
+  return json(r.mode === "bridge" ? await bridge.studentView(r, s.sid) : await studentView(r, s.sid));
 }
 
 async function hostView(r: Room) {
@@ -34,7 +35,7 @@ async function hostView(r: Room) {
   for (const c of counts as any[]) dist[c.choice] = c.n;
   return {
     now: Date.now(),
-    room: { id: r.id, title: r.title, cls: r.class_code, status: r.status, index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at, cpGiven: r.cp_given },
+    room: { id: r.id, title: r.title, cls: r.class_code, status: r.status, mode: "quiz", index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at, cpGiven: r.cp_given },
     question: q && r.status !== "lobby" ? { text: q.question, options: q.options, limit: q.time_limit, answer: showAnswer ? q.answer : null } : null,
     answered: dist.reduce((a, b) => a + b, 0),
     dist: showAnswer ? dist : null,
@@ -53,7 +54,7 @@ async function studentView(r: Room, sid: number) {
   const a = mine[0] as any;
   return {
     now: Date.now(),
-    room: { id: r.id, title: r.title, status: r.status, index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at },
+    room: { id: r.id, title: r.title, status: r.status, mode: "quiz", index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at },
     joined: joined.length > 0,
     players: (await db()`SELECT count(*)::int AS n FROM arena_players WHERE room_id = ${r.id}`)[0].n,
     question: q && (r.status === "question" || r.status === "reveal")
@@ -68,7 +69,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const op = String(body.op || "");
 
-  if (op === "join" || op === "answer") {
+  if (op === "join" || op === "answer" || op === "tap" || op === "reshuffle") {
     const s = await actingStudent();
     if (!s) return json({ error: "Please log in again." }, 401);
     if (s.preview) return json({ error: "Student view is read-only." }, 403);
@@ -77,7 +78,18 @@ export async function POST(req: NextRequest) {
     if (op === "join") {
       if (r.status === "ended") return json({ error: "This game has finished." }, 409);
       await db()`INSERT INTO arena_players(room_id, student_id) VALUES (${r.id}, ${s.sid}) ON CONFLICT DO NOTHING`;
+      if (r.mode === "bridge") await bridge.placeLateJoiner(r, s.sid);
       return json({ ok: true });
+    }
+    if (op === "tap" || op === "reshuffle") {
+      if (r.mode !== "bridge" || r.status !== "question") return json({ error: "The game isn't running." }, 409);
+      if (op === "tap") {
+        const res = await bridge.tap(r, s.sid, Number(body.card));
+        return res.error ? json(res, 409) : json(res);
+      }
+      const me = (await db()`SELECT p.team, s.nickname FROM arena_players p JOIN students s ON s.id = p.student_id WHERE p.room_id = ${r.id} AND p.student_id = ${s.sid}`)[0];
+      if (!me || me.team === null) return json({ error: "You're not in a team yet." }, 409);
+      return (await bridge.redeal(r, me.team, me.nickname)) ? json({ ok: true }) : json({ error: "Busy. Try again." }, 409);
     }
     const choice = Number(body.choice);
     if (r.status !== "question" || Number(body.index) !== r.q_index) return json({ error: "Time's up for this question." }, 409);
@@ -97,6 +109,23 @@ export async function POST(req: NextRequest) {
   const r = await getRoom(Number(body.room));
   if (!r) return json({ error: "Game not found" }, 404);
   const last = r.q_index >= r.q_ids.length - 1;
+
+  if (r.mode === "bridge") {
+    switch (op) {
+      case "teams":
+        if (r.status === "lobby") await bridge.makeTeams(r);
+        return json({ ok: true });
+      case "start":
+        if (r.status === "lobby") await bridge.startBridge(r);
+        return json({ ok: true });
+      case "award": {
+        const claim = await db()`UPDATE arena_rooms SET cp_given = true WHERE id = ${r.id} AND NOT cp_given RETURNING 1`;
+        if (!claim.length) return json({ error: "Class points were already given for this game." }, 409);
+        const pts = (Array.isArray(body.pts) ? body.pts : []).map((x: any) => Math.max(0, Math.min(100, Math.round(Number(x) || 0))));
+        return json({ ok: true, given: await bridge.awardTeams(r, pts) });
+      }
+    }
+  }
 
   switch (op) {
     case "start":

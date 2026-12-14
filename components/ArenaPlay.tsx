@@ -3,12 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Loader2, Swords, Trophy, X } from "lucide-react";
 import { MathText } from "@/components/MathText";
 import { OPT_COLORS } from "@/lib/arenaUi";
+import { BridgePlay } from "@/components/Bridge";
 import { BRAND } from "@/lib/brand";
 
 const L = ["A", "B", "C", "D"];
 type View = {
   now: number;
-  room: { id: number; title: string; status: string; index: number; total: number; startedAt: string | null } | null;
+  room: { id: number; title: string; status: string; mode?: string; index: number; total: number; startedAt: string | null } | null;
   joined?: boolean;
   players?: number;
   question?: { text: string; options: string[]; limit: number; answer: number | null } | null;
@@ -38,7 +39,7 @@ export function ArenaPlay({ preview }: { preview: boolean }) {
   const status = v?.room?.status;
   useEffect(() => {
     load();
-    const t = setInterval(load, status === "question" || status === "reveal" ? 1200 : 2500);
+    const t = setInterval(load, status === "question" || status === "reveal" ? 1200 : 2000);
     return () => clearInterval(t);
   }, [load, status]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
@@ -48,8 +49,8 @@ export function ArenaPlay({ preview }: { preview: boolean }) {
     try {
       const r = await fetch("/api/arena", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, room: v?.room?.id }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setErr(d.error || "Something went wrong."); return false; }
-      setErr(""); await load(); return true;
+      if (!r.ok) { setErr(d.error || "Something went wrong."); await load(); return false; }
+      setErr(""); await load(); return d;
     } catch { setErr("No connection. Try again."); return false; }
     finally { setBusy(false); }
   };
@@ -77,6 +78,8 @@ export function ArenaPlay({ preview }: { preview: boolean }) {
       {room.status !== "lobby" && room.status !== "ended" && <span className="num">Q {room.index + 1}/{room.total}</span>}
     </div>
   );
+
+  if (v.joined && room.mode === "bridge") return <BridgePlay v={v as any} post={post} busy={busy} preview={preview} err={err} now={now + offset.current} />;
 
   if (!v.joined) return (
     <div className="card p-6 text-center">

@@ -5,13 +5,14 @@ import { ArrowLeft, Check, Expand, Gift, Loader2, Minimize2, Play, SkipForward, 
 import { MathText } from "@/components/MathText";
 import { BRAND } from "@/lib/brand";
 import { OPT_COLORS } from "@/lib/arenaUi";
+import { BridgeHost } from "@/components/Bridge";
 
 const L = ["A", "B", "C", "D"];
 
 type Player = { id: number; name: string; score: number; correct: number; rank: number };
 type View = {
   now: number;
-  room: { id: number; title: string; cls: string; status: string; index: number; total: number; startedAt: string | null; cpGiven: boolean };
+  room: { id: number; title: string; cls: string; status: string; mode?: string; index: number; total: number; startedAt: string | null; cpGiven: boolean };
   question: { text: string; options: string[]; limit: number; answer: number | null } | null;
   answered: number;
   dist: number[] | null;
@@ -61,17 +62,18 @@ export function ArenaHost({ roomId }: { roomId: number }) {
   const room = v?.room, q = v?.question;
   const remaining = room?.status === "question" && room.startedAt && q
     ? Math.max(0, q.limit - (now + offset.current - new Date(room.startedAt).getTime()) / 1000) : null;
-  const joined = v?.players.length ?? 0;
+  const bridge = v?.room.mode === "bridge";
+  const joined = bridge ? Number((v as any)?.players ?? 0) : v?.players.length ?? 0;
 
   // Show the answer by itself when time runs out or everyone has answered.
   useEffect(() => {
-    if (!room || room.status !== "question" || autoRevealed.current === room.index) return;
+    if (!room || bridge || room.status !== "question" || autoRevealed.current === room.index) return;
     if ((remaining !== null && remaining <= 0) || (joined > 0 && (v?.answered ?? 0) >= joined)) {
       autoRevealed.current = room.index;
       // Not cleared on re-render: polling re-runs this effect every second, and the reveal must still happen.
       setTimeout(() => act("reveal"), remaining !== null && remaining <= 0 ? 600 : 1200);
     }
-  }, [room, remaining, joined, v?.answered, act]);
+  }, [room, bridge, remaining, joined, v?.answered, act]);
 
   if (!v || !room) return <div className="grid place-items-center h-64 text-slate-400">{err || <Loader2 className="animate-spin" />}</div>;
 
@@ -83,15 +85,17 @@ export function ArenaHost({ roomId }: { roomId: number }) {
           {!big && <Link href="/admin/arena" className="btn-ghost px-2" title="Back"><ArrowLeft size={17} /></Link>}
           <img src={BRAND.logo("logo-128.png")} alt="" className="size-9 rounded-full" />
           <div className="min-w-0 flex-1">
-            <div className="font-bold text-ink text-[clamp(15px,1.6vw,28px)] leading-tight truncate">In-Class Arena · {room.title}</div>
-            <div className="text-slate-500 text-[clamp(12px,1vw,18px)]">{room.cls}{room.status !== "lobby" && room.status !== "ended" && room.status !== "closed" ? ` · Question ${room.index + 1} of ${room.total}` : ""}</div>
+            <div className="font-bold text-ink text-[clamp(15px,1.6vw,28px)] leading-tight truncate">{bridge ? "🌉 Bridge Builder" : "In-Class Arena"} · {room.title}</div>
+            <div className="text-slate-500 text-[clamp(12px,1vw,18px)]">{room.cls}{!bridge && room.status !== "lobby" && room.status !== "ended" && room.status !== "closed" ? ` · Question ${room.index + 1} of ${room.total}` : ""}</div>
           </div>
           <span className="inline-flex items-center gap-1.5 text-slate-600 text-[clamp(13px,1.2vw,22px)] num"><Users size={18} /> {joined}</span>
           <button onClick={toggleBig} className="btn-outline px-2.5" title={big ? "Exit full screen" : "Full screen for the projector"}>{big ? <Minimize2 size={16} /> : <Expand size={16} />}</button>
         </div>
         {err && <div className="mb-2 text-[13px] text-rose-600">{err}</div>}
 
-        {room.status === "lobby" && (
+        {bridge && <BridgeHost v={v as any} act={act} busy={busy} now={now + offset.current} />}
+
+        {!bridge && room.status === "lobby" && (
           <div className="flex-1 flex flex-col items-center justify-center text-center gap-[2vw] py-6">
             <div className="graph-teal rounded-3xl text-white px-[4vw] py-[3vw] shadow-lg max-w-4xl w-full">
               <div className="text-brand-100 text-[clamp(14px,1.4vw,26px)]">Open <b className="text-white">{BRAND.short}</b> on your phone</div>
@@ -109,7 +113,7 @@ export function ArenaHost({ roomId }: { roomId: number }) {
           </div>
         )}
 
-        {(room.status === "question" || room.status === "reveal") && q && (
+        {!bridge && (room.status === "question" || room.status === "reveal") && q && (
           <div className="flex-1 flex flex-col gap-[1.5vw]">
             <div className="flex items-start gap-[2vw]">
               <div className="card flex-1 p-[2vw] text-ink text-[clamp(18px,2.6vw,52px)] font-semibold leading-snug min-h-[18vh] flex items-center">
@@ -160,7 +164,7 @@ export function ArenaHost({ roomId }: { roomId: number }) {
           </div>
         )}
 
-        {(room.status === "ended" || room.status === "closed") && <Final v={v} busy={busy} act={act} />}
+        {!bridge && (room.status === "ended" || room.status === "closed") && <Final v={v} busy={busy} act={act} />}
       </div>
     </div>
   );

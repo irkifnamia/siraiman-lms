@@ -1,4 +1,6 @@
 import { db } from "./db";
+import { BRAND } from "./brand";
+import { SEED_CHAPTER, SEED_PUZZLES, SEED_QUESTIONS } from "./arenaSeed";
 
 /**
  * In-Class Arena (live quiz). The lecturer's projector screen and students' phones both poll
@@ -41,9 +43,68 @@ export function ensureArena() {
       ms INT NOT NULL,
       points INT NOT NULL,
       PRIMARY KEY (room_id, student_id, q_index))`;
+    // Review workflow: approved (used in games) / pending (drafted, waiting for review) / draft / rejected.
+    await q`ALTER TABLE arena_questions ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'approved'`;
+    await q`ALTER TABLE arena_questions ADD COLUMN IF NOT EXISTS source TEXT`;
+    // Bridge Builder: puzzles (ordered working steps + wrong steps) and teams.
+    await q`CREATE TABLE IF NOT EXISTS arena_puzzles (
+      id SERIAL PRIMARY KEY,
+      chapter TEXT NOT NULL,
+      problem TEXT NOT NULL,
+      steps JSONB NOT NULL,
+      wrongs JSONB NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'approved',
+      source TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+    await q`ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS mode TEXT NOT NULL DEFAULT 'quiz'`;
+    await q`ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS target INT NOT NULL DEFAULT 3`;
+    await q`ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS teams INT NOT NULL DEFAULT 4`;
+    await q`ALTER TABLE arena_players ADD COLUMN IF NOT EXISTS team INT`;
+    await q`ALTER TABLE arena_players ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ NOT NULL DEFAULT now()`;
+    await q`CREATE TABLE IF NOT EXISTS arena_teams (
+      id SERIAL PRIMARY KEY,
+      room_id INT NOT NULL REFERENCES arena_rooms(id) ON DELETE CASCADE,
+      team_no INT NOT NULL,
+      pos INT NOT NULL DEFAULT 0,
+      laid INT NOT NULL DEFAULT 0,
+      cracks INT NOT NULL DEFAULT 0,
+      built INT NOT NULL DEFAULT 0,
+      collapses INT NOT NULL DEFAULT 0,
+      cards JSONB NOT NULL DEFAULT '[]',
+      used INT[] NOT NULL DEFAULT '{}',
+      deal JSONB NOT NULL DEFAULT '{}',
+      event JSONB,
+      ver INT NOT NULL DEFAULT 0,
+      finished_at TIMESTAMPTZ,
+      UNIQUE (room_id, team_no))`;
+    await seedOnce();
   })().catch((e) => { ready = null; throw e; });
   return ready;
 }
+
+/** Load the Chapter 2 starter set once, as 'pending' for review (Sir Aiman's mathematics app only). */
+async function seedOnce() {
+  if (BRAND.course !== "DM025") return;
+  const q = db();
+  // Claim the seed atomically so two servers starting at once can't both insert it.
+  const claim = await q`INSERT INTO settings(key, value) VALUES ('arena_seed_ch2', ${new Date().toISOString()}) ON CONFLICT (key) DO NOTHING RETURNING key`;
+  if (!claim.length) return;
+  for (let i = 0; i < SEED_QUESTIONS.length; i++) {
+    const [question, opts, answer, time] = SEED_QUESTIONS[i];
+    // Spread the correct answer over A–D by rotating the options.
+    const shift = i % opts.length;
+    const rotated = opts.map((_, k) => opts[(k - shift + opts.length) % opts.length]);
+    await q`INSERT INTO arena_questions(chapter, question, options, answer, time_limit, status, source)
+      VALUES (${SEED_CHAPTER}, ${question}, ${JSON.stringify(rotated)}::jsonb, ${(answer + shift) % opts.length}, ${time}, 'pending', 'claude')`;
+  }
+  for (const [problem, steps, wrongs] of SEED_PUZZLES)
+    await q`INSERT INTO arena_puzzles(chapter, problem, steps, wrongs, status, source)
+      VALUES (${SEED_CHAPTER}, ${problem}, ${JSON.stringify(steps)}::jsonb, ${JSON.stringify(wrongs)}::jsonb, 'pending', 'claude')`;
+}
+
+export const STATUSES = ["pending", "approved", "draft", "rejected"] as const;
+export type Status = (typeof STATUSES)[number];
+
 
 export const LETTERS = ["A", "B", "C", "D"];
 /** Seconds of grace after the timer, for slow classroom Wi-Fi. */
@@ -51,7 +112,7 @@ export const GRACE = 1.5;
 /** Correct answer: 500 points, plus up to 500 more for speed. */
 export const score = (ms: number, limit: number) => 500 + Math.round(500 * Math.max(0, 1 - ms / (limit * 1000)));
 
-export type Room = { id: number; class_code: string; title: string; status: "lobby" | "question" | "reveal" | "ended" | "closed"; q_ids: number[]; q_index: number; q_started_at: string | null; cp_given: boolean };
+export type Room = { id: number; class_code: string; title: string; status: "lobby" | "question" | "reveal" | "ended" | "closed"; mode: "quiz" | "bridge"; target: number; teams: number; q_ids: number[]; q_index: number; q_started_at: string | null; cp_given: boolean };
 
 export async function getRoom(id: number): Promise<Room | null> {
   await ensureArena();

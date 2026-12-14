@@ -1,0 +1,144 @@
+import type { ReactNode } from "react";
+import { BRAND } from "@/lib/brand";
+import { CP } from "@/lib/cp";
+
+/**
+ * Panduan (Guide). Keep this up to date: whenever a feature changes, update its section here
+ * (and README.md) in the same change.
+ */
+const Item = ({ id, title, open, children }: { id?: string; title: string; open?: boolean; children: ReactNode }) => (
+  <details id={id} open={open} className="card group scroll-mt-20">
+    <summary className="cursor-pointer list-none flex items-center justify-between px-4 py-3 font-semibold text-ink text-[14px]">
+      {title}<span className="text-slate-400 transition-transform group-open:rotate-90">›</span>
+    </summary>
+    <div className="px-4 pb-4 text-[13.5px] text-slate-700 leading-relaxed space-y-2 [&_ol]:list-decimal [&_ul]:list-disc [&_ol]:pl-5 [&_ul]:pl-5 [&_li]:my-0.5">{children}</div>
+  </details>
+);
+
+const T = BRAND.teacher;
+
+export function StudentGuide() {
+  return (
+    <div className="space-y-2.5">
+      <Item title="Logging in" open>
+        <p>Log in with your matric number and PIN. Your first PIN is the last 4 digits of your matric number. Change it in <b>Profile</b>.</p>
+        <p>Tip: add the app to your home screen (browser menu → <i>Add to Home screen</i>) so it opens like an app.</p>
+      </Item>
+      <Item title="Tasks: tutorials, quizzes, assignments">
+        <ol>
+          <li>Open <b>Tasks</b> and tap a task to see the instructions and deadline.</li>
+          <li>Upload your file or paste a link, then submit. You can resubmit until {T} marks it.</li>
+          <li>Marked work comes back with your mark and feedback.</li>
+        </ol>
+      </Item>
+      <Item title="Class points (CP)">
+        <ul>
+          <li>Among the first {CP.earlyN} to submit a task on time: <b>+{CP.early}</b>.</li>
+          <li>Late (within 1 day): <b>{CP.late}</b>. Not submitted, or more than 1 day late: <b>{CP.none}</b>.</li>
+          <li>Took part in class (answered on the board, etc.)? Ask for CP in <b>Class points</b>; {T} approves it.</li>
+          <li>Games in the In-Class Arena also give CP to the winners.</li>
+          <li>The students with the most CP get rewards from time to time. Keep earning!</li>
+        </ul>
+      </Item>
+      <Item id="arena" title="In-Class Arena: live games in class" open>
+        <p>When {T} starts a game, a yellow <b>Live game in class!</b> banner appears on your Home. Tap it (or open <b>Arena</b>) and tap <b>Join</b>. Only your class sees the game.</p>
+        <p className="font-semibold text-ink">⚡ Quiz Arena</p>
+        <ul>
+          <li>The question is on the projector and on your phone. Tap A, B, C or D.</li>
+          <li>Correct = 500 points + up to 500 more for answering fast. Wrong = 0.</li>
+          <li>The top 3 earn class points at the end.</li>
+        </ul>
+        <p className="font-semibold text-ink">🌉 Bridge Builder (team race)</p>
+        <ul>
+          <li>You're put into a team (Red, Blue, Amber or Green). Sit together.</li>
+          <li>Each bridge is one problem. Its working steps, mixed with a few <b>wrong steps</b>, are shared out as cards across your team's phones. Nobody has all the steps, so you must <b>talk and decide together</b>.</li>
+          <li>Whoever holds the next step taps it. A right step lays a plank.</li>
+          <li>A wrong step, or a right step tapped <b>too early</b>, cracks the bridge. <b>3 cracks</b> and it collapses, and your team starts that bridge again.</li>
+          <li>Finish a bridge and the next one starts. The first team to build the target number of bridges wins. Every member of the winning teams earns class points.</li>
+          <li>A teammate's phone died or they left? Anyone can tap <b>Re-deal cards</b> to share the remaining cards among the members who are still online.</li>
+        </ul>
+      </Item>
+      <Item title="Plan, performance and resources">
+        <ul>
+          <li><b>Plan</b>: your class timetable and the weekly lesson plan.</li>
+          <li><b>Performance</b>: your task marks, assessments and where you stand in your class.</li>
+          <li><b>Resources</b>: notes, slides, past papers and videos.</li>
+          <li><b>News</b>: announcements from {T}.</li>
+        </ul>
+      </Item>
+      <Item title="Absence and my info">
+        <ul>
+          <li><b>Absence</b>: tell {T} you'll miss (or missed) class, with the reason and any document.</li>
+          <li><b>My info</b>: your record, plus any form {T} asks you to fill in.</li>
+        </ul>
+      </Item>
+    </div>
+  );
+}
+
+export function LecturerGuide() {
+  return (
+    <div className="space-y-2.5">
+      <Item id="arena" title="In-Class Arena" open>
+        <p className="font-semibold text-ink">Question banks and review</p>
+        <ul>
+          <li><b>Quiz bank</b>: multiple-choice questions (2–4 options). <b>Bridge bank</b>: a problem with its working steps in order (one per line) plus wrong steps (common mistakes).</li>
+          <li>Write math between dollar signs, e.g. <code>{"$\\int x^2\\,dx$"}</code>. The preview shows how it will look.</li>
+          <li>Each item is <b>Waiting review</b>, <b>Approved</b>, <b>Draft</b> or <b>Rejected</b>. <b>Only approved items are used in games.</b> Items drafted by Claude arrive as <i>Waiting review</i>: check each one, then Approve, Draft or Reject it, or edit it and tap <i>Save &amp; approve</i>.</li>
+        </ul>
+        <p className="font-semibold text-ink">Running a game</p>
+        <ol>
+          <li><b>Play</b> tab: choose ⚡ Quiz or 🌉 Bridge Builder, the class and chapter, then <b>Open projector screen</b>. Tap the full-screen button on the projector.</li>
+          <li>Students tap the yellow banner on Home (or Arena) and <b>Join</b>. Only that class sees the game. Starting a new game for a class closes its old one.</li>
+          <li><b>Quiz</b>: tap Start. Each question reveals by itself when time is up or everyone has answered. Tap Next question.</li>
+          <li><b>Bridge Builder</b>: tap <b>Make teams</b> (random and even; tap again to re-mix), then <b>Start race</b>. The projector shows every team's bridge live. Late joiners go into the smallest team. The race ends when every team finishes, or when you tap End race.</li>
+          <li>At the end, set the class points and tap <b>Give class points</b> (once per game). Quiz: top 3 + everyone with at least one correct answer. Bridge Builder: every member of each team, by place (default 40 / 20 / 10 / 5). They count in the current reward round, as key-ins.</li>
+          <li>Tap <b>Close game for students</b> when done.</li>
+        </ol>
+        <p className="font-semibold text-ink">Good to know</p>
+        <ul>
+          <li>Screens update about once a second over normal Wi-Fi. No extra service is needed.</li>
+          <li>Bridge Builder: 3 cracks = collapse (that bridge restarts and is re-dealt). Every team gets the same bridges in the same order. In <b>Student view</b> the game is view-only.</li>
+        </ul>
+      </Item>
+      <Item title="Students and classes">
+        <ul>
+          <li><b>Students</b>: add, edit, search and filter; import or export CSV. Students log in with matric number + PIN (default: last 4 digits of the matric number).</li>
+          <li><b>Student view</b>: see the app exactly as a chosen student does.</li>
+        </ul>
+      </Item>
+      <Item title="Tasks, marking and grades">
+        <ul>
+          <li><b>Tasks</b>: create tutorials, quizzes and assignments for a class or all classes. Students submit a file or a link and can resubmit until marked.</li>
+          <li>Mark each submission with feedback, return in bulk, record paper submissions, export CSV.</li>
+          <li><b>Assessments</b>: marks for work outside Tasks. Set each student's submission (First 5 / Late / Not submitted) for CP.</li>
+          <li><b>Gradebook</b> and <b>Analysis</b>: class × task marks and performance analysis.</li>
+        </ul>
+      </Item>
+      <Item title="Class points and rewards">
+        <ul>
+          <li>Automatic: first {CP.earlyN} on time +{CP.early}; late (≤1 day) {CP.late}; not submitted or more than 1 day late {CP.none}. Each automatic line can be adjusted.</li>
+          <li><b>Class points</b>: approve students' requests, key in points for one or many students, view the leaderboard.</li>
+          <li><b>Wheel of names</b>: spin to pick a student and give CP on the spot.</li>
+          <li><b>Rewards</b>: reward days per class (round = CP earned in that round; final = total). Students don't see the dates.</li>
+        </ul>
+      </Item>
+      <Item title="Timetable, absences and info">
+        <ul>
+          <li><b>Timetable</b>: weekly class sessions. <b>Absence &amp; replacement</b>: classes you'll miss and how they're made up.</li>
+          <li><b>Student absences</b>: reasons and documents sent by students.</li>
+          <li><b>Info requests</b>: ask students to fill in information.</li>
+        </ul>
+      </Item>
+      <Item title="Announcements, lesson plan and resources">
+        <ul>
+          <li><b>Announcements</b>: per class or all, can be pinned; shown on students' Home.</li>
+          <li><b>Lesson plan</b>: weekly topics with status. <b>Resources</b>: notes, slides, past papers, videos.</li>
+        </ul>
+      </Item>
+      <Item title="Settings">
+        <p>Your account (name, username, password), the current semester, student login, importing students, and Google Drive (connect it and choose the submission folder so students can upload files directly).</p>
+      </Item>
+    </div>
+  );
+}

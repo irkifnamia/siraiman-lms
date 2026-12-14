@@ -13,6 +13,7 @@ export const STUDENT_NAV: Item[] = [
   { href: "/absence", label: "Absence", icon: "UserX" },
   { href: "/resources", label: "Resources", icon: "FolderOpen" },
   { href: "/announcements", label: "News", icon: "Megaphone" },
+  { href: "/guide", label: "Guide", icon: "BookOpen" },
 ];
 
 export const ADMIN_NAV: Item[] = [
@@ -35,5 +36,6 @@ export const ADMIN_NAV: Item[] = [
   { href: "/admin/resources", label: "Resources", icon: "FolderOpen" },
   { href: "/admin/student-view", label: "Student view", icon: "Eye" },
   { href: "/admin/settings", label: "Settings", icon: "Settings" },
+  { href: "/admin/guide", label: "Guide", icon: "BookOpen" },
 ];
 

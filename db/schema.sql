@@ -287,3 +287,39 @@ CREATE TABLE IF NOT EXISTS arena_answers (
   points INT NOT NULL,             -- 500 + up to 500 for speed; 0 if wrong
   PRIMARY KEY (room_id, student_id, q_index)
 );
+
+-- Review workflow + Bridge Builder (also created by lib/arena.ts on first use).
+ALTER TABLE arena_questions ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'approved'; -- pending / approved / draft / rejected
+ALTER TABLE arena_questions ADD COLUMN IF NOT EXISTS source TEXT;                              -- 'claude' = drafted by Claude
+CREATE TABLE IF NOT EXISTS arena_puzzles (
+  id SERIAL PRIMARY KEY,
+  chapter TEXT NOT NULL,
+  problem TEXT NOT NULL,
+  steps JSONB NOT NULL,            -- working steps in order
+  wrongs JSONB NOT NULL DEFAULT '[]', -- wrong steps (common mistakes)
+  status TEXT NOT NULL DEFAULT 'approved',
+  source TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS mode TEXT NOT NULL DEFAULT 'quiz'; -- quiz / bridge (q_ids = puzzle ids for bridge)
+ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS target INT NOT NULL DEFAULT 3;     -- bridges to win
+ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS teams INT NOT NULL DEFAULT 4;
+ALTER TABLE arena_players ADD COLUMN IF NOT EXISTS team INT;
+ALTER TABLE arena_players ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ NOT NULL DEFAULT now();
+CREATE TABLE IF NOT EXISTS arena_teams (
+  id SERIAL PRIMARY KEY,
+  room_id INT NOT NULL REFERENCES arena_rooms(id) ON DELETE CASCADE,
+  team_no INT NOT NULL,
+  pos INT NOT NULL DEFAULT 0,      -- which bridge (index into the room's puzzles)
+  laid INT NOT NULL DEFAULT 0,     -- planks laid on the current bridge
+  cracks INT NOT NULL DEFAULT 0,
+  built INT NOT NULL DEFAULT 0,
+  collapses INT NOT NULL DEFAULT 0,
+  cards JSONB NOT NULL DEFAULT '[]', -- [{t, k}] k = step index, -1 = wrong
+  used INT[] NOT NULL DEFAULT '{}',
+  deal JSONB NOT NULL DEFAULT '{}',  -- {cardIndex: student_id}
+  event JSONB,
+  ver INT NOT NULL DEFAULT 0,      -- optimistic lock
+  finished_at TIMESTAMPTZ,
+  UNIQUE (room_id, team_no)
+);
