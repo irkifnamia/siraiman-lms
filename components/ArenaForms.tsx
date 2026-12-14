@@ -134,9 +134,9 @@ export function PuzzleForm({ p, chapters }: { p?: P; chapters: string[] }) {
       <label className="block"><span className="label">Problem · use $...$ for math</span>
         <textarea name="problem" rows={2} required value={problem} onChange={(e) => setProblem(e.target.value)} className="input h-auto py-2" placeholder="Find $\int x(x^2+3)^4\,dx$." /></label>
       <div className="grid md:grid-cols-2 gap-3">
-        <label className="block"><span className="label">Working steps, in order · one per line</span>
+        <label className="block"><span className="label">Working steps, in order · one per line · aim for 6–7</span>
           <textarea name="steps" rows={6} value={steps} onChange={(e) => setSteps(e.target.value)} className="input h-auto py-2 font-mono text-[12px]" placeholder={"Let $u = x^2+3$\n..."} /></label>
-        <label className="block"><span className="label">Wrong steps (common mistakes) · one per line</span>
+        <label className="block"><span className="label">Wrong steps (common mistakes) · one per line · aim for 6–7</span>
           <textarea name="wrongs" rows={6} value={wrongs} onChange={(e) => setWrongs(e.target.value)} className="input h-auto py-2 font-mono text-[12px]" placeholder="$= \frac{u^5}{5} + C$" /></label>
       </div>
       {(problem || steps) && (
@@ -145,7 +145,9 @@ export function PuzzleForm({ p, chapters }: { p?: P; chapters: string[] }) {
           <MathText text={problem} />
           <ol className="space-y-1">{ls(steps).map((x, i) => <li key={i} className="text-emerald-800"><b className="num">{i + 1}.</b> <MathText text={x} /></li>)}</ol>
           {ls(wrongs).length > 0 && <ul className="space-y-1">{ls(wrongs).map((x, i) => <li key={i} className="text-rose-700">✗ <MathText text={x} /></li>)}</ul>}
-          <p className="text-[11.5px] text-slate-400">{ls(steps).length + ls(wrongs).length} cards, shared across the team&apos;s phones.</p>
+          <p className={`text-[11.5px] ${ls(steps).length + ls(wrongs).length >= 12 ? "text-emerald-700" : "text-amber-700"}`}>
+            {ls(steps).length + ls(wrongs).length} cards, shared across the team&apos;s phones. {ls(steps).length + ls(wrongs).length >= 12 ? "✓ Enough for 2 cards each in a team of 6." : "Aim for 12–14 cards so a team of 6 gets at least 2 each: add steps or wrong steps."}
+          </p>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">

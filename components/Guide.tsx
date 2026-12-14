@@ -82,7 +82,7 @@ export function LecturerGuide() {
       <Item id="arena" title="Class Clash" open>
         <p className="font-semibold text-ink">Question banks and review</p>
         <ul>
-          <li><b>Quiz bank</b>: multiple-choice questions (2–4 options). <b>Bridge bank</b>: a problem with its working steps in order (one per line) plus wrong steps (common mistakes).</li>
+          <li><b>Quiz bank</b>: multiple-choice questions (2–4 options). <b>Bridge bank</b>: a problem with its working steps in order (one per line) plus wrong steps (common mistakes). Aim for <b>12–14 cards</b> in total (about 6–7 steps + 6–7 wrong steps) so that in a team of 6 every player gets at least 2 cards. Make sure no two right steps could go in either order.</li>
           <li>Write math between dollar signs, e.g. <code>{"$\\int x^2\\,dx$"}</code>. The preview shows how it will look.</li>
           <li>Each item is <b>Waiting review</b>, <b>Approved</b>, <b>Draft</b> or <b>Rejected</b>. <b>Only approved items are used in games.</b> Items drafted by Claude arrive as <i>Waiting review</i>: check each one, then Approve, Draft or Reject it, or edit it and tap <i>Save &amp; approve</i>.</li>
         </ul>

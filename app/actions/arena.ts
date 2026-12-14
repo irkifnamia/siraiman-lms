@@ -98,7 +98,7 @@ export async function savePuzzle(_: any, fd: FormData) {
   if (!chapter) return { error: "Choose or type a chapter." };
   if (!problem) return { error: "Type the problem." };
   if (steps.length < 2 || steps.length > 10) return { error: "Give 2 to 10 working steps, one per line." };
-  if (wrongs.length > 6) return { error: "Give at most 6 wrong steps." };
+  if (wrongs.length > 10) return { error: "Give at most 10 wrong steps." };
   if (new Set([...steps, ...wrongs]).size !== steps.length + wrongs.length) return { error: "Every step must be different, or players can't tell them apart." };
   const st = str(fd, "status") === "draft" ? "draft" : "approved";
   if (id) await db()`UPDATE arena_puzzles SET chapter = ${chapter}, problem = ${problem}, steps = ${JSON.stringify(steps)}::jsonb, wrongs = ${JSON.stringify(wrongs)}::jsonb, status = ${st} WHERE id = ${id}`;

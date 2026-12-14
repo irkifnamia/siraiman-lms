@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { BRAND } from "./brand";
 import { SEED_CHAPTER, SEED_PUZZLES, SEED_QUESTIONS } from "./arenaSeed";
+import { SEED_PUZZLES_V1_STEPS } from "./arenaSeedV1";
 
 /**
  * Class Clash (live quiz). The lecturer's projector screen and students' phones both poll
@@ -78,6 +79,7 @@ export function ensureArena() {
       finished_at TIMESTAMPTZ,
       UNIQUE (room_id, team_no))`;
     await seedOnce();
+    await upgradeBridgesV2();
   })().catch((e) => { ready = null; throw e; });
   return ready;
 }
@@ -100,6 +102,25 @@ async function seedOnce() {
   for (const [problem, steps, wrongs] of SEED_PUZZLES)
     await q`INSERT INTO arena_puzzles(chapter, problem, steps, wrongs, status, source)
       VALUES (${SEED_CHAPTER}, ${problem}, ${JSON.stringify(steps)}::jsonb, ${JSON.stringify(wrongs)}::jsonb, 'pending', 'claude')`;
+}
+
+/**
+ * Dec 2026: the starter bridges grew from 7–8 to 13–14 cards. Replace the old ones once, but only
+ * those still exactly as first drafted (never overwrite the lecturer's own edits). An approved one
+ * goes back to "Waiting review", because its content changed.
+ */
+async function upgradeBridgesV2() {
+  if (BRAND.course !== "DM025") return;
+  const q = db();
+  const claim = await q`INSERT INTO settings(key, value) VALUES ('arena_seed_ch2_v2', ${new Date().toISOString()}) ON CONFLICT (key) DO NOTHING RETURNING key`;
+  if (!claim.length) return;
+  for (const [problem, steps, wrongs] of SEED_PUZZLES) {
+    const old = SEED_PUZZLES_V1_STEPS[problem];
+    if (!old) continue;
+    await q`UPDATE arena_puzzles SET steps = ${JSON.stringify(steps)}::jsonb, wrongs = ${JSON.stringify(wrongs)}::jsonb,
+        status = CASE WHEN status = 'approved' THEN 'pending' ELSE status END
+      WHERE source = 'claude' AND problem = ${problem} AND steps = ${JSON.stringify(old)}::jsonb`;
+  }
 }
 
 export const STATUSES = ["pending", "approved", "draft", "rejected"] as const;
