@@ -174,12 +174,12 @@ function TopList({ players }: { players: Player[] }) {
   return (
     <div className="card p-[1.2vw]">
       <div className="text-[clamp(12px,1vw,18px)] font-semibold uppercase tracking-wide text-slate-400 mb-1">Leaderboard</div>
-      <ol className="grid sm:grid-cols-5 gap-2">
+      <ol className="flex flex-wrap gap-x-[2.5vw] gap-y-2">
         {players.map((p) => (
           <li key={p.id} className="flex items-center gap-2 text-[clamp(14px,1.4vw,26px)]">
             <span className={`grid place-items-center rounded-full size-[1.8em] text-[0.8em] font-bold ${p.rank === 1 ? "bg-marigold text-ink" : "bg-brand-100 text-brand-800"}`}>{p.rank}</span>
             <span className="truncate font-semibold text-ink">{p.name}</span>
-            <span className="ml-auto num text-slate-500">{p.score}</span>
+            <span className="num text-slate-500">{p.score}</span>
           </li>
         ))}
       </ol>

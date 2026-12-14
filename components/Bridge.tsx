@@ -19,11 +19,11 @@ const evText = (e: Ev) => {
 const fresh = (e: Ev, now: number, ms = 3500) => !!e && now - e.at < ms;
 
 /** The bridge: one plank per step across the river; cracks show on the next plank. */
-export function BridgeSvg({ steps, laid, cracks, color, done, shake }: { steps: number; laid: number; cracks: number; color: string; done?: boolean; shake?: boolean }) {
+export function BridgeSvg({ steps, laid, cracks, color, done, shake, className = "w-full h-auto" }: { steps: number; laid: number; cracks: number; color: string; done?: boolean; shake?: boolean; className?: string }) {
   const n = Math.max(1, steps), x0 = 70, x1 = 330, w = (x1 - x0) / n;
   const walker = done ? x1 + 25 : x0 - 14 + laid * w;
   return (
-    <svg viewBox="0 0 400 150" className={`w-full h-auto block ${shake ? "animate-[shake_.4s_ease-in-out_2]" : ""}`} role="img" aria-label={`Bridge: ${laid} of ${steps} planks`}>
+    <svg viewBox="0 0 400 150" className={`${className} block ${shake ? "animate-[shake_.4s_ease-in-out_2]" : ""}`} role="img" aria-label={`Bridge: ${laid} of ${steps} planks`}>
       <defs>
         <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#bfe6fb" /><stop offset="1" stopColor="#e9f7fd" /></linearGradient>
       </defs>
@@ -118,7 +118,7 @@ export function BridgeHost({ v, act, busy, now }: { v: BridgeHostData; act: (op:
                 <span className="ml-auto text-[clamp(12px,1.1vw,20px)] font-semibold">🌉 {t.built}/{room.target}</span>
               </div>
               <div className="px-3 pt-2 text-[clamp(12px,1.15vw,22px)] text-ink font-medium leading-snug min-h-[2.6em]">{t.finished ? <span className="text-emerald-700 font-bold">🏁 Finished · {PLACE[t.rank - 1]}</span> : t.problem && <MathText text={t.problem} />}</div>
-              <div className="px-2"><BridgeSvg steps={t.steps} laid={t.laid} cracks={t.cracks} color={t.color} done={t.finished} shake={e?.type === "collapse"} /></div>
+              <div className="mx-2 rounded-md overflow-hidden bg-[#d3eefb]"><BridgeSvg className="w-full h-[min(25vh,22vw)]" steps={t.steps} laid={t.laid} cracks={t.cracks} color={t.color} done={t.finished} shake={e?.type === "collapse"} /></div>
               <div className="flex items-center gap-3 px-3 py-1.5 text-[clamp(11px,1vw,18px)] text-slate-600">
                 <span className="num">Step {Math.min(t.laid + 1, t.steps)}/{t.steps}</span>
                 <Cracks n={t.cracks} />
