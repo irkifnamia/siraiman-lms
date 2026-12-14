@@ -1,0 +1,139 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { db } from "@/lib/db";
+import { actingStudent, getSession, isAdmin } from "@/lib/auth";
+import { GRACE, getRoom, leaderboard, openRoomFor, questionAt, score, type Room } from "@/lib/arena";
+
+export const dynamic = "force-dynamic";
+const json = (d: any, status = 200) => NextResponse.json(d, { status, headers: { "Cache-Control": "no-store" } });
+const elapsedMs = (r: Room) => (r.q_started_at ? Date.now() - new Date(r.q_started_at).getTime() : 0);
+
+/** GET ?room=ID → lecturer view of that room. GET (no room) → the signed-in student's view of their class's live game. */
+export async function GET(req: NextRequest) {
+  const roomId = Number(req.nextUrl.searchParams.get("room"));
+  if (roomId) {
+    if (!(await isAdmin(await getSession()))) return json({ error: "Not allowed" }, 403);
+    const r = await getRoom(roomId);
+    if (!r) return json({ error: "Game not found" }, 404);
+    return json(await hostView(r));
+  }
+  const s = await actingStudent();
+  if (!s) return json({ error: "Please log in again." }, 401);
+  const r = await openRoomFor(s.cls!);
+  if (!r) return json({ room: null, now: Date.now() });
+  return json(await studentView(r, s.sid));
+}
+
+async function hostView(r: Room) {
+  const q = await questionAt(r);
+  const showAnswer = r.status === "reveal" || r.status === "ended" || r.status === "closed";
+  const [board, counts] = await Promise.all([
+    leaderboard(r.id),
+    db()`SELECT choice, count(*)::int AS n FROM arena_answers WHERE room_id = ${r.id} AND q_index = ${r.q_index} GROUP BY choice`,
+  ]);
+  const dist = [0, 0, 0, 0];
+  for (const c of counts as any[]) dist[c.choice] = c.n;
+  return {
+    now: Date.now(),
+    room: { id: r.id, title: r.title, cls: r.class_code, status: r.status, index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at, cpGiven: r.cp_given },
+    question: q && r.status !== "lobby" ? { text: q.question, options: q.options, limit: q.time_limit, answer: showAnswer ? q.answer : null } : null,
+    answered: dist.reduce((a, b) => a + b, 0),
+    dist: showAnswer ? dist : null,
+    players: board.map((b) => ({ id: b.student_id, name: b.nickname, score: b.score, correct: b.correct, rank: b.rank })),
+  };
+}
+
+async function studentView(r: Room, sid: number) {
+  const [joined, q, mine, board] = await Promise.all([
+    db()`SELECT 1 FROM arena_players WHERE room_id = ${r.id} AND student_id = ${sid}`,
+    questionAt(r),
+    db()`SELECT choice, correct, points FROM arena_answers WHERE room_id = ${r.id} AND student_id = ${sid} AND q_index = ${r.q_index}`,
+    r.status === "reveal" || r.status === "ended" ? leaderboard(r.id) : Promise.resolve([]),
+  ]);
+  const me = board.find((b) => b.student_id === sid);
+  const a = mine[0] as any;
+  return {
+    now: Date.now(),
+    room: { id: r.id, title: r.title, status: r.status, index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at },
+    joined: joined.length > 0,
+    players: (await db()`SELECT count(*)::int AS n FROM arena_players WHERE room_id = ${r.id}`)[0].n,
+    question: q && (r.status === "question" || r.status === "reveal")
+      ? { text: q.question, options: q.options, limit: q.time_limit, answer: r.status === "reveal" ? q.answer : null } : null,
+    mine: a ? { choice: a.choice, correct: r.status === "question" ? null : a.correct, points: r.status === "question" ? null : a.points } : null,
+    me: me ? { score: me.score, rank: me.rank, of: board.length, correct: me.correct } : null,
+  };
+}
+
+/** POST { op, ... } — lecturer: start / reveal / next / end / close / award; student: join / answer. */
+export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => ({}));
+  const op = String(body.op || "");
+
+  if (op === "join" || op === "answer") {
+    const s = await actingStudent();
+    if (!s) return json({ error: "Please log in again." }, 401);
+    if (s.preview) return json({ error: "Student view is read-only." }, 403);
+    const r = await openRoomFor(s.cls!);
+    if (!r || r.id !== Number(body.room)) return json({ error: "This game has finished." }, 409);
+    if (op === "join") {
+      if (r.status === "ended") return json({ error: "This game has finished." }, 409);
+      await db()`INSERT INTO arena_players(room_id, student_id) VALUES (${r.id}, ${s.sid}) ON CONFLICT DO NOTHING`;
+      return json({ ok: true });
+    }
+    const choice = Number(body.choice);
+    if (r.status !== "question" || Number(body.index) !== r.q_index) return json({ error: "Time's up for this question." }, 409);
+    const q = await questionAt(r);
+    if (!q || !(choice >= 0 && choice < q.options.length)) return json({ error: "Invalid answer." }, 400);
+    const ms = elapsedMs(r);
+    if (ms > (q.time_limit + GRACE) * 1000) return json({ error: "Time's up for this question." }, 409);
+    const correct = choice === q.answer;
+    await db()`INSERT INTO arena_players(room_id, student_id) VALUES (${r.id}, ${s.sid}) ON CONFLICT DO NOTHING`;
+    const ins = await db()`INSERT INTO arena_answers(room_id, student_id, q_index, choice, correct, ms, points)
+      VALUES (${r.id}, ${s.sid}, ${r.q_index}, ${choice}, ${correct}, ${Math.min(ms, q.time_limit * 1000)}, ${correct ? score(ms, q.time_limit) : 0})
+      ON CONFLICT DO NOTHING RETURNING 1`;
+    return ins.length ? json({ ok: true }) : json({ error: "You already answered." }, 409);
+  }
+
+  if (!(await isAdmin(await getSession()))) return json({ error: "Not allowed" }, 403);
+  const r = await getRoom(Number(body.room));
+  if (!r) return json({ error: "Game not found" }, 404);
+  const last = r.q_index >= r.q_ids.length - 1;
+
+  switch (op) {
+    case "start":
+      if (r.status === "lobby") await db()`UPDATE arena_rooms SET status = 'question', q_index = 0, q_started_at = now() WHERE id = ${r.id}`;
+      break;
+    case "reveal":
+      if (r.status === "question") await db()`UPDATE arena_rooms SET status = 'reveal' WHERE id = ${r.id}`;
+      break;
+    case "next":
+      if (r.status === "reveal" && !last) await db()`UPDATE arena_rooms SET status = 'question', q_index = q_index + 1, q_started_at = now() WHERE id = ${r.id}`;
+      else if (r.status === "reveal") await db()`UPDATE arena_rooms SET status = 'ended' WHERE id = ${r.id}`;
+      break;
+    case "end":
+      if (r.status !== "closed") await db()`UPDATE arena_rooms SET status = 'ended' WHERE id = ${r.id}`;
+      break;
+    case "close":
+      await db()`UPDATE arena_rooms SET status = 'closed' WHERE id = ${r.id}`;
+      break;
+    case "award": {
+      if (r.cp_given) return json({ error: "Class points were already given for this game." }, 409);
+      const pts = [body.first, body.second, body.third, body.rest].map((x: any) => Math.max(0, Math.min(100, Math.round(Number(x) || 0))));
+      const board = await leaderboard(r.id);
+      const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+      const place = ["1st", "2nd", "3rd"];
+      const rows = board
+        .filter((b) => b.correct > 0)
+        .map((b) => ({ sid: b.student_id, pts: b.rank <= 3 ? pts[b.rank - 1] : pts[3], why: `In-Class Arena · ${b.rank <= 3 ? place[b.rank - 1] + " place" : "took part"} (${r.title})` }))
+        .filter((x) => x.pts > 0);
+      const claim = await db()`UPDATE arena_rooms SET cp_given = true WHERE id = ${r.id} AND NOT cp_given RETURNING 1`;
+      if (!claim.length) return json({ error: "Class points were already given for this game." }, 409);
+      if (rows.length)
+        await db()`INSERT INTO cp_entries(student_id, points, reason, kind, status, class_date, reviewed_at)
+          SELECT * , 'manual', 'approved', ${today}::date, now() FROM unnest(${rows.map((x) => x.sid)}::int[], ${rows.map((x) => x.pts)}::int[], ${rows.map((x) => x.why)}::text[])`;
+      return json({ ok: true, given: rows.length });
+    }
+    default:
+      return json({ error: "Unknown action" }, 400);
+  }
+  return json({ ok: true });
+}

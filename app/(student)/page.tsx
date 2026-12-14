@@ -13,6 +13,8 @@ import { fmtDate, pct, titleCase } from "@/lib/format";
 import { cpBoard, lastRecordedRound, nextReward, roundWindow } from "@/lib/cp";
 import { DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
+import { openRoomFor } from "@/lib/arena";
+import { Swords } from "lucide-react";
 
 export default async function StudentHome() {
   const s = await requireStudent();
@@ -20,6 +22,8 @@ export default async function StudentHome() {
     db()`SELECT id, title, url FROM resources WHERE category = 'Websites' AND (class_code IS NULL OR class_code = ${s.cls}) ORDER BY id`]);
   const [notices, board, reward, lastRound] = await Promise.all([noticesForClass(s.cls!), cpBoard(s.cls!), nextReward(), lastRecordedRound()]);
   const round = reward ? await cpBoard(s.cls!, roundWindow(reward)) : null;
+  const arena = await openRoomFor(s.cls!).catch(() => null);
+  const arenaLive = arena && arena.status !== "ended" && arena.status !== "closed";
   const cp = board.find((r: any) => r.id === s.sid);
   const waiting = ((await db()`SELECT count(*)::int AS n FROM cp_entries WHERE student_id = ${s.sid} AND status = 'pending'`)[0]?.n as number) || 0;
   const infoTodo = infos.filter((r) => r.open && !r.answered_at);
@@ -68,6 +72,16 @@ export default async function StudentHome() {
           <div className="mt-4 rounded-xl bg-white/10 px-3 py-2.5 text-[12.5px]">Nothing due. Check the lesson plan for what's coming next.</div>
         )}
       </section>
+      {arenaLive && (
+        <Link href="/arena" className="mb-5 flex items-center gap-3 rounded-2xl bg-marigold text-ink p-3.5 active:scale-[.99] transition-transform shadow-sm">
+          <span className="grid place-items-center size-10 rounded-xl bg-white/50"><Swords size={20} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[14px] font-bold">Live game in class!</div>
+            <div className="text-[12px] truncate">In-Class Arena · {arena!.title}</div>
+          </div>
+          <span className="rounded-lg bg-ink text-white px-3 h-8 grid place-items-center text-[13px] font-semibold">Join</span>
+        </Link>
+      )}
 
       <RewardCard cls={s.cls!} round={round as any[] | null} sid={s.sid} last={lastRound} />
       <ClaimCp waiting={waiting} />

@@ -249,3 +249,41 @@ CREATE TABLE IF NOT EXISTS cp_adjust (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (student_id, src, item_id)
 );
+
+-- In-Class Arena (live quiz). lib/arena.ts also creates these on first use.
+CREATE TABLE IF NOT EXISTS arena_questions (
+  id SERIAL PRIMARY KEY,
+  chapter TEXT NOT NULL,
+  question TEXT NOT NULL,          -- $...$ for math (KaTeX)
+  options JSONB NOT NULL,          -- ["...", "...", up to 4]
+  answer INT NOT NULL,             -- index into options
+  time_limit INT NOT NULL DEFAULT 20,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS arena_rooms (
+  id SERIAL PRIMARY KEY,
+  class_code TEXT NOT NULL,
+  title TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'lobby', -- lobby / question / reveal / ended / closed
+  q_ids INT[] NOT NULL,
+  q_index INT NOT NULL DEFAULT 0,
+  q_started_at TIMESTAMPTZ,
+  cp_given BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS arena_players (
+  room_id INT NOT NULL REFERENCES arena_rooms(id) ON DELETE CASCADE,
+  student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (room_id, student_id)
+);
+CREATE TABLE IF NOT EXISTS arena_answers (
+  room_id INT NOT NULL REFERENCES arena_rooms(id) ON DELETE CASCADE,
+  student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  q_index INT NOT NULL,
+  choice INT NOT NULL,
+  correct BOOLEAN NOT NULL,
+  ms INT NOT NULL,
+  points INT NOT NULL,             -- 500 + up to 500 for speed; 0 if wrong
+  PRIMARY KEY (room_id, student_id, q_index)
+);

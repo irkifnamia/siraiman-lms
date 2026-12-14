@@ -13,7 +13,15 @@ Mobile-first learning management app for Sir Aiman's mathematics classes (Kolej 
 - **Gradebook** – class × task matrix with averages
 - **Attendance** – P / L / A / E per session with history
 - **Resources** – notes, slides, past papers, videos
-- **Student portal** – home, tasks, plan, marks, attendance, PIN change
+- **In-Class Arena** – live quiz for the classroom: questions on the projector, students answer on their phones, speed scoring, live leaderboard, one-tap class points for the top 3. Question bank per chapter with math ($...$, KaTeX). No realtime service: screens poll `/api/arena`
+- **Student portal** – home, tasks, plan, marks, attendance, PIN change, Arena
+
+## In-Class Arena (how to run a game)
+1. Admin → **In-Class Arena** → *Question bank*: add multiple-choice questions (2–4 options, tick the correct one, set the time).
+2. *Play*: choose class, chapter and number of questions → **Open projector screen** (use full screen on the classroom PC/tablet).
+3. Students open **Arena** (or tap the yellow *Live game* banner on Home) and **Join**. Only the chosen class sees the game.
+4. **Start game**. Each question reveals by itself when time is up or everyone has answered; tap **Next question**.
+5. At the end, set points for 1st/2nd/3rd/everyone else and tap **Give class points** (once per game; they go in as lecturer key-ins, so they count in the current reward round). **Close game** hides it from students.
 
 ## Login
 - Lecturer: password in `ADMIN_PASSWORD`
