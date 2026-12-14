@@ -281,7 +281,7 @@ export function BridgePlay({ v, post, busy, preview, err, now }: { v: BridgePhon
       )}
 
       <div className="mt-4 rounded-xl bg-slate-50 border border-slate-100 p-3">
-        <div className="flex items-center gap-2 text-[12px] text-slate-500 mb-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-slate-500 mb-2">
           {t.members.map((m) => (
             <span key={m.name} className="inline-flex items-center gap-1">{m.online ? <Wifi size={12} className="text-emerald-600" /> : <WifiOff size={12} className="text-rose-500" />}{m.me ? "You" : m.name}</span>
           ))}
