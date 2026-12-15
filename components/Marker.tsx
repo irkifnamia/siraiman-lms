@@ -6,7 +6,7 @@ import {
   ArrowLeft, ChevronLeft, ChevronRight, Circle, Eraser, Hand, Highlighter, Loader2, MessageSquare, Minus, PenLine,
   Plus, Redo2, Send, Type, Undo2, X, Check, ExternalLink,
 } from "lucide-react";
-import { COLORS, HIGHLIGHT, stampPoints, type Item } from "@/lib/ink";
+import { COLORS, HIGHLIGHT, PANEL_BG, stampPoints, type Item } from "@/lib/ink";
 
 type Tool = "pen" | "hl" | "eraser" | "tick" | "cross" | "circle" | "text";
 const SIZES = [0.0022, 0.0038, 0.0065];
@@ -44,6 +44,7 @@ function drawItem(ctx: CanvasRenderingContext2D, it: Item, W: number, H: number)
 export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos }: Props) {
   const router = useRouter();
   const driveId = sub.file_url?.startsWith("drive:") ? sub.file_url.slice(6) : null;
+  const panel = Number(sub.annotations?.panel) || 0; // side panel for marking notes (see lib/ink.ts)
   const [ratios, setRatios] = useState<number[] | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [items, setItems] = useState<Item[]>(() => (sub.annotations?.items as Item[]) || []);
@@ -92,11 +93,11 @@ export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos }
             rs.push(vp.height / vp.width);
           }
           if (cancelled) return;
-          src.current = { kind: "pdf", doc }; setRatios(rs);
+          src.current = { kind: "pdf", doc }; setRatios(rs.map((r) => r / (1 + panel)));
         } else if (blob.type === "image/jpeg" || blob.type === "image/png") {
           const bmp = await createImageBitmap(blob, { imageOrientation: "from-image" } as any);
           if (cancelled) return;
-          src.current = { kind: "img", bmp }; setRatios([bmp.height / bmp.width]);
+          src.current = { kind: "img", bmp }; setRatios([bmp.height / bmp.width / (1 + panel)]);
         } else throw new Error("This file type can't be annotated (only PDF, JPG, PNG). Open it and enter the mark below.");
       } catch (e: any) { if (!cancelled) setLoadErr(e.message); }
     })();
@@ -122,13 +123,15 @@ export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos }
         const w = Math.round(pageW * dpr), h = Math.round(pageW * ratios[i] * dpr);
         c.width = w; c.height = h;
         const ctx = c.getContext("2d")!;
+        const pw = Math.round(w / (1 + panel)); // the page's own width; the rest is the notes panel
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, pw, h);
+        if (panel) { ctx.fillStyle = PANEL_BG; ctx.fillRect(pw, 0, w - pw, h); ctx.fillStyle = "#cbd5e1"; ctx.fillRect(pw, 0, 1, h); }
         if (src.current!.kind === "pdf") {
           const page = await src.current!.doc.getPage(i + 1);
           const vp1 = page.getViewport({ scale: 1 });
-          await page.render({ canvasContext: ctx, viewport: page.getViewport({ scale: w / vp1.width }) }).promise;
+          await page.render({ canvasContext: ctx, viewport: page.getViewport({ scale: pw / vp1.width }) }).promise;
         } else {
-          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(src.current!.bmp, 0, 0, w, h);
+          ctx.drawImage(src.current!.bmp, 0, 0, pw, h);
         }
       }
     })().catch(() => {});
@@ -280,7 +283,7 @@ export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos }
     setStatus({ s: action === "return" ? "returning" : "saving" });
     const r = await fetch(`/api/mark/${sub.id}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, mark, feedback, annotations: { v: 1, items: itemsRef.current } }),
+      body: JSON.stringify({ action, mark, feedback, annotations: { v: 1, items: itemsRef.current, ...(panel ? { panel } : {}) } }),
     }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : { error: "Network error — check your connection." };
     if (!r || !r.ok) { setStatus({ s: "error", msg: j.error || "Save failed" }); return false; }

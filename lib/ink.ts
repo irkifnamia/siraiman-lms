@@ -2,11 +2,14 @@
  * Annotation format shared by the tablet marker (client) and the PDF merger (server).
  * All coordinates are normalised to the page AS DISPLAYED (rotation applied):
  * x = 0..1 across, y = 0..1 down. Sizes are fractions of the displayed page width.
+ * panel > 0 adds a side panel to the right of every page (width = panel × page width) for
+ * marking notes; coordinates then span page + panel (the page itself is x = 0..1/(1+panel)).
  */
 export type InkItem = { k: "ink"; page: number; color: string; w: number; op?: number; pts: number[] };
 export type TextItem = { k: "text"; page: number; x: number; y: number; size: number; color: string; text: string };
 export type Item = InkItem | TextItem;
-export type Annotations = { v: 1; items: Item[] };
+export type Annotations = { v: 1; items: Item[]; panel?: number };
+export const PANEL_BG = "#f8fafc";
 
 export const COLORS = { red: "#e11d48", blue: "#2563eb", green: "#059669", black: "#111827" } as const;
 export const HIGHLIGHT = "#facc15";

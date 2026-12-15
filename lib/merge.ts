@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, degrees, rgb, LineCapStyle, type PDFPage } from "pdf-lib";
-import type { Annotations } from "./ink";
+import { PANEL_BG, type Annotations } from "./ink";
 
 const hex = (h: string) => {
   const n = parseInt(h.replace("#", ""), 16);
@@ -43,6 +43,25 @@ function mapper(page: PDFPage) {
   return { W, H, r, dispW, map };
 }
 
+/** Re-lay every page upright with a notes panel on its right (panel x page width). */
+async function withPanel(src: PDFDocument, panel: number): Promise<PDFDocument> {
+  const out = await PDFDocument.create();
+  src = await PDFDocument.load(await src.save()); // images embedded in memory are only written out on save
+  const srcPages = src.getPages();
+  const embedded = await out.embedPages(srcPages);
+  srcPages.forEach((p, i) => {
+    const { width: W, height: H } = p.getSize();
+    const r = ((p.getRotation().angle % 360) + 360) % 360;
+    const dw = r === 90 || r === 270 ? H : W, dh = r === 90 || r === 270 ? W : H;
+    const page = out.addPage([dw * (1 + panel), dh]);
+    page.drawRectangle({ x: dw, y: 0, width: dw * panel, height: dh, color: hex(PANEL_BG) });
+    page.drawLine({ start: { x: dw, y: 0 }, end: { x: dw, y: dh }, thickness: 0.6, color: hex("#cbd5e1") });
+    const at = r === 90 ? { x: 0, y: dh } : r === 180 ? { x: dw, y: dh } : r === 270 ? { x: dw, y: 0 } : { x: 0, y: 0 };
+    page.drawPage(embedded[i], { ...at, rotate: degrees(-r) });
+  });
+  return out;
+}
+
 /** Build the marked PDF: original (PDF or JPEG/PNG) + vector ink + text. */
 export async function buildMarkedPdf(src: Uint8Array, mime: string, ann: Annotations): Promise<Uint8Array> {
   let doc: PDFDocument;
@@ -60,6 +79,7 @@ export async function buildMarkedPdf(src: Uint8Array, mime: string, ann: Annotat
     throw new Error("Only PDF, JPG and PNG files can be annotated.");
   }
 
+  if (ann.panel && ann.panel > 0) doc = await withPanel(doc, ann.panel);
   const font = await doc.embedFont(StandardFonts.HelveticaBold);
   const pages = doc.getPages();
   for (const it of ann.items) {
@@ -80,8 +100,16 @@ export async function buildMarkedPdf(src: Uint8Array, mime: string, ann: Annotat
       });
     } else {
       const [x, y] = map(it.x, it.y);
-      const safe = it.text.replace(/[^\x20-\x7E -ÿ]/g, "?");
-      page.drawText(safe, { x, y: H - y, size: Math.max(4, it.size * dispW), font, color: hex(it.color), rotate: degrees(r) });
+      const tick = it.text.includes("\u221a"); // the root/tick sign is not in the standard PDF fonts: draw it
+      const safe = it.text.replace(/²/g, "^2").replace(/³/g, "^3").replace(/\u221a/g, "").replace(/[\u2212\u2013]/g, "-").replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
+      const size = Math.max(4, it.size * dispW);
+      page.drawText(safe, { x, y: H - y, size, font, color: hex(it.color), rotate: degrees(r) });
+      if (tick && r === 0) {
+        const tx = x + font.widthOfTextAtSize(safe, size) + size * 0.12, ty = y - size * 0.35, s = size * 0.55;
+        page.drawSvgPath(`M${tx} ${ty} L${tx + s * 0.35} ${ty + s * 0.45} L${tx + s} ${ty - s * 0.55}`, {
+          x: 0, y: H, borderColor: hex(it.color), borderWidth: size * 0.13, borderLineCap: LineCapStyle.Round,
+        });
+      }
     }
   }
   return doc.save();
