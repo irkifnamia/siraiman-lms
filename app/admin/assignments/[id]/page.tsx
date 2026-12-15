@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download, FileText, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Download, FileText, Send, Trash2 } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
 import { driveConnected, fileHref } from "@/lib/drive";
 import { fmtDate, relDue } from "@/lib/format";
@@ -70,10 +70,13 @@ export default async function AssignmentDetail({ params, searchParams }: {
             <ConfirmButton message="Delete this task and all its submissions?"><Trash2 size={14} /> Delete task</ConfirmButton>
           </form>
         </Card>
-      ) : (a.description || a.attachment_url) && (
+      ) : (a.description || a.attachment_url || a.scheme_url) && (
         <Card className="p-4 mb-5">
           {a.description && <p className="text-[13px] text-slate-600 whitespace-pre-line">{a.description}</p>}
-          {a.attachment_url && <a href={fileHref(a.attachment_url)!} target="_blank" className="btn-outline mt-3"><FileText size={15} /> Attachment</a>}
+          <div className="flex flex-wrap gap-2">
+            {a.attachment_url && <a href={fileHref(a.attachment_url)!} target="_blank" className="btn-outline mt-3"><FileText size={15} /> Attachment</a>}
+            {a.scheme_url && <a href={fileHref(a.scheme_url)!} target="_blank" className="btn-outline mt-3"><ClipboardCheck size={15} /> Marking scheme</a>}
+          </div>
         </Card>
       )}
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft, ChevronLeft, ChevronRight, Circle, Eraser, Hand, Highlighter, Loader2, MessageSquare, Minus, PenLine,
-  Plus, Redo2, Send, Type, Undo2, X, Check, ExternalLink,
+  Plus, Redo2, Send, Type, Undo2, X, Check, ExternalLink, ClipboardCheck,
 } from "lucide-react";
 import { COLORS, HIGHLIGHT, PANEL_BG, stampPoints, type Item } from "@/lib/ink";
 
@@ -15,7 +15,7 @@ const STAMP = 0.06;
 type Props = {
   sub: { id: number; file_url: string | null; file_name: string | null; mark: number | null; feedback: string | null; status: string; annotations: any; note: string | null };
   student: { nickname: string; matric: string; class_code: string };
-  task: { id: number; title: string; max_mark: number };
+  task: { id: number; title: string; max_mark: number; scheme?: string | null };
   prevHref: string | null; nextHref: string | null; backHref: string; pos: string;
 };
 
@@ -321,6 +321,7 @@ export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos }
           <div className="text-[13.5px] font-semibold truncate">{student.nickname} <span className="font-normal text-brand-100 text-[11.5px]">{student.matric} · {student.class_code}</span></div>
           <div className="text-[11px] text-brand-100 truncate">{task.title} · {pos}{sub.status === "returned" && " · returned"}</div>
         </div>
+        {task.scheme && <a href={task.scheme} target="_blank" rel="noreferrer" className="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[12px] font-medium shrink-0" title="Open the marking scheme in a new tab"><ClipboardCheck size={15} /> Scheme</a>}
         <button disabled={!prevHref} onClick={() => prevHref && go(prevHref)} className="size-9 grid place-items-center rounded-lg hover:bg-white/10 disabled:opacity-30" title="Previous student"><ChevronLeft size={20} /></button>
         <button disabled={!nextHref} onClick={() => nextHref && go(nextHref)} className="size-9 grid place-items-center rounded-lg hover:bg-white/10 disabled:opacity-30" title="Next student"><ChevronRight size={20} /></button>
       </div>

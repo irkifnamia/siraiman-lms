@@ -8,6 +8,7 @@ import { toLocalInput } from "@/lib/format";
 export function AssignmentForm({ a, classes, canUpload }: { a?: any; classes: string[]; canUpload: boolean }) {
   const [state, action, pending] = useActionState(safe(saveAssignment), null as any);
   const existing = a?.attachment_url ?? "";
+  const scheme = a?.scheme_url ?? "";
   return (
     <form onSubmit={keep(action)} className="space-y-3">
       {a && <input type="hidden" name="id" value={a.id} />}
@@ -33,6 +34,13 @@ export function AssignmentForm({ a, classes, canUpload }: { a?: any; classes: st
         <input name="attachment_url" type="url" defaultValue={existing.startsWith("drive:") ? "" : existing} placeholder="Paste Google Drive link…" className="input" />
         {canUpload && <input name="attachment_file" type="file" className="mt-2 block text-[12px] file:mr-3 file:h-8 file:px-3 file:rounded-lg file:border file:border-slate-200 file:bg-white file:text-[12px] file:font-medium" />}
         {existing.startsWith("drive:") && <p className="text-[11px] text-slate-400 mt-1">An uploaded file is attached. Choose a new one to replace it.</p>}
+      </div>
+      <div>
+        <span className="label">Marking scheme <span className="font-normal text-slate-400">(lecturer only)</span></span>
+        <input type="hidden" name="scheme_keep" value={scheme} />
+        <input name="scheme_url" type="url" defaultValue={scheme.startsWith("drive:") ? "" : scheme} placeholder="Paste Google Drive link…" className="input" />
+        {canUpload && <input name="scheme_file" type="file" accept="application/pdf,image/*" className="mt-2 block text-[12px] file:mr-3 file:h-8 file:px-3 file:rounded-lg file:border file:border-slate-200 file:bg-white file:text-[12px] file:font-medium" />}
+        {scheme && <label className="flex items-center gap-2 text-[11.5px] text-slate-500 mt-1"><input type="checkbox" name="scheme_remove" className="accent-brand-600 size-3.5" /> A scheme is attached. Tick to remove it, or choose a new file to replace it.</label>}
       </div>
       <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="published" defaultChecked={a ? a.published : true} className="accent-brand-600 size-4" /> Visible to students</label>
       <label className="flex items-start gap-2 text-[13px]">
