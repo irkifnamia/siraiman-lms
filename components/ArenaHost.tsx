@@ -6,6 +6,7 @@ import { MathText } from "@/components/MathText";
 import { BRAND } from "@/lib/brand";
 import { OPT_COLORS } from "@/lib/arenaUi";
 import { BridgeHost } from "@/components/Bridge";
+import { TugBoard, TugFinal, TugLobby, type TugInfo } from "@/components/Tug";
 
 const L = ["A", "B", "C", "D"];
 
@@ -63,6 +64,7 @@ export function ArenaHost({ roomId }: { roomId: number }) {
   const remaining = room?.status === "question" && room.startedAt && q
     ? Math.max(0, q.limit - (now + offset.current - new Date(room.startedAt).getTime()) / 1000) : null;
   const bridge = v?.room.mode === "bridge";
+  const tg: TugInfo | null = v?.room.mode === "tug" ? (v as any).tug : null;
   const joined = bridge ? Number((v as any)?.players ?? 0) : v?.players.length ?? 0;
 
   // Show the answer by itself when time runs out or everyone has answered.
@@ -85,7 +87,7 @@ export function ArenaHost({ roomId }: { roomId: number }) {
           {!big && <Link href="/admin/arena" className="btn-ghost px-2" title="Back"><ArrowLeft size={17} /></Link>}
           <img src={BRAND.logo("logo-128.png")} alt="" className="size-9 rounded-full" />
           <div className="min-w-0 flex-1">
-            <div className="font-bold text-ink text-[clamp(15px,1.6vw,28px)] leading-tight truncate">{bridge ? "🌉 Bridge Builder" : "Class Clash"} · {room.title}</div>
+            <div className="font-bold text-ink text-[clamp(15px,1.6vw,28px)] leading-tight truncate">{bridge ? "🌉 Bridge Builder" : tg ? "🪢 Tarik Tali" : "Class Clash"} · {room.title}</div>
             <div className="text-slate-500 text-[clamp(12px,1vw,18px)]">{room.cls}{!bridge && room.status !== "lobby" && room.status !== "ended" && room.status !== "closed" ? ` · Question ${room.index + 1} of ${room.total}` : ""}</div>
           </div>
           <span className="inline-flex items-center gap-1.5 text-slate-600 text-[clamp(13px,1.2vw,22px)] num"><Users size={18} /> {joined}</span>
@@ -100,13 +102,14 @@ export function ArenaHost({ roomId }: { roomId: number }) {
             <div className="graph-teal rounded-3xl text-white px-[4vw] py-[3vw] shadow-lg max-w-4xl w-full">
               <div className="text-brand-100 text-[clamp(14px,1.4vw,26px)]">Open <b className="text-white">{BRAND.short}</b> on your phone</div>
               <div className="font-extrabold text-[clamp(28px,5vw,96px)] leading-tight my-1">Class Clash → Join</div>
-              <div className="text-brand-100 text-[clamp(13px,1.2vw,22px)]">Class {room.cls} · {room.total} questions · faster correct answers score more</div>
+              <div className="text-brand-100 text-[clamp(13px,1.2vw,22px)]">Class {room.cls} · {tg ? `🪢 Tarik Tali · 2 teams · ${room.total} questions · every answer pulls the rope` : `${room.total} questions · faster correct answers score more`}</div>
             </div>
-            <div className="flex flex-wrap justify-center gap-2 max-w-5xl min-h-12">
-              {v.players.length ? v.players.map((p) => (
+            {tg && <TugLobby info={tg} busy={busy} act={act} players={joined} />}
+            {(!tg || !tg.teams.some((t) => t.size) || tg.unassigned.length > 0) && <div className="flex flex-wrap justify-center gap-2 max-w-5xl min-h-12">
+              {tg && tg.teams.some((t) => t.size) ? tg.unassigned.map((n) => <span key={n} className="rounded-full bg-white border border-slate-200 px-3.5 py-1.5 text-[clamp(13px,1.2vw,22px)] font-medium text-ink">{n}</span>) : v.players.length ? v.players.map((p) => (
                 <span key={p.id} className="rounded-full bg-white border border-slate-200 px-3.5 py-1.5 text-[clamp(13px,1.2vw,22px)] font-medium text-ink">{p.name}</span>
               )) : <span className="text-slate-400 text-[clamp(14px,1.3vw,24px)]">Waiting for students to join…</span>}
-            </div>
+            </div>}
             <button onClick={() => act("start")} disabled={busy || !joined} className="btn-primary h-14 px-8 text-[18px] rounded-xl">
               {busy ? <Loader2 className="animate-spin" /> : <Play size={20} />} Start game{joined ? ` (${joined} joined)` : ""}
             </button>
@@ -150,7 +153,8 @@ export function ArenaHost({ roomId }: { roomId: number }) {
                 );
               })}
             </div>
-            {room.status === "reveal" && <TopList players={v.players.slice(0, 5)} />}
+            {tg && <TugBoard info={tg} reveal={room.status === "reveal"} />}
+            {!tg && room.status === "reveal" && <TopList players={v.players.slice(0, 5)} />}
             <div className="flex justify-end gap-2 pb-2">
               {room.status === "question" && <button onClick={() => act("reveal")} disabled={busy} className="btn-outline h-11 px-5">Show answer now</button>}
               {room.status === "reveal" && (
@@ -164,7 +168,8 @@ export function ArenaHost({ roomId }: { roomId: number }) {
           </div>
         )}
 
-        {!bridge && (room.status === "ended" || room.status === "closed") && <Final v={v} busy={busy} act={act} />}
+        {!bridge && !tg && (room.status === "ended" || room.status === "closed") && <Final v={v} busy={busy} act={act} />}
+        {tg && (room.status === "ended" || room.status === "closed") && <TugFinal info={tg} cpGiven={room.cpGiven} closed={room.status === "closed"} busy={busy} act={act} />}
       </div>
     </div>
   );

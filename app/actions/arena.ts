@@ -45,7 +45,8 @@ export async function createRoom(_: any, fd: FormData) {
   const cls = str(fd, "class_code"), chapter = str(fd, "chapter");
   const count = Math.max(1, Math.min(50, Number(str(fd, "count")) || 10));
   const shuffle = fd.get("shuffle") === "on";
-  const mode = str(fd, "mode") === "bridge" ? "bridge" : "quiz";
+  const m = str(fd, "mode");
+  const mode = m === "bridge" || m === "tug" ? m : "quiz";
   if (!cls) return { error: "Choose a class." };
   if (mode === "bridge") {
     const target = Math.max(1, Math.min(10, Number(str(fd, "target")) || 3));
@@ -62,7 +63,7 @@ export async function createRoom(_: any, fd: FormData) {
     ORDER BY CASE WHEN ${shuffle}::boolean THEN random() ELSE 0 END, id LIMIT ${count}`) as { id: number }[];
   if (!qs.length) return { error: chapter ? `No approved questions in "${chapter}" yet. Review them in the Quiz bank.` : "No approved questions yet. Review them in the Quiz bank." };
   await db()`UPDATE arena_rooms SET status = 'closed' WHERE class_code = ${cls} AND status <> 'closed'`;
-  const r = await db()`INSERT INTO arena_rooms(class_code, title, q_ids) VALUES (${cls}, ${chapter || "Mixed chapters"}, ${qs.map((q) => q.id)}::int[]) RETURNING id`;
+  const r = await db()`INSERT INTO arena_rooms(class_code, title, q_ids, mode, teams) VALUES (${cls}, ${chapter || "Mixed chapters"}, ${qs.map((q) => q.id)}::int[], ${mode}, 2) RETURNING id`;
   redirect(`/admin/arena/${r[0].id}`);
 }
 

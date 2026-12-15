@@ -13,9 +13,9 @@ const L = ["A", "B", "C", "D"];
 type Counts = Record<string, number>;
 export function ArenaStart({ classes, quiz, bridge }: { classes: string[]; quiz: Counts; bridge: Counts }) {
   const [state, action, pending] = useActionState(safe(createRoom), null as any);
-  const [mode, setMode] = useState<"quiz" | "bridge">("quiz");
+  const [mode, setMode] = useState<"quiz" | "bridge" | "tug">("quiz");
   const [chapter, setChapter] = useState("");
-  const counts = mode === "quiz" ? quiz : bridge;
+  const counts = mode === "bridge" ? bridge : quiz;
   const chapters = Object.keys(counts);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const avail = chapter ? counts[chapter] || 0 : total;
@@ -23,10 +23,14 @@ export function ArenaStart({ classes, quiz, bridge }: { classes: string[]; quiz:
   return (
     <form onSubmit={keep(action)} className="card p-4 space-y-3">
       <input type="hidden" name="mode" value={mode} />
-      <div className="flex gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button type="button" onClick={() => { setMode("quiz"); setChapter(""); }} className={tile(mode === "quiz")}>
           <div className="font-semibold text-ink text-[14px]">⚡ Quiz</div>
           <div className="text-[11.5px] text-slate-500">Everyone answers on their own · speed scoring</div>
+        </button>
+        <button type="button" onClick={() => { setMode("tug"); setChapter(""); }} className={tile(mode === "tug")}>
+          <div className="font-semibold text-ink text-[14px]">🪢 Tarik Tali</div>
+          <div className="text-[11.5px] text-slate-500">Half class vs half class · every answer pulls</div>
         </button>
         <button type="button" onClick={() => { setMode("bridge"); setChapter(""); }} className={tile(mode === "bridge")}>
           <div className="font-semibold text-ink text-[14px]">🌉 Bridge Builder</div>
@@ -41,7 +45,7 @@ export function ArenaStart({ classes, quiz, bridge }: { classes: string[]; quiz:
             <option value="">All chapters ({total}{mode === "bridge" ? " bridges" : ""})</option>
             {chapters.map((c) => <option key={c} value={c}>{c} ({counts[c] || 0})</option>)}
           </select></label>
-        {mode === "quiz" ? (
+        {mode !== "bridge" ? (
           <label className="block"><span className="label">Questions</span>
             <input name="count" type="number" min={1} max={50} defaultValue={Math.min(10, Math.max(1, avail))} key={avail} className="input num" /></label>
         ) : (

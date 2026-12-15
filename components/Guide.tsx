@@ -48,6 +48,13 @@ export function StudentGuide() {
           <li>Correct = 500 points + up to 500 more for answering fast. Wrong = 0.</li>
           <li>The top 3 earn class points at the end.</li>
         </ul>
+        <p className="font-semibold text-ink">🪢 Tarik Tali (tug of war)</p>
+        <ul>
+          <li>The class is split into two teams, <b>Kiri</b> and <b>Kanan</b>. Everyone answers the same question on their own phone.</li>
+          <li>When the answer is shown, the rope moves toward the team that did better: more correct answers and faster answers pull harder. It's fair even if one team has fewer players.</li>
+          <li>The last question pulls <b>double</b>. A team wins by pulling the knot over its line, or by being ahead after the last question.</li>
+          <li>Every answer counts. One wrong answer weakens your team's pull.</li>
+        </ul>
         <p className="font-semibold text-ink">🌉 Bridge Builder (team race)</p>
         <ul>
           <li>You're put into a team (Red, Blue, Amber or Green). Sit together.</li>
@@ -88,11 +95,12 @@ export function LecturerGuide() {
         </ul>
         <p className="font-semibold text-ink">Running a game</p>
         <ol>
-          <li><b>Play</b> tab: choose ⚡ Quiz or 🌉 Bridge Builder, the class and chapter, then <b>Open projector screen</b>. Tap the full-screen button on the projector.</li>
+          <li><b>Play</b> tab: choose ⚡ Quiz, 🪢 Tarik Tali or 🌉 Bridge Builder, the class and chapter, then <b>Open projector screen</b>. Tap the full-screen button on the projector.</li>
           <li>Students tap the yellow banner on Home (or Class Clash) and <b>Join</b>. Only that class sees the game. Starting a new game for a class closes its old one.</li>
           <li><b>Quiz</b>: tap Start. Each question reveals by itself when time is up or everyone has answered. Tap Next question.</li>
+          <li><b>Tarik Tali</b>: uses the Quiz bank. Tap <b>Make teams</b> (two random, even teams; tap again to re-mix), then Start. If you start without making teams, they're made for you. Each reveal moves the rope by the difference between the teams' average points (accuracy + speed), so team size doesn't matter. The last question pulls double. The game ends early if a team pulls the knot over its line. Late joiners go into the smaller team.</li>
           <li><b>Bridge Builder</b>: tap <b>Make teams</b> (random and even; tap again to re-mix), then <b>Start race</b>. The projector shows every team's bridge live. Late joiners go into the smallest team. The race ends when every team finishes, or when you tap End race.</li>
-          <li>At the end, set the class points and tap <b>Give class points</b> (once per game). Quiz: top 3 + everyone with at least one correct answer. Bridge Builder: every member of each team, by place (default 30 / 15 / 8 / 4). They count in the current reward round, as key-ins.</li>
+          <li>At the end, set the class points and tap <b>Give class points</b> (once per game). Quiz: top 3 + everyone with at least one correct answer. Tarik Tali: winning team +15 each, other team +5 each (with at least one correct answer); in a draw, everyone with a correct answer gets the winners' amount. Bridge Builder: every member of each team, by place (default 30 / 15 / 8 / 4). They count in the current reward round, as key-ins.</li>
           <li>Tap <b>Close game for students</b> when done.</li>
         </ol>
         <p className="font-semibold text-ink">Good to know</p>

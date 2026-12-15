@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { actingStudent, getSession, isAdmin } from "@/lib/auth";
 import { GRACE, getRoom, leaderboard, openRoomFor, questionAt, score, type Room } from "@/lib/arena";
 import * as bridge from "@/lib/bridge";
+import * as tug from "@/lib/tug";
 
 export const dynamic = "force-dynamic";
 const json = (d: any, status = 200) => NextResponse.json(d, { status, headers: { "Cache-Control": "no-store" } });
@@ -15,12 +16,14 @@ export async function GET(req: NextRequest) {
     if (!(await isAdmin(await getSession()))) return json({ error: "Not allowed" }, 403);
     const r = await getRoom(roomId);
     if (!r) return json({ error: "Game not found" }, 404);
+    if (r.mode === "tug") return json({ ...(await hostView(r)), tug: await tug.tugInfo(r) });
     return json(r.mode === "bridge" ? await bridge.hostView(r) : await hostView(r));
   }
   const s = await actingStudent();
   if (!s) return json({ error: "Please log in again." }, 401);
   const r = await openRoomFor(s.cls!);
   if (!r) return json({ room: null, now: Date.now() });
+  if (r.mode === "tug") return json({ ...(await studentView(r, s.sid)), tug: await tug.tugInfo(r, s.sid) });
   return json(r.mode === "bridge" ? await bridge.studentView(r, s.sid) : await studentView(r, s.sid));
 }
 
@@ -35,7 +38,7 @@ async function hostView(r: Room) {
   for (const c of counts as any[]) dist[c.choice] = c.n;
   return {
     now: Date.now(),
-    room: { id: r.id, title: r.title, cls: r.class_code, status: r.status, mode: "quiz", index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at, cpGiven: r.cp_given },
+    room: { id: r.id, title: r.title, cls: r.class_code, status: r.status, mode: r.mode, index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at, cpGiven: r.cp_given },
     question: q && r.status !== "lobby" ? { text: q.question, options: q.options, limit: q.time_limit, answer: showAnswer ? q.answer : null } : null,
     answered: dist.reduce((a, b) => a + b, 0),
     dist: showAnswer ? dist : null,
@@ -54,7 +57,7 @@ async function studentView(r: Room, sid: number) {
   const a = mine[0] as any;
   return {
     now: Date.now(),
-    room: { id: r.id, title: r.title, status: r.status, mode: "quiz", index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at },
+    room: { id: r.id, title: r.title, status: r.status, mode: r.mode, index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at },
     joined: joined.length > 0,
     players: (await db()`SELECT count(*)::int AS n FROM arena_players WHERE room_id = ${r.id}`)[0].n,
     question: q && (r.status === "question" || r.status === "reveal")
@@ -79,6 +82,7 @@ export async function POST(req: NextRequest) {
       if (r.status === "ended") return json({ error: "This game has finished." }, 409);
       await db()`INSERT INTO arena_players(room_id, student_id) VALUES (${r.id}, ${s.sid}) ON CONFLICT DO NOTHING`;
       if (r.mode === "bridge") await bridge.placeLateJoiner(r, s.sid);
+      if (r.mode === "tug") await tug.placeTug(r, s.sid);
       return json({ ok: true });
     }
     if (op === "tap" || op === "reshuffle") {
@@ -123,6 +127,29 @@ export async function POST(req: NextRequest) {
         if (!claim.length) return json({ error: "Class points were already given for this game." }, 409);
         const pts = (Array.isArray(body.pts) ? body.pts : []).map((x: any) => Math.max(0, Math.min(100, Math.round(Number(x) || 0))));
         return json({ ok: true, given: await bridge.awardTeams(r, pts) });
+      }
+    }
+  }
+
+  if (r.mode === "tug") {
+    switch (op) {
+      case "teams":
+        if (r.status === "lobby") await tug.makeTugTeams(r);
+        return json({ ok: true });
+      case "start":
+        if (r.status === "lobby") await tug.startTug(r);
+        break; // then start like a quiz, below
+      case "reveal": {
+        // Only the request that actually flips question → reveal moves the rope, so a round pulls once.
+        const flipped = await db()`UPDATE arena_rooms SET status = 'reveal' WHERE id = ${r.id} AND status = 'question' RETURNING 1`;
+        if (flipped.length) await tug.pull({ ...r, status: "reveal" });
+        return json({ ok: true });
+      }
+      case "award": {
+        const claim = await db()`UPDATE arena_rooms SET cp_given = true WHERE id = ${r.id} AND NOT cp_given RETURNING 1`;
+        if (!claim.length) return json({ error: "Class points were already given for this game." }, 409);
+        const n = (x: any) => Math.max(0, Math.min(100, Math.round(Number(x) || 0)));
+        return json({ ok: true, given: await tug.awardTug(r, n(body.win), n(body.lose)) });
       }
     }
   }

@@ -323,3 +323,7 @@ CREATE TABLE IF NOT EXISTS arena_teams (
   finished_at TIMESTAMPTZ,
   UNIQUE (room_id, team_no)
 );
+
+-- Tarik Tali (also created by lib/arena.ts on first use). arena_rooms.mode = 'tug'; arena_players.team = 0 Kiri / 1 Kanan.
+ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS rope INT NOT NULL DEFAULT 0;      -- -100 (Kiri wins) … +100 (Kanan wins)
+ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS last_pull INT NOT NULL DEFAULT 0;

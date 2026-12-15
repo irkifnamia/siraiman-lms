@@ -4,6 +4,7 @@ import { Check, Loader2, Swords, Trophy, X } from "lucide-react";
 import { MathText } from "@/components/MathText";
 import { OPT_COLORS } from "@/lib/arenaUi";
 import { BridgePlay } from "@/components/Bridge";
+import { TugPhoneBar, type TugInfo } from "@/components/Tug";
 import { BRAND } from "@/lib/brand";
 
 const L = ["A", "B", "C", "D"];
@@ -61,6 +62,7 @@ export function ArenaPlay({ preview }: { preview: boolean }) {
     if (!(await post({ op: "answer", choice, index: v.room.index }))) setPicked(null);
   };
 
+  const tg: TugInfo | null = (v as any)?.room?.mode === "tug" ? (v as any).tug : null;
   if (!v) return <div className="grid place-items-center h-48 text-slate-400">{err || <Loader2 className="animate-spin" />}</div>;
   const room = v.room, q = v.question;
 
@@ -98,13 +100,28 @@ export function ArenaPlay({ preview }: { preview: boolean }) {
   );
 
   if (room.status === "lobby") return (
-    <div className="card p-8 text-center">
+    <div>{tg && <TugPhoneBar info={tg} />}<div className="card p-8 text-center">
       {Head}
       <Check size={40} className="mx-auto text-emerald-600" />
       <p className="mt-3 font-semibold text-ink text-[16px]">You&apos;re in!</p>
       <p className="text-[13px] text-slate-500 mt-1">Look at the projector. The game starts soon · {v.players} joined</p>
-    </div>
+    </div></div>
   );
+
+  if (room.status === "ended" && tg) {
+    const won = tg.winner === null ? null : tg.winner === tg.myTeam;
+    return (
+      <div>
+        <TugPhoneBar info={tg} />
+        <div className={`rounded-2xl text-white p-8 text-center ${won === false ? "bg-slate-600" : "graph-teal"}`}>
+          <p className="text-[44px]">{won === null ? "🤝" : won ? "🏆" : "💪"}</p>
+          <p className="text-[22px] font-extrabold">{won === null ? "It's a draw!" : won ? "Your team won!" : `Team ${tg.teams[tg.winner!].name} won this time`}</p>
+          {v.me && <p className="text-[13px] opacity-90 mt-1 num">You: {v.me.correct}/{room.total} correct · {v.me.score} points</p>}
+          <p className="text-[12px] opacity-80 mt-4">Class points from this game will appear in Class points once {BRAND.teacher} gives them.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (room.status === "ended") return (
     <div className="graph-teal rounded-2xl text-white p-8 text-center">
@@ -126,6 +143,7 @@ export function ArenaPlay({ preview }: { preview: boolean }) {
 
   return (
     <div>
+      {tg && <TugPhoneBar info={tg} reveal={room.status === "reveal"} />}
       {Head}
       <div className="card p-4 text-[15px] text-ink font-medium mb-3"><MathText text={q.text} /></div>
       {room.status === "question" && (
@@ -160,7 +178,7 @@ export function ArenaPlay({ preview }: { preview: boolean }) {
           <p className="text-[22px] font-extrabold mt-1">{v.mine ? (v.mine.correct ? "Correct!" : "Not this time") : "Time's up"}</p>
           {v.mine?.correct && <p className="text-[15px] num">+{v.mine.points} points</p>}
           {!v.mine?.correct && q.answer !== null && <p className="text-[14px] mt-1">Answer: {L[q.answer]}. <MathText text={q.options[q.answer]} /></p>}
-          {v.me && <p className="text-[13px] mt-3 opacity-90 num">{v.me.score} points · #{v.me.rank} of {v.me.of}</p>}
+          {v.me && !tg && <p className="text-[13px] mt-3 opacity-90 num">{v.me.score} points · #{v.me.rank} of {v.me.of}</p>}
         </div>
       )}
       {err && <p className="text-[12.5px] text-rose-600 mt-3">{err}</p>}
