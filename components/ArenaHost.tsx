@@ -6,7 +6,7 @@ import { MathText } from "@/components/MathText";
 import { BRAND } from "@/lib/brand";
 import { OPT_COLORS } from "@/lib/arenaUi";
 import { BridgeHost } from "@/components/Bridge";
-import { TugBoard, TugFinal, TugLobby, type TugInfo } from "@/components/Tug";
+import { TugBoard, TugDuel, TugFinal, TugLobby, type TugInfo } from "@/components/Tug";
 
 const L = ["A", "B", "C", "D"];
 
@@ -88,7 +88,7 @@ export function ArenaHost({ roomId }: { roomId: number }) {
           <img src={BRAND.logo("logo-128.png")} alt="" className="size-9 rounded-full" />
           <div className="min-w-0 flex-1">
             <div className="font-bold text-ink text-[clamp(15px,1.6vw,28px)] leading-tight truncate">{bridge ? "🌉 Bridge Builder" : tg ? "🪢 Tarik Tali" : "Class Clash"} · {room.title}</div>
-            <div className="text-slate-500 text-[clamp(12px,1vw,18px)]">{room.cls}{!bridge && room.status !== "lobby" && room.status !== "ended" && room.status !== "closed" ? ` · Question ${room.index + 1} of ${room.total}` : ""}</div>
+            <div className="text-slate-500 text-[clamp(12px,1vw,18px)]">{room.cls}{!bridge && room.status !== "lobby" && room.status !== "ended" && room.status !== "closed" && room.status !== "duel" ? ` · Question ${room.index + 1} of ${room.total}` : ""}</div>
           </div>
           <span className="inline-flex items-center gap-1.5 text-slate-600 text-[clamp(13px,1.2vw,22px)] num"><Users size={18} /> {joined}</span>
           <button onClick={toggleBig} className="btn-outline px-2.5" title={big ? "Exit full screen" : "Full screen for the projector"}>{big ? <Minimize2 size={16} /> : <Expand size={16} />}</button>
@@ -169,6 +169,7 @@ export function ArenaHost({ roomId }: { roomId: number }) {
         )}
 
         {!bridge && !tg && (room.status === "ended" || room.status === "closed") && <Final v={v} busy={busy} act={act} />}
+        {tg && room.status === "duel" && tg.duel && <TugDuel info={tg} busy={busy} act={act} now={now + offset.current} />}
         {tg && (room.status === "ended" || room.status === "closed") && <TugFinal info={tg} cpGiven={room.cpGiven} closed={room.status === "closed"} busy={busy} act={act} />}
       </div>
     </div>

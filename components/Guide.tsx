@@ -54,6 +54,7 @@ export function StudentGuide() {
           <li>When the answer is shown, the rope moves toward the team that did better: more correct answers and faster answers pull harder. It's fair even if one team has fewer players.</li>
           <li>The last question pulls <b>double</b>. A team wins by pulling the knot over its line, or by being ahead after the last question.</li>
           <li>Every answer counts. One wrong answer weakens your team's pull.</li>
+          <li><b>Tie?</b> If the knot ends exactly in the middle, each team chooses a <b>champion</b> for a duel: one question, only the two champions answer. Right beats wrong; if both are right, the faster one wins. If neither is right, another question.</li>
         </ul>
         <p className="font-semibold text-ink">🌉 Bridge Builder (team race)</p>
         <ul>
@@ -99,8 +100,9 @@ export function LecturerGuide() {
           <li>Students tap the yellow banner on Home (or Class Clash) and <b>Join</b>. Only that class sees the game. Starting a new game for a class closes its old one.</li>
           <li><b>Quiz</b>: tap Start. Each question reveals by itself when time is up or everyone has answered. Tap Next question.</li>
           <li><b>Tarik Tali</b>: uses the Quiz bank. Tap <b>Make teams</b> (two random, even teams; tap again to re-mix), then Start. If you start without making teams, they're made for you. Each reveal moves the rope by the difference between the teams' average points (accuracy + speed), so team size doesn't matter. The last question pulls double. The game ends early if a team pulls the knot over its line. Late joiners go into the smaller team.</li>
+          <li><b>Champion duel (tie-breaker)</b>: if the knot is exactly in the middle after the last question, tapping Next starts a duel. Ask each team for its champion and tap the two names (players are listed best score first), then <b>Start the duel</b>. A new question from the same chapter, not used in this game, goes to the two champions only; it reveals by itself when both answer or time is up. Right beats wrong; both right → faster wins; both wrong → <b>Next duel question</b>. You can also <b>End as a draw</b>. Duel answers don't change anyone's score.</li>
           <li><b>Bridge Builder</b>: tap <b>Make teams</b> (random and even; tap again to re-mix), then <b>Start race</b>. The projector shows every team's bridge live. Late joiners go into the smallest team. The race ends when every team finishes, or when you tap End race.</li>
-          <li>At the end, set the class points and tap <b>Give class points</b> (once per game). Quiz: top 3 + everyone with at least one correct answer. Tarik Tali: winning team +15 each, other team +5 each (with at least one correct answer); in a draw, everyone with a correct answer gets the winners' amount. Bridge Builder: every member of each team, by place (default 30 / 15 / 8 / 4). They count in the current reward round, as key-ins.</li>
+          <li>At the end, set the class points and tap <b>Give class points</b> (once per game). Quiz: top 3 + everyone with at least one correct answer. Tarik Tali: winning team +15 each, other team +5 each (with at least one correct answer); the duel winner's team counts as the winning team; if you end as a draw, everyone with a correct answer gets the winners' amount. Bridge Builder: every member of each team, by place (default 30 / 15 / 8 / 4). They count in the current reward round, as key-ins.</li>
           <li>Tap <b>Close game for students</b> when done.</li>
         </ol>
         <p className="font-semibold text-ink">Good to know</p>

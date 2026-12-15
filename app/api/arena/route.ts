@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const op = String(body.op || "");
 
-  if (op === "join" || op === "answer" || op === "tap" || op === "reshuffle") {
+  if (op === "join" || op === "answer" || op === "tap" || op === "reshuffle" || op === "duelAnswer") {
     const s = await actingStudent();
     if (!s) return json({ error: "Please log in again." }, 401);
     if (s.preview) return json({ error: "Student view is read-only." }, 403);
@@ -84,6 +84,11 @@ export async function POST(req: NextRequest) {
       if (r.mode === "bridge") await bridge.placeLateJoiner(r, s.sid);
       if (r.mode === "tug") await tug.placeTug(r, s.sid);
       return json({ ok: true });
+    }
+    if (op === "duelAnswer") {
+      if (r.mode !== "tug") return json({ error: "No duel in this game." }, 409);
+      const e = await tug.duelAnswer(r, s.sid, Number(body.choice));
+      return e ? json({ error: e }, 409) : json({ ok: true });
     }
     if (op === "tap" || op === "reshuffle") {
       if (r.mode !== "bridge" || r.status !== "question") return json({ error: "The game isn't running." }, 409);
@@ -145,6 +150,24 @@ export async function POST(req: NextRequest) {
         if (flipped.length) await tug.pull({ ...r, status: "reveal" });
         return json({ ok: true });
       }
+      case "next":
+        // A tie after the last question goes to the champion duel instead of ending as a draw.
+        if (r.status === "reveal" && last && r.rope === 0) { await tug.startDuel(r); return json({ ok: true }); }
+        break;
+      case "duelPick": {
+        const e = await tug.duelPick(r, Number(body.team), Number(body.sid));
+        return e ? json({ error: e }, 409) : json({ ok: true });
+      }
+      case "duelQuestion": {
+        const e = await tug.duelQuestion(r);
+        return e ? json({ error: e }, 409) : json({ ok: true });
+      }
+      case "duelReveal":
+        await tug.duelReveal(r);
+        return json({ ok: true });
+      case "duelFinish":
+        if (r.status === "duel") await db()`UPDATE arena_rooms SET status = 'ended' WHERE id = ${r.id}`;
+        return json({ ok: true });
       case "award": {
         const claim = await db()`UPDATE arena_rooms SET cp_given = true WHERE id = ${r.id} AND NOT cp_given RETURNING 1`;
         if (!claim.length) return json({ error: "Class points were already given for this game." }, 409);

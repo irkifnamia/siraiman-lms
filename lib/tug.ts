@@ -88,6 +88,8 @@ export async function tugInfo(room: Room, sid?: number) {
     teams, unassigned: rows.filter((r) => r.team === null).map((r) => r.nickname),
     winner: room.status === "ended" || room.status === "closed" ? winner(room.rope) : undefined,
     myTeam: me?.team ?? null,
+    duel: room.status === "duel" || room.duel ? await duelView(room, sid) : null,
+    members: room.status === "duel" ? [0, 1].map((k) => rows.filter((r) => r.team === k).sort((x, y) => y.score - x.score).map((r) => ({ sid: r.student_id, name: r.nickname, score: r.score }))) : undefined,
   };
 }
 
@@ -109,4 +111,94 @@ export async function awardTug(room: Room, win: number, lose: number) {
     await db()`INSERT INTO cp_entries(student_id, points, reason, kind, status, class_date, reviewed_at)
       SELECT *, 'manual', 'approved', ${today}::date, now() FROM unnest(${give.map((x) => x.sid)}::int[], ${give.map((x) => x.pts)}::int[], ${give.map((x) => x.why)}::text[])`;
   return give.length;
+}
+
+/* ------------------------------ Champion duel (tie-breaker) ------------------------------ */
+/**
+ * If the knot is exactly in the middle after the last question, the game goes to a duel instead of a draw:
+ * each team names one champion (the lecturer taps them on the projector), then they answer one sudden-death
+ * question. Right beats wrong; if both are right, the faster wins; if neither is, another question.
+ * Duel answers are stored with q_index 1000 + round and 0 points, so they don't change anyone's score.
+ */
+export type Duel = {
+  phase: "pick" | "question" | "reveal";
+  a: { sid: number; name: string } | null; // Kiri's champion
+  b: { sid: number; name: string } | null; // Kanan's champion
+  qid: number | null; startedAt: string | null; round: number; used: number[]; result: "a" | "b" | "none" | null;
+};
+const DUEL_BASE = 1000;
+const saveDuel = (roomId: number, d: Duel) => db()`UPDATE arena_rooms SET duel = ${JSON.stringify(d)}::jsonb WHERE id = ${roomId}`;
+
+export async function startDuel(room: Room) {
+  const d: Duel = { phase: "pick", a: null, b: null, qid: null, startedAt: null, round: 0, used: [], result: null };
+  await db()`UPDATE arena_rooms SET status = 'duel', duel = ${JSON.stringify(d)}::jsonb WHERE id = ${room.id} AND status = 'reveal'`;
+}
+
+export async function duelPick(room: Room, team: number, sid: number) {
+  const d = room.duel as Duel;
+  if (room.status !== "duel" || d.phase !== "pick") return "The champions are already chosen.";
+  const p = (await db()`SELECT s.nickname, p.team FROM arena_players p JOIN students s ON s.id = p.student_id WHERE p.room_id = ${room.id} AND p.student_id = ${sid}`)[0];
+  if (!p || p.team !== team) return "That student isn't in this team.";
+  d[team === 0 ? "a" : "b"] = { sid, name: p.nickname };
+  await saveDuel(room.id, d);
+}
+
+/** Start (or restart, after a round nobody won) the duel question. */
+export async function duelQuestion(room: Room) {
+  const d = room.duel as Duel;
+  if (room.status !== "duel" || !d.a || !d.b || d.phase === "question") return "Choose both champions first.";
+  const chapterOnly = room.title !== "Mixed chapters";
+  const pick = async (skipGame: boolean) => (await db()`SELECT id FROM arena_questions WHERE status = 'approved'
+      AND (NOT ${chapterOnly}::boolean OR chapter = ${room.title}) AND NOT (id = ANY(${d.used}::int[]))
+      AND (NOT ${skipGame}::boolean OR NOT (id = ANY(${room.q_ids}::int[]))) ORDER BY random() LIMIT 1`)[0]?.id as number | undefined;
+  const qid = (await pick(true)) ?? (await pick(false));
+  if (!qid) return "No more questions left for the duel. End the game as a draw.";
+  await saveDuel(room.id, { ...d, phase: "question", qid, startedAt: new Date().toISOString(), round: d.round + 1, used: [...d.used, qid], result: null });
+}
+
+export async function duelAnswer(room: Room, sid: number, choice: number) {
+  const d = room.duel as Duel;
+  if (room.status !== "duel" || d.phase !== "question" || !d.qid) return "The duel question isn't open.";
+  if (d.a?.sid !== sid && d.b?.sid !== sid) return "Only the two champions answer in the duel. Cheer them on!";
+  const q = (await db()`SELECT options, answer, time_limit FROM arena_questions WHERE id = ${d.qid}`)[0];
+  if (!q || !(choice >= 0 && choice < q.options.length)) return "Invalid answer.";
+  const ms = Date.now() - Date.parse(d.startedAt!);
+  if (ms > (q.time_limit + 1.5) * 1000) return "Time's up.";
+  const ins = await db()`INSERT INTO arena_answers(room_id, student_id, q_index, choice, correct, ms, points)
+    VALUES (${room.id}, ${sid}, ${DUEL_BASE + d.round}, ${choice}, ${choice === q.answer}, ${ms}, 0) ON CONFLICT DO NOTHING RETURNING 1`;
+  if (!ins.length) return "You already answered.";
+}
+
+/** Show the duel answer; decide the winner, or leave it open for another question. */
+export async function duelReveal(room: Room) {
+  const d = room.duel as Duel;
+  if (room.status !== "duel" || d.phase !== "question") return;
+  const ans = (await db()`SELECT student_id, correct, ms FROM arena_answers WHERE room_id = ${room.id} AND q_index = ${DUEL_BASE + d.round}`) as { student_id: number; correct: boolean; ms: number }[];
+  const A = ans.find((x) => x.student_id === d.a!.sid), B = ans.find((x) => x.student_id === d.b!.sid);
+  const ok = (x?: { correct: boolean }) => !!x?.correct;
+  const result: Duel["result"] = ok(A) && ok(B) ? (A!.ms <= B!.ms ? "a" : "b") : ok(A) ? "a" : ok(B) ? "b" : "none";
+  const flip = await db()`UPDATE arena_rooms SET duel = ${JSON.stringify({ ...d, phase: "reveal", result })}::jsonb
+    WHERE id = ${room.id} AND status = 'duel' AND duel->>'phase' = 'question' RETURNING 1`;
+  if (flip.length && result !== "none")
+    // The knot moves one step to the winner's side, so the winner is recorded like any other game.
+    await db()`UPDATE arena_rooms SET rope = ${result === "a" ? -1 : 1}, last_pull = 0 WHERE id = ${room.id}`;
+}
+
+/** Duel details for a screen. The correct answer is only included after the reveal. */
+export async function duelView(room: Room, sid?: number) {
+  const d = room.duel as Duel | null;
+  if (!d) return null;
+  const q = d.qid ? (await db()`SELECT question, options, answer, time_limit FROM arena_questions WHERE id = ${d.qid}`)[0] : null;
+  const ans = d.round ? (await db()`SELECT student_id, choice, correct, ms FROM arena_answers WHERE room_id = ${room.id} AND q_index = ${DUEL_BASE + d.round}`) as any[] : [];
+  const side = (c: Duel["a"]) => {
+    if (!c) return null;
+    const x = ans.find((y) => y.student_id === c.sid);
+    return { name: c.name, sid: c.sid, answered: !!x, choice: d.phase === "reveal" ? x?.choice ?? null : null, correct: d.phase === "reveal" ? !!x?.correct : null, ms: d.phase === "reveal" ? x?.ms ?? null : null };
+  };
+  return {
+    phase: d.phase, round: d.round, result: d.result, startedAt: d.startedAt,
+    a: side(d.a), b: side(d.b),
+    question: q && d.phase !== "pick" ? { text: q.question, options: q.options, limit: q.time_limit, answer: d.phase === "reveal" ? q.answer : null } : null,
+    me: sid === undefined ? undefined : { champion: d.a?.sid === sid ? "a" : d.b?.sid === sid ? "b" : null, answered: ans.some((y) => y.student_id === sid) },
+  };
 }

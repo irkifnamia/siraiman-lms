@@ -4,7 +4,7 @@ import { Check, Loader2, Swords, Trophy, X } from "lucide-react";
 import { MathText } from "@/components/MathText";
 import { OPT_COLORS } from "@/lib/arenaUi";
 import { BridgePlay } from "@/components/Bridge";
-import { TugPhoneBar, type TugInfo } from "@/components/Tug";
+import { TugDuelPhone, TugPhoneBar, type TugInfo } from "@/components/Tug";
 import { BRAND } from "@/lib/brand";
 
 const L = ["A", "B", "C", "D"];
@@ -40,7 +40,7 @@ export function ArenaPlay({ preview }: { preview: boolean }) {
   const status = v?.room?.status;
   useEffect(() => {
     load();
-    const t = setInterval(load, status === "question" || status === "reveal" ? 1200 : 2000);
+    const t = setInterval(load, status === "question" || status === "reveal" || status === "duel" ? 1200 : 2000);
     return () => clearInterval(t);
   }, [load, status]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
@@ -106,6 +106,10 @@ export function ArenaPlay({ preview }: { preview: boolean }) {
       <p className="mt-3 font-semibold text-ink text-[16px]">You&apos;re in!</p>
       <p className="text-[13px] text-slate-500 mt-1">Look at the projector. The game starts soon · {v.players} joined</p>
     </div></div>
+  );
+
+  if (room.status === "duel" && tg?.duel) return (
+    <div><TugPhoneBar info={tg} /><TugDuelPhone info={tg} post={post} busy={busy} preview={preview} now={now + offset.current} />{err && <p className="text-[12.5px] text-rose-600 mt-3">{err}</p>}</div>
   );
 
   if (room.status === "ended" && tg) {
