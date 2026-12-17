@@ -228,7 +228,9 @@ CREATE TABLE IF NOT EXISTS cp_entries (
 );
 ALTER TABLE assessment_marks ADD COLUMN IF NOT EXISTS sub_status TEXT; -- top5 / late / none (for CP)
 
--- Reward days: top CP student in each class. winners = snapshot taken when the lecturer records them.
+-- Reward days: top CP student in each class. winners = snapshot taken when the lecturer records them:
+-- { "<class>": { names: [...], ids: [...], total, tied?: [names before the Showdown], settled?: { room, at } } }.
+-- More than one name and no "settled" = an open tie, settled with a Reward Showdown (arena mode 'showdown').
 CREATE TABLE IF NOT EXISTS reward_dates (
   id SERIAL PRIMARY KEY,
   date DATE NOT NULL UNIQUE,
@@ -301,7 +303,7 @@ CREATE TABLE IF NOT EXISTS arena_puzzles (
   source TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS mode TEXT NOT NULL DEFAULT 'quiz'; -- quiz / bridge (q_ids = puzzle ids for bridge)
+ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS mode TEXT NOT NULL DEFAULT 'quiz'; -- quiz / bridge (q_ids = puzzle ids for bridge) / tug / showdown (reward tie-break; duel holds the finalists and the reward id)
 ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS target INT NOT NULL DEFAULT 3;     -- bridges to win
 ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS teams INT NOT NULL DEFAULT 4;
 ALTER TABLE arena_players ADD COLUMN IF NOT EXISTS team INT;

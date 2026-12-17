@@ -69,8 +69,8 @@ export default async function ArenaAdmin({ searchParams }: { searchParams: Promi
                   <Link key={r.id} href={`/admin/arena/${r.id}`} className="row flex items-center gap-3 px-3.5 py-3">
                     <Projector size={17} className="text-brand-600 shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[13.5px] font-medium truncate">{r.mode === "bridge" ? "🌉 Bridge Builder" : r.mode === "tug" ? "🪢 Tarik Tali" : "⚡ Quiz"} · {r.class_code} · {r.title}</div>
-                      <div className="text-[11.5px] text-slate-500">{r.mode === "bridge" ? `First to ${r.target} bridges` : `${r.n} questions`} · {r.players} players · {new Date(r.created_at).toLocaleDateString("en-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short" })}{r.cp_given ? " · CP given" : ""}</div>
+                      <div className="text-[13.5px] font-medium truncate">{r.mode === "bridge" ? "🌉 Bridge Builder" : r.mode === "tug" ? "🪢 Tarik Tali" : r.mode === "showdown" ? "⚔️ Reward Showdown" : "⚡ Quiz"} · {r.class_code} · {r.title}</div>
+                      <div className="text-[11.5px] text-slate-500">{r.mode === "bridge" ? `First to ${r.target} bridges` : r.mode === "showdown" ? `Tie-break · ${r.n} question${r.n === 1 ? "" : "s"}` : `${r.n} questions`} · {r.players} players · {new Date(r.created_at).toLocaleDateString("en-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short" })}{r.cp_given ? " · CP given" : ""}</div>
                     </div>
                     <span className={`chip ${r.status === "closed" || r.status === "ended" ? "bg-slate-100 text-slate-500" : "bg-emerald-100 text-emerald-700"}`}>{statusLabel[r.status] ?? r.status}</span>
                   </Link>

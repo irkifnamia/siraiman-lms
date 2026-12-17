@@ -599,6 +599,19 @@ export async function recordWinners(fd: FormData) {
   revalidatePath("/admin/rewards"); revalidatePath("/admin"); revalidatePath("/");
 }
 
+/** Settle a tied class for a recorded reward day: open a Reward Showdown on the projector. */
+export async function startShowdown(fd: FormData) {
+  await requireAdmin();
+  const id = num(fd, "id"), cls = str(fd, "cls") ?? "";
+  const { rewardDays } = await import("@/lib/cp");
+  const d = (await rewardDays()).find((x) => x.id === id);
+  if (!d || !cls) return;
+  const { createShowdown } = await import("@/lib/showdown");
+  const r = await createShowdown(d.id, cls, str(fd, "chapter") ?? "", d.kind === "final" ? "End-of-semester" : `Round ${d.no}`);
+  if ("error" in r) redirect(`/admin/rewards?err=${encodeURIComponent(r.error!)}`);
+  redirect(`/admin/arena/${r.id}`);
+}
+
 /** Edit or delete a recorded CP entry (request or key-in). */
 export async function editCp(_: any, fd: FormData) {
   await requireAdmin();

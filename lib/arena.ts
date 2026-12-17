@@ -137,7 +137,7 @@ export const GRACE = 1.5;
 /** Correct answer: 500 points, plus up to 500 more for speed. */
 export const score = (ms: number, limit: number) => 500 + Math.round(500 * Math.max(0, 1 - ms / (limit * 1000)));
 
-export type Room = { id: number; class_code: string; title: string; status: "lobby" | "question" | "reveal" | "duel" | "ended" | "closed"; mode: "quiz" | "bridge" | "tug"; target: number; teams: number; rope: number; last_pull: number; duel: any; q_ids: number[]; q_index: number; q_started_at: string | null; cp_given: boolean };
+export type Room = { id: number; class_code: string; title: string; status: "lobby" | "question" | "reveal" | "duel" | "ended" | "closed"; mode: "quiz" | "bridge" | "tug" | "showdown"; target: number; teams: number; rope: number; last_pull: number; duel: any; q_ids: number[]; q_index: number; q_started_at: string | null; cp_given: boolean };
 
 export async function getRoom(id: number): Promise<Room | null> {
   await ensureArena();

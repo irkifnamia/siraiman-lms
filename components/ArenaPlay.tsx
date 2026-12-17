@@ -5,6 +5,7 @@ import { MathText } from "@/components/MathText";
 import { OPT_COLORS } from "@/lib/arenaUi";
 import { BridgePlay } from "@/components/Bridge";
 import { TugDuelPhone, TugPhoneBar, type TugInfo } from "@/components/Tug";
+import { ShowdownPhone } from "@/components/Showdown";
 import { BRAND } from "@/lib/brand";
 
 const L = ["A", "B", "C", "D"];
@@ -79,6 +80,10 @@ export function ArenaPlay({ preview }: { preview: boolean }) {
       <span className="font-semibold text-ink truncate">{room.title}</span>
       {room.status !== "lobby" && room.status !== "ended" && <span className="num">Q {room.index + 1}/{room.total}</span>}
     </div>
+  );
+
+  if (room.mode === "showdown" && (v as any).showdown) return (
+    <div><ShowdownPhone room={room} s={(v as any).showdown} post={post} busy={busy} preview={preview} now={now + offset.current} />{err && <p className="text-[12.5px] text-rose-600 mt-3">{err}</p>}</div>
   );
 
   if (v.joined && room.mode === "bridge") return <BridgePlay v={v as any} post={post} busy={busy} preview={preview} err={err} now={now + offset.current} />;

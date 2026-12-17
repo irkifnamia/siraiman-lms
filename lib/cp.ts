@@ -124,13 +124,14 @@ export const roundWindow = (r: RewardDay): Window => ({ from: r.from ?? null, to
 export async function lastRecordedRound(): Promise<RewardDay | null> {
   return (await rewardDays()).filter((r) => r.kind === "round" && r.given && r.daysLeft <= 0).pop() ?? null;
 }
-/** Current #1 (ties included) in each class — for a round, or overall when no window. */
+/** Current #1 (ties included) in each class — for a round, or overall when no window. A tie is settled later with a Reward Showdown (lib/showdown.ts). */
 export async function leaders(win?: Window) {
   const rows = await cpBoard("", win);
-  const out: Record<string, { names: string[]; total: number }> = {};
+  const out: Record<string, { names: string[]; ids: number[]; total: number }> = {};
   for (const r of rows as any[]) if (Number(r.rank) === 1 && r.total > 0) {
-    out[r.class_code] ??= { names: [], total: r.total };
+    out[r.class_code] ??= { names: [], ids: [], total: r.total };
     out[r.class_code].names.push(r.nickname);
+    out[r.class_code].ids.push(r.id);
   }
   return out;
 }

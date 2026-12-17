@@ -76,10 +76,10 @@ export default async function StudentHome() {
         <Link href="/arena" className="mb-5 flex items-center gap-3 rounded-2xl bg-marigold text-ink p-3.5 active:scale-[.99] transition-transform shadow-sm">
           <span className="grid place-items-center size-10 rounded-xl bg-white/50"><Swords size={20} /></span>
           <div className="min-w-0 flex-1">
-            <div className="text-[14px] font-bold">Live game in class!</div>
-            <div className="text-[12px] truncate">Class Clash · {arena!.title}</div>
+            <div className="text-[14px] font-bold">{arena!.mode === "showdown" ? "Reward Showdown in class!" : "Live game in class!"}</div>
+            <div className="text-[12px] truncate">Class Clash · {arena!.mode === "showdown" ? "the tie for the reward is settled live" : arena!.title}</div>
           </div>
-          <span className="rounded-lg bg-ink text-white px-3 h-8 grid place-items-center text-[13px] font-semibold">Join</span>
+          <span className="rounded-lg bg-ink text-white px-3 h-8 grid place-items-center text-[13px] font-semibold">{arena!.mode === "showdown" ? "Watch" : "Join"}</span>
         </Link>
       )}
 

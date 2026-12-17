@@ -65,6 +65,13 @@ export function StudentGuide() {
           <li>Finish a bridge and the next one starts. The first team to build the target number of bridges wins. Every member of the winning teams earns class points.</li>
           <li>A teammate's phone died or they left? Anyone can tap <b>Re-deal cards</b> to share the remaining cards among the members who are still online.</li>
         </ul>
+        <p className="font-semibold text-ink">⚔️ Reward Showdown</p>
+        <ul>
+          <li>If two or more of you share the top CP in your class for a reward, a Showdown decides the one winner. Your lecturer runs it on the projector.</li>
+          <li>Only the tied students answer, on their phones. Everyone else watches and cheers.</li>
+          <li>A wrong answer puts you out. If everyone left is right, the slowest one is out. If nobody is right, nobody is out and a new question comes.</li>
+          <li>The last one standing wins the reward.</li>
+        </ul>
       </Item>
       <Item title="Plan, performance and resources">
         <ul>
@@ -104,6 +111,7 @@ export function LecturerGuide() {
           <li><b>Bridge Builder</b>: tap <b>Make teams</b> (random and even; tap again to re-mix), then <b>Start race</b>. The projector shows every team's bridge live. Late joiners go into the smallest team. The race ends when every team finishes, or when you tap End race.</li>
           <li>At the end, set the class points and tap <b>Give class points</b> (once per game). Quiz: top 3 + everyone with at least one correct answer. Tarik Tali: winning team +15 each, other team +5 each (with at least one correct answer); the duel winner's team counts as the winning team; if you end as a draw, everyone with a correct answer gets the winners' amount. Bridge Builder: every member of each team, by place (default 30 / 15 / 8 / 4). They count in the current reward round, as key-ins.</li>
           <li>Tap <b>Close game for students</b> when done.</li>
+          <li><b>⚔️ Reward Showdown (reward tie-break)</b>: started from <b>Rewards</b>, not from the Play tab. When a recorded round has two or more students sharing #1 in a class, the class shows an amber tie with a <b>Settle tie</b> button (choose a chapter or Mixed chapters). It opens the projector screen with the tied students as finalists. Tap anyone who isn't in class (before the first question) and they drop out. Then <b>Start the Showdown</b>: one approved Quiz question at a time, only the finalists answer on their phones; it reveals by itself when they've all answered or time is up. Wrong answers are out; if all are right, the slowest is out (equal times: nobody out); if nobody is right, nobody is out. Keep tapping <b>Next question</b> until one is left. The winner is saved as that class's only winner for the round, and the students' Rewards card shows them. No CP is given and nobody's score changes. <b>End without a winner</b> leaves the tie as it was, so you can settle it another day.</li>
         </ol>
         <p className="font-semibold text-ink">Good to know</p>
         <ul>
@@ -130,7 +138,7 @@ export function LecturerGuide() {
           <li>Automatic: first {CP.earlyN} on time +{CP.early}; late (≤1 day) {CP.late}; not submitted or more than 1 day late {CP.none}. Each automatic line can be adjusted.</li>
           <li><b>Class points</b>: approve students' requests, key in points for one or many students, view the leaderboard.</li>
           <li><b>Wheel of names</b>: spin to pick a student and give CP on the spot.</li>
-          <li><b>Rewards</b>: reward days per class (round = CP earned in that round; final = total). Students don't see the dates.</li>
+          <li><b>Rewards</b>: reward days per class (round = CP earned in that round; final = total). Students don't see the dates. When you record winners and two or more students share #1 in a class, tap <b>Settle tie</b> to run a Reward Showdown so the class has one winner. The Admin home shows a reminder while a tie is open.</li>
         </ul>
       </Item>
       <Item title="Timetable, absences and info">

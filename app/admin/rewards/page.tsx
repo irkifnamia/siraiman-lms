@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { Gift, Trophy } from "lucide-react";
-import { getClasses } from "@/lib/db";
+import { Gift, Swords, Trophy } from "lucide-react";
+import { db, getClasses } from "@/lib/db";
+import { ensureArena } from "@/lib/arena";
+import type { Winners } from "@/lib/showdown";
 import { leaders, rewardDays, roundWindow, type RewardDay } from "@/lib/cp";
 import { Badge, PageHeader, Section } from "@/components/ui";
 import { ConfirmButton } from "@/components/Confirm";
 import { RewardDayForm } from "@/components/RewardDayForm";
-import { deleteRewardDay, recordWinners } from "@/app/actions/admin";
+import { deleteRewardDay, recordWinners, startShowdown } from "@/app/actions/admin";
 
 const when = (n: number) => (n === 0 ? "Today" : n === 1 ? "Tomorrow" : n > 0 ? `In ${n} days` : `${-n} day${n === -1 ? "" : "s"} ago`);
 const fmt = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-MY", { timeZone: "UTC", day: "numeric", month: "short" });
@@ -26,15 +28,37 @@ function Leaders({ classes, lead }: { classes: string[]; lead: Record<string, { 
   );
 }
 
-export default async function Rewards() {
-  const [days, classes] = await Promise.all([rewardDays(), getClasses()]);
+/** A recorded class result: one winner, a settled tie, or an open tie with a Settle tie button. */
+function WinnerChip({ d, cls, w, chapters }: { d: RewardDay; cls: string; w: Winners[string]; chapters: string[] }) {
+  if (w.settled) return <span className="chip bg-emerald-50 text-emerald-800">{cls}: {w.names[0]} ({w.total}) · ⚔️ won the Showdown{w.tied ? ` vs ${w.tied.filter((n) => n !== w.names[0]).join(", ")}` : ""}</span>;
+  if (w.names.length < 2) return <span className="chip bg-slate-50 text-slate-700">{cls}: {w.names[0]} ({w.total})</span>;
+  return (
+    <form action={startShowdown} className="flex flex-wrap items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-200 px-2 py-1.5">
+      <input type="hidden" name="id" value={d.id} /><input type="hidden" name="cls" value={cls} />
+      <span className="text-[12px] text-amber-900"><b>{cls}</b>: tie between {w.names.join(", ")} ({w.total} CP)</span>
+      <select name="chapter" className="h-7 rounded-md border border-amber-200 bg-white px-1.5 text-[12px]" defaultValue="" title="Questions from">
+        <option value="">Mixed chapters</option>
+        {chapters.map((c) => <option key={c} value={c}>{c}</option>)}
+      </select>
+      <button className="h-7 px-2.5 rounded-md bg-amber-500 text-white text-[12px] font-semibold inline-flex items-center gap-1"><Swords size={13} /> Settle tie</button>
+    </form>
+  );
+}
+
+export default async function Rewards({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
+  const { err } = await searchParams;
+  await ensureArena();
+  const [days, classes, chapterRows] = await Promise.all([rewardDays(), getClasses(),
+    db()`SELECT chapter FROM arena_questions WHERE status = 'approved' GROUP BY chapter ORDER BY chapter`]);
+  const chapters = (chapterRows as { chapter: string }[]).map((r) => r.chapter);
   const next = days.find((d) => d.kind === "round" && d.daysLeft >= 0);
   const final = days.find((d) => d.kind === "final");
   const [roundLead, totalLead] = await Promise.all([next ? leaders(roundWindow(next)) : {}, leaders()]);
   const owed = days.filter((d) => d.daysLeft < 0 && !d.given);
   return (
     <>
-      <PageHeader title="Rewards" sub="Each round, the student with the most CP earned in that round wins (per class). Students don't see the dates." />
+      <PageHeader title="Rewards" sub="Each round, the student with the most CP earned in that round wins (per class). A tie is settled with a Reward Showdown. Students don't see the dates." />
+      {err && <p className="text-[12.5px] rounded-lg bg-rose-50 text-rose-800 px-3 py-2 mb-4">{err}</p>}
 
       {next && (
         <section className="graph-teal rounded-2xl text-white p-5 mb-3">
@@ -77,7 +101,7 @@ export default async function Rewards() {
               </div>
               {d.given && d.winners && (
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {Object.entries(d.winners as Record<string, any>).map(([c, w]) => <span key={c} className="chip bg-slate-50 text-slate-700">{c}: {w.names.join(", ")} ({w.total})</span>)}
+                  {Object.entries(d.winners as Winners).map(([c, w]) => <WinnerChip key={c} d={d} cls={c} w={w} chapters={chapters} />)}
                 </div>
               )}
               <div className="flex gap-4 mt-1.5 text-[12px]">
@@ -94,7 +118,7 @@ export default async function Rewards() {
       </Section>
 
       <Section title="Add a round"><div className="card p-3.5"><RewardDayForm /></div></Section>
-      <p className="text-[11.5px] text-slate-500">A round covers CP earned after the previous reward day up to the end of its own day. <Link href="/admin/cp" className="text-brand-700">Total CP leaderboard</Link></p>
+      <p className="text-[11.5px] text-slate-500">A round covers CP earned after the previous reward day up to the end of its own day. If two or more students share #1 in a class, tap <b>Settle tie</b> to run a Reward Showdown on the projector: only they answer, and the last one standing becomes the only winner. <Link href="/admin/cp" className="text-brand-700">Total CP leaderboard</Link></p>
     </>
   );
 }

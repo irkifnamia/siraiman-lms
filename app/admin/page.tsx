@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, AlertCircle, CalendarX2, Gift, Trophy, UserX } from "lucide-react";
+import { ChevronRight, AlertCircle, CalendarX2, Gift, Swords, Trophy, UserX } from "lucide-react";
 import { db } from "@/lib/db";
 import { driveConnected } from "@/lib/drive";
 import { Ring, greeting } from "@/components/ui";
@@ -8,6 +8,7 @@ import { owedCount } from "@/lib/absence";
 import { pendingNotes } from "@/lib/absenceNotes";
 import { pendingCp, rewardDays } from "@/lib/cp";
 import { WeekTable } from "@/components/WeekTable";
+import { openTies } from "@/lib/showdown";
 
 export default async function AdminHome() {
   const sql = db();
@@ -23,6 +24,7 @@ export default async function AdminHome() {
   const rNext = rdays.find((d) => d.daysLeft >= 0);
   const rDue = rNext && rNext.daysLeft <= 3 ? rNext : null;
   const rMissed = rdays.filter((d) => d.daysLeft < 0 && !d.given);
+  const rTies = rdays.flatMap((d) => (d.given ? openTies(d.winners).map((c) => `${d.kind === "final" ? "End of semester" : `Round ${d.no}`} · ${c}`) : []));
   const c = counts[0];
 
   return (
@@ -66,6 +68,14 @@ export default async function AdminHome() {
           <div className="size-9 rounded-lg bg-amber-400 text-white grid place-items-center shrink-0"><Gift size={18} /></div>
           <div className="flex-1 min-w-0 text-[13.5px]"><b className="text-ink">Record reward winners</b>
             <div className="text-[11.5px] text-slate-600">{rMissed.map((d) => (d.kind === "final" ? `End of semester (${d.label})` : `Round ${d.no} (${d.label})`)).join(", ")}</div></div>
+          <ChevronRight size={16} className="text-slate-400" />
+        </Link>
+      )}
+      {rTies.length > 0 && (
+        <Link href="/admin/rewards" className="row card flex items-center gap-3 px-3.5 py-3 mb-3 border-amber-300 bg-amber-50">
+          <div className="size-9 rounded-lg bg-amber-400 text-white grid place-items-center shrink-0"><Swords size={18} /></div>
+          <div className="flex-1 min-w-0 text-[13.5px]"><b className="text-ink">Settle reward tie{rTies.length > 1 ? "s" : ""} with a Showdown</b>
+            <div className="text-[11.5px] text-slate-600">{rTies.join(", ")}</div></div>
           <ChevronRight size={16} className="text-slate-400" />
         </Link>
       )}

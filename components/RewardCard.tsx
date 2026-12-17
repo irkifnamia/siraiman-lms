@@ -22,7 +22,9 @@ export function RewardCard({ cls, round, sid, last }: { cls: string; round: any[
       <span className="flex-1 min-w-0">
         <span className="block text-[13.5px] font-semibold text-ink">{round ? `Top CP this round in ${cls} wins a reward` : "Reward rounds"}</span>
         {line && <span className="block text-[12px] text-slate-600">{line}</span>}
-        {won && <span className="block text-[11.5px] text-amber-800 mt-0.5">Round {last!.no} winner{won.names.length > 1 ? "s" : ""}: <b>{won.names.join(", ")}</b> 🎉</span>}
+        {won && (won.names.length > 1 && !won.settled
+          ? <span className="block text-[11.5px] text-amber-800 mt-0.5">Round {last!.no}: tie between <b>{won.names.join(", ")}</b>. A Showdown in class decides the winner ⚔️</span>
+          : <span className="block text-[11.5px] text-amber-800 mt-0.5">Round {last!.no} winner: <b>{won.names[0]}</b> 🎉{won.settled ? " (won the Showdown)" : ""}</span>)}
       </span>
     </Link>
   );

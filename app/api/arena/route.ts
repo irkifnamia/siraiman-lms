@@ -4,6 +4,7 @@ import { actingStudent, getSession, isAdmin } from "@/lib/auth";
 import { GRACE, getRoom, leaderboard, openRoomFor, questionAt, score, type Room } from "@/lib/arena";
 import * as bridge from "@/lib/bridge";
 import * as tug from "@/lib/tug";
+import * as showdown from "@/lib/showdown";
 
 export const dynamic = "force-dynamic";
 const json = (d: any, status = 200) => NextResponse.json(d, { status, headers: { "Cache-Control": "no-store" } });
@@ -17,6 +18,7 @@ export async function GET(req: NextRequest) {
     const r = await getRoom(roomId);
     if (!r) return json({ error: "Game not found" }, 404);
     if (r.mode === "tug") return json({ ...(await hostView(r)), tug: await tug.tugInfo(r) });
+    if (r.mode === "showdown") return json({ ...(await hostView(r)), players: [], showdown: await showdown.view(r) });
     return json(r.mode === "bridge" ? await bridge.hostView(r) : await hostView(r));
   }
   const s = await actingStudent();
@@ -24,6 +26,9 @@ export async function GET(req: NextRequest) {
   const r = await openRoomFor(s.cls!);
   if (!r) return json({ room: null, now: Date.now() });
   if (r.mode === "tug") return json({ ...(await studentView(r, s.sid)), tug: await tug.tugInfo(r, s.sid) });
+  // Showdown: the whole class watches without joining; only the finalists answer.
+  if (r.mode === "showdown") return json({ now: Date.now(), room: { id: r.id, title: r.title, status: r.status, mode: r.mode, index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at },
+    joined: true, showdown: await showdown.view(r, s.sid) });
   return json(r.mode === "bridge" ? await bridge.studentView(r, s.sid) : await studentView(r, s.sid));
 }
 
@@ -72,7 +77,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const op = String(body.op || "");
 
-  if (op === "join" || op === "answer" || op === "tap" || op === "reshuffle" || op === "duelAnswer") {
+  if (op === "join" || op === "answer" || op === "tap" || op === "reshuffle" || op === "duelAnswer" || op === "sdAnswer") {
     const s = await actingStudent();
     if (!s) return json({ error: "Please log in again." }, 401);
     if (s.preview) return json({ error: "Student view is read-only." }, 403);
@@ -85,6 +90,12 @@ export async function POST(req: NextRequest) {
       if (r.mode === "tug") await tug.placeTug(r, s.sid);
       return json({ ok: true });
     }
+    if (op === "sdAnswer") {
+      if (r.mode !== "showdown") return json({ error: "No Showdown in this game." }, 409);
+      const e = await showdown.answer(r, s.sid, Number(body.index), Number(body.choice));
+      return e ? json({ error: e }, 409) : json({ ok: true });
+    }
+    if (r.mode === "showdown") return json({ error: "Only the finalists answer in the Showdown." }, 409);
     if (op === "duelAnswer") {
       if (r.mode !== "tug") return json({ error: "No duel in this game." }, 409);
       const e = await tug.duelAnswer(r, s.sid, Number(body.choice));
@@ -134,6 +145,19 @@ export async function POST(req: NextRequest) {
         return json({ ok: true, given: await bridge.awardTeams(r, pts) });
       }
     }
+  }
+
+  if (r.mode === "showdown") {
+    let e: string | void = undefined;
+    switch (op) {
+      case "start": case "next": e = await showdown.nextQuestion(r); break;
+      case "reveal": await showdown.reveal(r); break;
+      case "absent": e = await showdown.toggleAbsent(r, Number(body.sid)); break;
+      case "end": await showdown.end(r); break;
+      case "close": await db()`UPDATE arena_rooms SET status = 'closed' WHERE id = ${r.id}`; break;
+      default: return json({ error: "Unknown action" }, 400);
+    }
+    return e ? json({ error: e }, 409) : json({ ok: true });
   }
 
   if (r.mode === "tug") {

@@ -7,6 +7,8 @@ import { BRAND } from "@/lib/brand";
 import { OPT_COLORS } from "@/lib/arenaUi";
 import { BridgeHost } from "@/components/Bridge";
 import { TugBoard, TugDuel, TugFinal, TugLobby, type TugInfo } from "@/components/Tug";
+import { ShowdownHost } from "@/components/Showdown";
+import type { ShowdownView } from "@/lib/showdown";
 
 const L = ["A", "B", "C", "D"];
 
@@ -63,9 +65,10 @@ export function ArenaHost({ roomId }: { roomId: number }) {
   const room = v?.room, q = v?.question;
   const remaining = room?.status === "question" && room.startedAt && q
     ? Math.max(0, q.limit - (now + offset.current - new Date(room.startedAt).getTime()) / 1000) : null;
-  const bridge = v?.room.mode === "bridge";
+  const sdw: ShowdownView | null = v?.room.mode === "showdown" ? (v as any).showdown : null;
+  const bridge = v?.room.mode === "bridge" || !!sdw; // the generic quiz screens below are for Quiz and Tarik Tali only
   const tg: TugInfo | null = v?.room.mode === "tug" ? (v as any).tug : null;
-  const joined = bridge ? Number((v as any)?.players ?? 0) : v?.players.length ?? 0;
+  const joined = sdw ? sdw.finalists.filter((f) => f.out === null).length : bridge ? Number((v as any)?.players ?? 0) : v?.players.length ?? 0;
 
   // Show the answer by itself when time runs out or everyone has answered.
   useEffect(() => {
@@ -87,7 +90,7 @@ export function ArenaHost({ roomId }: { roomId: number }) {
           {!big && <Link href="/admin/arena" className="btn-ghost px-2" title="Back"><ArrowLeft size={17} /></Link>}
           <img src={BRAND.logo("logo-128.png")} alt="" className="size-9 rounded-full" />
           <div className="min-w-0 flex-1">
-            <div className="font-bold text-ink text-[clamp(15px,1.6vw,28px)] leading-tight truncate">{bridge ? "🌉 Bridge Builder" : tg ? "🪢 Tarik Tali" : "Class Clash"} · {room.title}</div>
+            <div className="font-bold text-ink text-[clamp(15px,1.6vw,28px)] leading-tight truncate">{sdw ? "⚔️ Reward Showdown" : bridge ? "🌉 Bridge Builder" : tg ? "🪢 Tarik Tali" : "Class Clash"} · {room.title}</div>
             <div className="text-slate-500 text-[clamp(12px,1vw,18px)]">{room.cls}{!bridge && room.status !== "lobby" && room.status !== "ended" && room.status !== "closed" && room.status !== "duel" ? ` · Question ${room.index + 1} of ${room.total}` : ""}</div>
           </div>
           <span className="inline-flex items-center gap-1.5 text-slate-600 text-[clamp(13px,1.2vw,22px)] num"><Users size={18} /> {joined}</span>
@@ -95,7 +98,8 @@ export function ArenaHost({ roomId }: { roomId: number }) {
         </div>
         {err && <div className="mb-2 text-[13px] text-rose-600">{err}</div>}
 
-        {bridge && <BridgeHost v={v as any} act={act} busy={busy} now={now + offset.current} />}
+        {sdw && <ShowdownHost room={room} s={sdw} act={act} busy={busy} now={now + offset.current} />}
+        {bridge && !sdw && <BridgeHost v={v as any} act={act} busy={busy} now={now + offset.current} />}
 
         {!bridge && room.status === "lobby" && (
           <div className="flex-1 flex flex-col items-center justify-center text-center gap-[2vw] py-6">
