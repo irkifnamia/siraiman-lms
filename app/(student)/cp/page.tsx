@@ -33,16 +33,17 @@ export default async function ClassPoints() {
             <p className="text-[12px] text-brand-100">of {me?.of ?? board.length} in {s.cls}</p>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-2 mt-4 text-[11.5px] text-brand-100">
-          <div className="rounded-lg bg-white/10 px-2.5 py-2"><b className="block text-white text-[15px] num">{sign(me?.auto ?? 0)}</b>Tasks</div>
-          <div className="rounded-lg bg-white/10 px-2.5 py-2"><b className="block text-white text-[15px] num">{sign(me?.involve ?? 0)}</b>Involvement</div>
-          <div className="rounded-lg bg-white/10 px-2.5 py-2"><b className="block text-white text-[15px] num">{sign(me?.manual ?? 0)}</b>From {BRAND.teacher}</div>
+        <div className="grid grid-cols-4 gap-1.5 mt-4 text-[11px] text-brand-100">
+          <div className="rounded-lg bg-white/10 px-2 py-2"><b className="block text-white text-[15px] num">{sign(me?.auto_assess ?? 0)}</b>Assessments</div>
+          <div className="rounded-lg bg-white/10 px-2 py-2"><b className="block text-white text-[15px] num">{sign(me?.auto_task ?? 0)}</b>Tasks</div>
+          <div className="rounded-lg bg-white/10 px-2 py-2"><b className="block text-white text-[15px] num">{sign(me?.involve ?? 0)}</b>Class</div>
+          <div className="rounded-lg bg-white/10 px-2 py-2"><b className="block text-white text-[15px] num">{sign(me?.manual ?? 0)}</b>From {BRAND.teacher}</div>
         </div>
       </section>
 
       <Section title="How to earn points">
         <ul className="card divide-y divide-slate-100 text-[12.5px]">
-          <li className="flex justify-between px-3.5 py-2"><span>Among the first {CP.earlyN} in your class to submit</span>{pts(CP.early)}</li>
+          <li className="flex justify-between px-3.5 py-2"><span>Among the first {CP.earlyN} in your class to submit a task or assessment</span>{pts(CP.early)}</li>
           <li className="flex justify-between px-3.5 py-2"><span>Late, up to 1 day after the deadline</span>{pts(CP.late)}</li>
           <li className="flex justify-between px-3.5 py-2"><span>No submission, or more than 1 day late</span>{pts(CP.none)}</li>
           <li className="flex justify-between px-3.5 py-2"><span>Taking part in class (request below)</span><span className="text-slate-500">{BRAND.teacher} decides</span></li>
@@ -82,7 +83,7 @@ export default async function ClassPoints() {
               <div key={i} className="flex items-center gap-3 px-3.5 py-2.5">
                 <div className="min-w-0 flex-1">
                   <div className="text-[13px] truncate">{h.title}</div>
-                  <div className="text-[11px] text-slate-400">{h.src === "task" || h.src === "assessment" ? `${SRC[h.src]} · ${h.why}` : h.why}{h.at && ` · ${fmtDate(h.at)}`}</div>
+                  <div className="text-[11px] text-slate-400">{h.src === "task" || h.src === "assessment" ? `${SRC[h.cat === "assessment" ? "assessment" : h.src]} · ${h.why}` : h.why}{h.at && ` · ${fmtDate(h.at)}`}</div>
                   {h.remark && <div className="text-[11.5px] text-slate-500 mt-0.5">{BRAND.teacher}: {h.remark}</div>}
                 </div>
                 {pts(h.points)}

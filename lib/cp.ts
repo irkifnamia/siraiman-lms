@@ -13,12 +13,13 @@ export const SUB_STATUS: Record<string, { label: string; pts: number }> = {
  * Automatic CP from tasks and assessments, one row per student per item that earns or loses points.
  * Tasks: late (up to 1 day after the deadline) -20; not submitted, or more than 1 day late, -30;
  * first 5 on-time submissions in each class +20. A resubmission moves the student's time, so turns recalculate.
- * Assessments: the lecturer sets each student's submission (First 5 / Late / Not submitted) on the mark sheet.
+ * Assessments run in the app follow the task rules (cat = 'assessment', src stays 'task' so cp_adjust keys don't change).
+ * Assessments run outside the app: the lecturer sets each student's submission (First 5 / Late / Not submitted) on the mark sheet.
  */
 const AUTO = `
-  WITH t AS (SELECT id, title, due_at, class_code FROM assignments WHERE published),
+  WITH t AS (SELECT id, title, due_at, class_code, category FROM assignments WHERE published),
   x AS (
-    SELECT s.id AS student_id, s.class_code, t.id AS item_id, t.title, t.due_at, sb.submitted_at,
+    SELECT s.id AS student_id, s.class_code, t.id AS item_id, t.title, t.due_at, t.category, sb.submitted_at,
       CASE WHEN sb.id IS NOT NULL AND (t.due_at IS NULL OR sb.submitted_at <= t.due_at)
         THEN row_number() OVER (PARTITION BY t.id, s.class_code, (sb.id IS NOT NULL AND (t.due_at IS NULL OR sb.submitted_at <= t.due_at)) ORDER BY sb.submitted_at) END AS turn
     FROM students s JOIN t ON t.class_code IS NULL OR t.class_code = s.class_code
@@ -34,28 +35,30 @@ const AUTO = `
            WHEN submitted_at > due_at + interval '1 day' THEN 'More than 1 day late (counts as not submitted)'
            WHEN submitted_at > due_at THEN 'Late (within 1 day)'
            WHEN turn <= ${CP.earlyN} THEN 'Submitted ' || CASE turn WHEN 1 THEN '1st' WHEN 2 THEN '2nd' WHEN 3 THEN '3rd' ELSE turn || 'th' END END AS why,
-      CASE WHEN submitted_at IS NULL THEN due_at + interval '1 day' ELSE submitted_at END AS at
+      CASE WHEN submitted_at IS NULL THEN due_at + interval '1 day' ELSE submitted_at END AS at,
+      category AS cat
     FROM x),
   asm AS (
     SELECT m.student_id, 'assessment' AS src, a.id AS item_id, a.title,
       CASE m.sub_status WHEN 'top5' THEN ${CP.early} WHEN 'late' THEN ${CP.late} WHEN 'none' THEN ${CP.none} END AS points,
       CASE m.sub_status WHEN 'top5' THEN 'First 5 to submit' WHEN 'late' THEN 'Late submission' WHEN 'none' THEN 'Not submitted' END AS why,
-      coalesce(a.held_on::timestamptz, m.updated_at) AS at
+      coalesce(a.held_on::timestamptz, m.updated_at) AS at,
+      'assessment' AS cat
     FROM assessment_marks m JOIN assessments a ON a.id = m.assessment_id JOIN students s ON s.id = m.student_id
     WHERE s.active AND m.sub_status IS NOT NULL),
   u AS (SELECT * FROM task WHERE points IS NOT NULL UNION ALL SELECT * FROM asm)
   SELECT u.student_id, u.src, u.item_id, u.title, coalesce(j.points, u.points) AS points,
     CASE WHEN j.points IS NULL THEN u.why ELSE u.why || ' · adjusted' || coalesce(': ' || j.note, '') END AS why,
-    u.at, u.points AS auto_points, (j.points IS NOT NULL) AS adjusted
+    u.at, u.points AS auto_points, (j.points IS NOT NULL) AS adjusted, u.cat
   FROM u LEFT JOIN cp_adjust j ON j.student_id = u.student_id AND j.src = u.src AND j.item_id = u.item_id`;
 
 /** Every CP line for one student, newest first. */
 export async function cpHistory(sid: number) {
   return db().query(`
-    SELECT src, item_id, title, why, points, at, NULL::int AS id, NULL AS status, NULL AS remark, auto_points, adjusted, NULL AS class_date FROM (${AUTO}) a WHERE student_id = $1
+    SELECT src, item_id, title, why, points, at, NULL::int AS id, NULL AS status, NULL AS remark, auto_points, adjusted, NULL AS class_date, cat FROM (${AUTO}) a WHERE student_id = $1
     UNION ALL
     SELECT kind, NULL, reason, CASE kind WHEN 'request' THEN 'Class involvement' ELSE 'Added by ' || $2::text END,
-      points, coalesce(class_date::timestamptz, created_at), id, status, remark, NULL::int, false, to_char(class_date,'YYYY-MM-DD')
+      points, coalesce(class_date::timestamptz, created_at), id, status, remark, NULL::int, false, to_char(class_date,'YYYY-MM-DD'), 'cp'
     FROM cp_entries WHERE student_id = $1
     ORDER BY at DESC NULLS LAST`, [sid, BRAND.teacher]);
 }
@@ -68,12 +71,14 @@ const IN_WIN = (col: string) => `($2::date IS NULL OR ${col} >= (($2::date + 1):
 /** Totals per student (optionally one class, optionally one round), ranked within class. */
 export async function cpBoard(cls = "", win: Window = { from: null, to: null }) {
   return db().query(`
-    WITH a AS (SELECT student_id, sum(points)::int AS pts FROM (${AUTO}) z WHERE ${IN_WIN("at")} GROUP BY 1),
+    WITH a AS (SELECT student_id, sum(points)::int AS pts, coalesce(sum(points) FILTER (WHERE cat = 'task'),0)::int AS tk,
+        coalesce(sum(points) FILTER (WHERE cat = 'assessment'),0)::int AS asm
+      FROM (${AUTO}) z WHERE ${IN_WIN("at")} GROUP BY 1),
     e AS (SELECT student_id, sum(points) FILTER (WHERE kind='request')::int AS inv, sum(points) FILTER (WHERE kind='manual')::int AS man
           FROM cp_entries WHERE status = 'approved'
             AND ${IN_WIN("coalesce(class_date::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur', created_at)")} GROUP BY 1)
     SELECT s.id, s.nickname, s.full_name, s.matric, s.class_code,
-      coalesce(a.pts,0) AS auto, coalesce(e.inv,0) AS involve, coalesce(e.man,0) AS manual,
+      coalesce(a.pts,0) AS auto, coalesce(a.tk,0) AS auto_task, coalesce(a.asm,0) AS auto_assess, coalesce(e.inv,0) AS involve, coalesce(e.man,0) AS manual,
       coalesce(a.pts,0) + coalesce(e.inv,0) + coalesce(e.man,0) AS total,
       rank() OVER (PARTITION BY s.class_code ORDER BY coalesce(a.pts,0) + coalesce(e.inv,0) + coalesce(e.man,0) DESC) AS rank,
       count(*) OVER (PARTITION BY s.class_code) AS of

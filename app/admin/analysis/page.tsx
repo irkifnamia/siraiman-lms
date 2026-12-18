@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Download, Trophy, TriangleAlert } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
-import { leaderboard, markedRows } from "@/lib/analysis";
+import { itemsOf, leaderboard, markedRows } from "@/lib/analysis";
+import { CATEGORIES, asCategory, itemHref } from "@/lib/work";
+import { cpBoard, sign } from "@/lib/cp";
 import { BANDS, describe, gradeOf, r1 } from "@/lib/stats";
 import { titleCase } from "@/lib/format";
 import { Badge, Card, Empty, PageHeader, Section, Stat, gradeTone } from "@/components/ui";
@@ -10,60 +12,73 @@ import { AutoSelect } from "@/components/AutoSelect";
 
 const PASS = 50;
 
-export default async function Analysis({ searchParams }: { searchParams: Promise<{ class?: string; task?: string; ret?: string }> }) {
-  const { class: cls = "", task: taskQ = "", ret = "" } = await searchParams;
-  const taskId = taskQ ? Number(taskQ) : null;
+export default async function Analysis({ searchParams }: { searchParams: Promise<{ class?: string; item?: string; ret?: string; cat?: string }> }) {
+  const { class: cls = "", item: itemQ = "", ret = "", cat: catQ } = await searchParams;
+  const cat = asCategory(catQ);
+  const classes = await getClasses();
+  const qs = (o: Record<string, string>) => "?" + new URLSearchParams({ cat, class: cls, item: itemQ, ret, ...o }).toString();
+  const chip = (on: boolean) => `px-3 h-7 rounded-full text-[12px] border inline-flex items-center whitespace-nowrap ${on ? "bg-brand-600 border-brand-600 text-white" : "bg-white border-slate-200 text-slate-600"}`;
+  const catTabs = (
+    <div className="grid grid-cols-3 gap-1 p-1 mb-3 rounded-xl bg-slate-100">
+      {CATEGORIES.map((c) => (
+        <Link key={c.key} href={`?${new URLSearchParams({ cat: c.key, class: cls })}`}
+          className={`h-8 rounded-lg grid place-items-center text-[12.5px] font-semibold ${cat === c.key ? "bg-white text-brand-700 shadow-sm" : "text-slate-500"}`}>{c.label}</Link>
+      ))}
+    </div>
+  );
+  const classChips = (
+    <div className="flex gap-1.5 overflow-x-auto pb-1 mb-2 -mx-1 px-1">
+      <Link href={qs({ class: "" })} className={chip(!cls)}>All classes</Link>
+      {classes.map((c) => <Link key={c} href={qs({ class: c })} className={chip(cls === c)}>{c}</Link>)}
+    </div>
+  );
+  if (cat === "cp") return <CpAnalysis cls={cls} catTabs={catTabs} classChips={classChips} />;
+
   const returnedOnly = ret === "1";
-  const [classes, tasks, rows] = await Promise.all([
-    getClasses(),
-    db()`SELECT id, title, kind, class_code, max_mark::float AS max_mark FROM assignments ORDER BY due_at NULLS LAST, id`,
-    markedRows(returnedOnly),
-  ]);
+  const noun = cat === "assessment" ? "assessment" : "task";
+  const [tasks, rows] = await Promise.all([itemsOf(cat), markedRows(returnedOnly, cat)]);
   const visibleTasks = tasks.filter((t) => !cls || !t.class_code || t.class_code === cls);
-  const task = taskId ? tasks.find((t) => t.id === taskId) : null;
-  const board = leaderboard(rows, { cls, task: taskId });
+  const task = itemQ ? tasks.find((t) => t.item === itemQ) : null;
+  const taskId = task ? task.item : null;
+  const board = leaderboard(rows, { cls, item: taskId });
   const st = describe(board.map((b) => b.score));
   const passRate = board.length ? Math.round((board.filter((b) => b.score >= PASS).length / board.length) * 100) : null;
   const dist = BANDS.map((b) => ({ ...b, n: board.filter((x) => gradeOf(x.score) === b.g).length }));
   const maxBin = Math.max(1, ...dist.map((d) => d.n));
 
   const classCmp = !cls ? classes.map((c) => {
-    const lb = leaderboard(rows, { cls: c, task: taskId });
+    const lb = leaderboard(rows, { cls: c, item: taskId });
     const d = describe(lb.map((x) => x.score));
     return { c, d, top: lb[0], pass: lb.length ? Math.round((lb.filter((x) => x.score >= PASS).length / lb.length) * 100) : null };
   }) : [];
 
   const taskCmp = !taskId ? visibleTasks.map((t) => {
-    const pcts = rows.filter((x) => x.assignment_id === t.id && (!cls || x.class_code === cls)).map((x) => Number(x.pct));
+    const pcts = rows.filter((x) => x.item === t.item && (!cls || x.class_code === cls)).map((x) => Number(x.pct));
     const d = describe(pcts);
     return { t, d, pass: pcts.length ? Math.round((pcts.filter((p) => p >= PASS).length / pcts.length) * 100) : null };
   }).filter((x) => x.d) : [];
 
-  const qs = (o: Record<string, string>) => "?" + new URLSearchParams({ class: cls, task: taskQ, ret, ...o }).toString();
-  const chip = (on: boolean) => `px-3 h-7 rounded-full text-[12px] border inline-flex items-center whitespace-nowrap ${on ? "bg-brand-600 border-brand-600 text-white" : "bg-white border-slate-200 text-slate-600"}`;
   const medal = ["🥇", "🥈", "🥉"];
-  const scopeLabel = `${task ? task.title : "All tasks (average %)"} · ${cls || "All classes"}`;
+  const scopeLabel = `${task ? task.title : `All ${noun}s (average %)`} · ${cls || "All classes"}`;
 
   return (
     <>
       <PageHeader title="Analysis" sub={scopeLabel}
-        action={<a href={`/api/export?type=leaderboard&class=${cls}&task=${taskQ}&ret=${ret}`} className="btn-outline px-2.5" title="Export leaderboard CSV"><Download size={15} /></a>} />
+        action={<a href={`/api/export?type=leaderboard&cat=${cat}&class=${cls}&item=${taskId ?? ""}&ret=${ret}`} className="btn-outline px-2.5" title="Export leaderboard CSV"><Download size={15} /></a>} />
 
-      <div className="flex gap-1.5 overflow-x-auto pb-1 mb-2 -mx-1 px-1">
-        <Link href={qs({ class: "" })} className={chip(!cls)}>All classes</Link>
-        {classes.map((c) => <Link key={c} href={qs({ class: c })} className={chip(cls === c)}>{c}</Link>)}
-      </div>
+      {catTabs}
+      {classChips}
       <div className="flex gap-2 mb-5">
         <Suspense>
-          <AutoSelect name="task" value={taskQ} className="input flex-1 min-w-0"
-            options={[["", "All tasks · overall average"], ...visibleTasks.map((t) => [String(t.id), `${t.title} (${t.kind}${t.class_code ? " · " + t.class_code : ""})`] as [string, string])]} />
+          <AutoSelect name="item" value={taskId ?? ""} className="input flex-1 min-w-0"
+            options={[["", `All ${noun}s · overall average`], ...visibleTasks.map((t) => [t.item, `${t.title} (${cat === "assessment" ? (t.mode === "app" ? "in app · " : "marks only · ") : ""}${t.kind}${t.class_code ? " · " + t.class_code : ""})`] as [string, string])]} />
         </Suspense>
-        <Link href={qs({ ret: returnedOnly ? "" : "1" })} className={`btn-outline shrink-0 ${returnedOnly ? "!border-brand-400 !text-brand-700" : ""}`} title="Only count marks already returned to students">
-          {returnedOnly ? "Returned only" : "All marks"}
+        <Link href={qs({ ret: returnedOnly ? "" : "1" })} className={`btn-outline shrink-0 ${returnedOnly ? "!border-brand-400 !text-brand-700" : ""}`} title="Only count marks students can already see (returned, or shown to students)">
+          {returnedOnly ? "Visible only" : "All marks"}
         </Link>
       </div>
 
-      {!st ? <Empty text="No marks yet for this selection. Enter marks under Tasks → Mark & return." /> : (
+      {!st ? <Empty text={cat === "assessment" ? "No assessment marks yet for this selection. Mark in-app assessments under Mark & return, or key in marks on a marks-only assessment." : "No marks yet for this selection. Enter marks under Tasks → Mark & return."} /> : (
         <>
           <div className="grid grid-cols-3 md:grid-cols-6 gap-2.5 mb-6">
             <Stat label="Students" value={st.n} />
@@ -127,14 +142,14 @@ export default async function Analysis({ searchParams }: { searchParams: Promise
           </div>
 
           {taskCmp.length > 0 && (
-            <Section title="Task performance · hardest first">
+            <Section title={`${cat === "assessment" ? "Assessment" : "Task"} performance · hardest first`}>
               <Card className="overflow-x-auto">
                 <table className="w-full text-[12.5px]">
-                  <thead className="bg-slate-50"><tr><th className="th">Task</th><th className="th text-right">n</th><th className="th text-right">Mean %</th><th className="th text-right">High</th><th className="th text-right">Low</th><th className="th text-right">Pass</th></tr></thead>
+                  <thead className="bg-slate-50"><tr><th className="th">{cat === "assessment" ? "Assessment" : "Task"}</th><th className="th text-right">n</th><th className="th text-right">Mean %</th><th className="th text-right">High</th><th className="th text-right">Low</th><th className="th text-right">Pass</th></tr></thead>
                   <tbody>
                     {[...taskCmp].sort((a, b) => a.d!.mean - b.d!.mean).map(({ t, d, pass }) => (
-                      <tr key={t.id} className="hover:bg-slate-50/60">
-                        <td className="td"><Link href={qs({ task: String(t.id) })} className="font-medium hover:text-brand-700">{t.title}</Link><div className="text-[11px] text-slate-400">{t.kind} · {t.class_code || "All classes"}</div></td>
+                      <tr key={t.item} className="hover:bg-slate-50/60">
+                        <td className="td"><Link href={qs({ item: t.item })} className="font-medium hover:text-brand-700">{t.title}</Link><div className="text-[11px] text-slate-400">{cat === "assessment" && (t.mode === "app" ? "In app · " : "Marks only · ")}{t.kind} · {t.class_code || "All classes"} · <Link href={itemHref(t.item)} className="hover:text-brand-700">open</Link></div></td>
                         <td className="td text-right tabular-nums">{d!.n}</td>
                         <td className={`td text-right tabular-nums font-semibold ${d!.mean < PASS ? "text-rose-600" : "text-brand-700"}`}>{r1(d!.mean)}</td>
                         <td className="td text-right tabular-nums">{r1(d!.max)}</td>
@@ -153,7 +168,7 @@ export default async function Analysis({ searchParams }: { searchParams: Promise
               <table className="w-full text-[13px]">
                 <thead className="bg-slate-50"><tr>
                   <th className="th w-12">Rank</th><th className="th">Student</th>
-                  {task ? <th className="th text-right">Mark</th> : <th className="th text-right">Tasks</th>}
+                  {task ? <th className="th text-right">Mark</th> : <th className="th text-right">{cat === "assessment" ? "Counted" : "Tasks"}</th>}
                   <th className="th text-right">%</th><th className="th text-center">Grade</th>
                 </tr></thead>
                 <tbody>
@@ -189,6 +204,44 @@ export default async function Analysis({ searchParams }: { searchParams: Promise
             </Section>
           )}
         </>
+      )}
+    </>
+  );
+}
+
+/** Class points leaderboard (same totals as Class points → Leaderboard), split by where the points came from. */
+async function CpAnalysis({ cls, catTabs, classChips }: { cls: string; catTabs: React.ReactNode; classChips: React.ReactNode }) {
+  const rows = await cpBoard(cls) as any[];
+  const medal = ["🥇", "🥈", "🥉"];
+  const pts = (n: number) => <span className={`num ${n > 0 ? "text-emerald-700" : n < 0 ? "text-rose-600" : "text-slate-400"}`}>{sign(n)}</span>;
+  return (
+    <>
+      <PageHeader title="Analysis" sub={`Class points · ${cls || "All classes"}`}
+        action={<a href={`/api/export?type=leaderboard&cat=cp&class=${cls}`} className="btn-outline px-2.5" title="Export leaderboard CSV"><Download size={15} /></a>} />
+      {catTabs}
+      {classChips}
+      {!rows.length ? <Empty text="No students yet." /> : (
+        <Section title={`Leaderboard · ${rows.length}`} action={<Link href="/admin/cp" className="text-[12px] text-brand-700 font-medium">Manage class points</Link>}>
+          <Card className="overflow-x-auto">
+            <table className="w-full text-[12.5px]">
+              <thead className="bg-slate-50"><tr>
+                <th className="th w-12">Rank</th><th className="th">Student</th>
+                <th className="th text-right">Tasks</th><th className="th text-right">Assess.</th><th className="th text-right">Class</th><th className="th text-right">Added</th><th className="th text-right">Total</th>
+              </tr></thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className={Number(r.rank) <= 3 && r.total > 0 ? "bg-brand-50/50" : "hover:bg-slate-50/60"}>
+                    <td className="td font-semibold tabular-nums">{Number(r.rank) <= 3 && r.total > 0 ? <span className="text-[16px]">{medal[Number(r.rank) - 1]}</span> : r.rank}</td>
+                    <td className="td"><Link href={`/admin/students/${r.id}`} className="font-medium hover:text-brand-700">{titleCase(r.nickname)}</Link><div className="text-[11px] text-slate-400">{r.class_code} · {r.matric}</div></td>
+                    <td className="td text-right">{pts(r.auto_task)}</td><td className="td text-right">{pts(r.auto_assess)}</td><td className="td text-right">{pts(r.involve)}</td><td className="td text-right">{pts(r.manual)}</td>
+                    <td className="td text-right tabular-nums font-semibold text-brand-700">{r.total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+          <p className="text-[11.5px] text-slate-500 mt-2">Ranks are within each class. Tasks and Assess. = automatic points (first 5, late, not submitted). Class = approved involvement requests. Added = your key-ins.</p>
+        </Section>
       )}
     </>
   );

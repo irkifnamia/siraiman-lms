@@ -71,6 +71,12 @@ CREATE TABLE IF NOT EXISTS assignments (
   protected BOOLEAN NOT NULL DEFAULT false, -- attachment shown only in the in-app viewer (no download, watermarked)
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS scheme_url TEXT;  -- marking scheme (lecturer only)
+-- Student work comes in three categories: Assessment, Task and CP (class points).
+-- category 'assessment' = an assessment run in the app like a task (submission, scheme, marking, return).
+-- Assessments run outside the app (marks keyed in only) live in the assessments table below.
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'task'; -- task / assessment
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS weight NUMERIC;                       -- % of course mark (assessments, optional)
 
 CREATE TABLE IF NOT EXISTS submissions (
   id SERIAL PRIMARY KEY,
@@ -137,7 +143,8 @@ CREATE TABLE IF NOT EXISTS info_responses (
   UNIQUE (request_id, student_id)
 );
 
--- Assessments: marks entered by the lecturer outside of Tasks (individual/group assignments, etc.)
+-- Assessments run outside the app: the lecturer only keys in marks (AMAT, UPS, PSPM, group work...).
+-- Assessments run in the app are rows in assignments with category = 'assessment'.
 CREATE TABLE IF NOT EXISTS assessments (
   id SERIAL PRIMARY KEY,
   title TEXT NOT NULL,

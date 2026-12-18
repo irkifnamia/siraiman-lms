@@ -87,26 +87,31 @@ export async function saveAssignment(_: any, fd: FormData) {
   } catch (e: any) {
     return { error: e.message };
   }
+  const category = str(fd, "category") === "assessment" ? "assessment" : "task";
+  const weight = category === "assessment" ? num(fd, "weight") : null;
+  if (weight !== null && (weight < 0 || weight > 100)) return { error: "Weight must be between 0 and 100%." };
   const v = {
-    description: str(fd, "description"), kind: str(fd, "kind") || "Tutorial", cls: str(fd, "class_code"),
+    description: str(fd, "description"), kind: str(fd, "kind") || (category === "assessment" ? "Test" : "Tutorial"), cls: str(fd, "class_code"),
     due: fromLocalInput(str(fd, "due_at")), max: num(fd, "max_mark") ?? 100, published: fd.get("published") === "on", prot: fd.get("protected") === "on",
   };
   let aid = id;
   if (id) {
-    await db()`UPDATE assignments SET title=${title}, description=${v.description}, kind=${v.kind}, class_code=${v.cls}, due_at=${v.due}, max_mark=${v.max}, attachment_url=${att}, scheme_url=${scheme}, published=${v.published}, protected=${v.prot} WHERE id=${id}`;
+    await db()`UPDATE assignments SET title=${title}, description=${v.description}, kind=${v.kind}, class_code=${v.cls}, due_at=${v.due}, max_mark=${v.max}, attachment_url=${att}, scheme_url=${scheme}, published=${v.published}, protected=${v.prot}, category=${category}, weight=${weight} WHERE id=${id}`;
   } else {
-    const r = await db()`INSERT INTO assignments(title, description, kind, class_code, due_at, max_mark, attachment_url, scheme_url, published, protected)
-      VALUES (${title}, ${v.description}, ${v.kind}, ${v.cls}, ${v.due}, ${v.max}, ${att}, ${scheme}, ${v.published}, ${v.prot}) RETURNING id`;
+    const r = await db()`INSERT INTO assignments(title, description, kind, class_code, due_at, max_mark, attachment_url, scheme_url, published, protected, category, weight)
+      VALUES (${title}, ${v.description}, ${v.kind}, ${v.cls}, ${v.due}, ${v.max}, ${att}, ${scheme}, ${v.published}, ${v.prot}, ${category}, ${weight}) RETURNING id`;
     aid = r[0].id;
   }
   revalidatePath("/admin/assignments");
+  revalidatePath("/admin/assessments");
   redirect(`/admin/assignments/${aid}`);
 }
 export async function deleteAssignment(fd: FormData) {
   await requireAdmin();
-  await db()`DELETE FROM assignments WHERE id = ${num(fd, "id")}`;
+  const r = await db()`DELETE FROM assignments WHERE id = ${num(fd, "id")} RETURNING category`;
   revalidatePath("/admin/assignments");
-  redirect("/admin/assignments");
+  revalidatePath("/admin/assessments");
+  redirect(r[0]?.category === "assessment" ? "/admin/assessments" : "/admin/assignments");
 }
 
 /* ---------- Mark & return ---------- */

@@ -25,11 +25,21 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
   }
   const s = (await db()`SELECT * FROM students WHERE id = ${Number(id)}`)[0];
   if (!s) notFound();
-  const [tasks] = await Promise.all([
-    db()`SELECT a.id, a.title, a.kind, a.due_at, a.max_mark, sb.status, sb.mark, sb.submitted_at
+  const [all, keyin] = await Promise.all([
+    db()`SELECT a.id, a.title, a.kind, a.due_at, a.max_mark, a.category, sb.status, sb.mark, sb.submitted_at
          FROM assignments a LEFT JOIN submissions sb ON sb.assignment_id=a.id AND sb.student_id=${s.id}
          WHERE a.published AND (a.class_code IS NULL OR a.class_code=${s.class_code}) ORDER BY a.due_at NULLS LAST`,
+    db()`SELECT a.id, a.title, a.kind, a.held_on, a.max_mark, m.mark FROM assessments a
+         LEFT JOIN assessment_marks m ON m.assessment_id = a.id AND m.student_id = ${s.id}
+         WHERE a.class_code IS NULL OR a.class_code = ${s.class_code} ORDER BY a.held_on NULLS LAST, a.id`,
   ]);
+  const tasks = all.filter((t) => t.category !== "assessment");
+  const assess: any[] = [
+    ...all.filter((t) => t.category === "assessment").map((t) => ({ ...t, href: `/admin/assignments/${t.id}`, on: t.due_at, mode: "In app" })),
+    ...keyin.map((a) => ({ ...a, status: a.mark !== null ? "returned" : null, href: `/admin/assessments/${a.id}`, on: a.held_on, mode: "Marks only" })),
+  ];
+  const aMarked = assess.filter((t) => t.mark !== null);
+  const aAvg = aMarked.length ? Math.round(aMarked.reduce((a, t) => a + pct(t.mark, t.max_mark)!, 0) / aMarked.length) : null;
   const [notes, cph] = await Promise.all([notesForStudent(s.id), cpHistory(s.id)]);
   const cpLines = cph.filter((h: any) => h.status !== "pending");
   const cpTotal = cpLines.filter((h: any) => h.status !== "rejected").reduce((a: number, h: any) => a + Number(h.points), 0);
@@ -42,9 +52,10 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
       <PageHeader title={titleCase(s.full_name)} sub={<>{s.nickname} · {s.matric} · {s.class_code} · {s.system} {!s.active && <Badge tone="rose">inactive</Badge>}</>}
         action={<form action={startPreview}><input type="hidden" name="id" value={s.id} /><button className="btn-outline"><Eye size={15} /> Student view</button></form>} />
 
-      <div className="grid grid-cols-2 gap-2.5 mb-5">
-        <Stat label="Average" value={avg === null ? "—" : `${avg}%`} hint={`${marked.length} marked`} />
-        <Stat label="Submitted" value={`${tasks.filter((t) => t.status).length}/${tasks.length}`} />
+      <div className="grid grid-cols-3 gap-2.5 mb-5">
+        <Stat label="Assessment avg" value={aAvg === null ? "—" : `${aAvg}%`} hint={`${aMarked.length} marked`} />
+        <Stat label="Task avg" value={avg === null ? "—" : `${avg}%`} hint={`${marked.length} marked · ${tasks.filter((t) => t.status).length}/${tasks.length} submitted`} />
+        <Stat label="Class points" value={cpTotal} />
       </div>
 
       <div className="grid md:grid-cols-[1fr_1fr] gap-x-5">
@@ -67,6 +78,20 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
             </div>
           </Section>
         )}
+        <Section title="Assessments">
+          <div className="card divide-y divide-slate-100">
+            {assess.length ? assess.map((t) => {
+              const st = t.mode === "In app" ? statusOf(t.status ? t : null, t.due_at) : { tone: "slate", label: "Not marked" };
+              return (
+                <Link key={t.href} href={t.href} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-slate-50">
+                  <div className="min-w-0 flex-1"><div className="text-[13px] font-medium truncate">{t.title}</div><div className="text-[11px] text-slate-400">{t.mode} · {t.kind}{t.on && ` · ${fmtDate(t.on)}`}</div></div>
+                  {t.mark !== null ? <span className="text-[13px] font-semibold text-brand-700 tabular-nums">{Number(t.mark)}/{Number(t.max_mark)}</span> : <Badge tone={st.tone}>{st.label}</Badge>}
+                </Link>
+              );
+            }) : <div className="px-3.5 py-6 text-center text-[12.5px] text-slate-400">No assessments yet</div>}
+          </div>
+        </Section>
+
         <Section title="Tasks">
           <div className="card divide-y divide-slate-100">
             {tasks.length ? tasks.map((t) => {

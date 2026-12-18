@@ -4,8 +4,7 @@ import { keep } from "@/lib/keepForm";
 import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
 import { saveAssessment } from "@/app/actions/admin";
-
-export const ASSESSMENT_KINDS = ["Individual assignment", "Group assignment", "Test", "Quiz", "Presentation", "Lab / practical", "Project", "Other"];
+import { ASSESSMENT_KINDS } from "@/lib/work";
 
 export function AssessmentForm({ a, classes }: { a?: any; classes: string[] }) {
   const [state, action, pending] = useActionState(safe(saveAssessment), null as any);
@@ -13,10 +12,10 @@ export function AssessmentForm({ a, classes }: { a?: any; classes: string[] }) {
   return (
     <form onSubmit={keep(action)} className="space-y-3">
       {a && <input type="hidden" name="id" value={a.id} />}
-      <input name="title" required defaultValue={a?.title ?? ""} placeholder="Name, e.g. Individual Assignment 1" className="input h-10 text-[14px] font-semibold" />
+      <input name="title" required defaultValue={a?.title ?? ""} placeholder="Name, e.g. UPS 1 or Individual Assignment 1" className="input h-10 text-[14px] font-semibold" />
       <div className="grid grid-cols-2 gap-3">
         <label><span className="label">Type</span>
-          <select name="kind" defaultValue={a?.kind ?? "Individual assignment"} className="input">{ASSESSMENT_KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
+          <select name="kind" defaultValue={a?.kind ?? "Individual assignment"} className="input">{(a?.kind && !ASSESSMENT_KINDS.includes(a.kind) ? [a.kind, ...ASSESSMENT_KINDS] : ASSESSMENT_KINDS).map((k) => <option key={k}>{k}</option>)}</select></label>
         <label><span className="label">Class</span>
           <select name="class_code" defaultValue={a?.class_code ?? ""} className="input"><option value="">All classes</option>{classes.map((c) => <option key={c}>{c}</option>)}</select></label>
         <label><span className="label">Full mark</span><input name="max_mark" type="number" step="0.5" min="1" required defaultValue={a ? Number(a.max_mark) : 100} className="input" /></label>

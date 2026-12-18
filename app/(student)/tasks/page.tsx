@@ -5,9 +5,13 @@ import { tasksForStudent } from "@/lib/queries";
 import { fmtDate, relDue } from "@/lib/format";
 import { Badge, DueChip, Empty, KindIcon, PageHeader, Section, statusOf } from "@/components/ui";
 
-export default async function Tasks() {
+export default async function Tasks({ searchParams }: { searchParams: Promise<{ cat?: string }> }) {
   const s = await requireStudent();
-  const tasks = await tasksForStudent(s.sid, s.cls!);
+  const cat = (await searchParams).cat === "assessment" ? "assessment" : "task";
+  const all = await tasksForStudent(s.sid, s.cls!);
+  const nAssess = all.filter((t) => t.category === "assessment" && !t.sub_id).length;
+  const nTask = all.filter((t) => t.category !== "assessment" && !t.sub_id).length;
+  const tasks = all.filter((t) => (t.category === "assessment") === (cat === "assessment"));
   const todo = tasks.filter((t) => !t.sub_id);
   const done = tasks.filter((t) => t.sub_id);
 
@@ -32,10 +36,17 @@ export default async function Tasks() {
 
   return (
     <>
-      <PageHeader title="Tasks" sub="Tutorials, quizzes and assignments" />
+      <PageHeader title="Tasks" sub={cat === "assessment" ? "Assessments you submit in the app" : "Tutorials, quizzes and assignments"} />
+      <div className="grid grid-cols-2 gap-1 p-1 mb-4 rounded-xl bg-slate-100">
+        {[["assessment", "Assessments", nAssess], ["task", "Tasks", nTask]].map(([k, l, n]) => (
+          <Link key={k} href={`/tasks?cat=${k}`} className={`h-9 rounded-lg grid place-items-center text-[13px] font-semibold ${cat === k ? "bg-white text-brand-700 shadow-sm" : "text-slate-500"}`}>
+            <span>{l}{Number(n) > 0 && <span className="ml-1.5 chip bg-marigold/30 text-amber-800 num">{n}</span>}</span>
+          </Link>
+        ))}
+      </div>
       <Section title={`To do · ${todo.length}`}>
         {todo.length ? <div className="card divide-y divide-slate-100">{todo.map((t) => <Row key={t.id} t={t} />)}</div>
-          : <Empty text="Nothing to submit right now." />}
+          : <Empty text={cat === "assessment" ? "No assessment to submit in the app right now. Marks for assessments done in class are under Performance." : "Nothing to submit right now."} />}
       </Section>
       <Section title={`Submitted · ${done.length}`}>
         {done.length ? <div className="card divide-y divide-slate-100">{done.map((t) => <Row key={t.id} t={t} />)}</div>

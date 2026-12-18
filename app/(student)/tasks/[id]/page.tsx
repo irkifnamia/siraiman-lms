@@ -26,11 +26,11 @@ export default async function TaskDetail({ params }: { params: Promise<{ id: str
 
   return (
     <>
-      <Link href="/tasks" className="inline-flex items-center gap-1 text-[12.5px] text-slate-500 mb-3"><ArrowLeft size={14} /> Tasks</Link>
+      <Link href={a.category === "assessment" ? "/tasks?cat=assessment" : "/tasks"} className="inline-flex items-center gap-1 text-[12.5px] text-slate-500 mb-3"><ArrowLeft size={14} /> {a.category === "assessment" ? "Assessments" : "Tasks"}</Link>
       <Card className="p-4 mb-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="text-[11.5px] text-brand-600 font-medium">{a.kind}</div>
+            <div className="text-[11.5px] text-brand-600 font-medium">{a.category === "assessment" ? `Assessment · ${a.kind}` : a.kind}</div>
             <h1 className="text-[17px] font-semibold leading-snug mt-0.5">{a.title}</h1>
           </div>
           <Badge tone={st.tone}>{st.label}</Badge>

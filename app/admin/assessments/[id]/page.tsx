@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Eye, EyeOff, Trash2 } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, PencilLine, Smartphone, Trash2 } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
 import { describe, r1 } from "@/lib/stats";
 import { fmtDate } from "@/lib/format";
@@ -10,12 +10,30 @@ import { MarkSheet } from "@/components/MarkSheet";
 import { ConfirmButton } from "@/components/Confirm";
 import { deleteAssessment, toggleAssessmentPublish } from "@/app/actions/admin";
 
-export default async function Assessment({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
+export default async function Assessment({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string; mode?: string }> }) {
   const { id } = await params;
-  const { edit } = await searchParams;
+  const { edit, mode } = await searchParams;
   const classes = await getClasses();
   const back = <Link href="/admin/assessments" className="inline-flex items-center gap-1 text-[12.5px] text-slate-500 mb-3"><ArrowLeft size={14} /> Assessments</Link>;
-  if (id === "new") return (<>{back}<PageHeader title="New assessment" /><Card className="p-4"><AssessmentForm classes={classes} /></Card></>);
+  if (id === "new" && mode === "keyin") return (<>{back}<PageHeader title="New assessment · marks only" sub="It runs outside the app. You key in the marks here and they count on the leaderboard." /><Card className="p-4"><AssessmentForm classes={classes} /></Card></>);
+  if (id === "new") return (
+    <>
+      {back}
+      <PageHeader title="New assessment" sub="How will this assessment run?" />
+      <div className="grid sm:grid-cols-2 gap-3">
+        <Link href="/admin/assignments/new?cat=assessment" className="card p-4 hover:border-brand-300 block">
+          <span className="grid place-items-center size-10 rounded-xl bg-brand-50 text-brand-700 mb-2"><Smartphone size={18} /></span>
+          <div className="text-[14px] font-semibold text-ink">1. In the app</div>
+          <p className="text-[12.5px] text-slate-500 mt-1">Same as a task: question paper, due date, students submit, you mark (marking scheme, Mark with Claude) and return.</p>
+        </Link>
+        <Link href="/admin/assessments/new?mode=keyin" className="card p-4 hover:border-brand-300 block">
+          <span className="grid place-items-center size-10 rounded-xl bg-amber-50 text-amber-700 mb-2"><PencilLine size={18} /></span>
+          <div className="text-[14px] font-semibold text-ink">2. Outside the app · marks only</div>
+          <p className="text-[12.5px] text-slate-500 mt-1">The paper is done in class or in the hall (e.g. UPS, PSPM). You key in or paste the marks so they count on the leaderboard.</p>
+        </Link>
+      </div>
+    </>
+  );
 
   const a = (await db()`SELECT * FROM assessments WHERE id = ${Number(id)}`)[0];
   if (!a) notFound();
@@ -31,7 +49,7 @@ export default async function Assessment({ params, searchParams }: { params: Pro
     <>
       {back}
       <PageHeader title={a.title}
-        sub={<>{a.kind} · {a.class_code || "All classes"} · full mark {max}{a.weight != null && ` · weight ${Number(a.weight)}%`}{a.held_on && ` · ${fmtDate(a.held_on)}`}</>}
+        sub={<>Marks only · {a.kind} · {a.class_code || "All classes"} · full mark {max}{a.weight != null && ` · weight ${Number(a.weight)}%`}{a.held_on && ` · ${fmtDate(a.held_on)}`}</>}
         action={<Link href={edit ? `/admin/assessments/${a.id}` : "?edit=1"} className="btn-outline">{edit ? "Close" : "Edit"}</Link>} />
       {edit && (
         <Card className="p-4 mb-5">

@@ -13,18 +13,19 @@ import { AiMarkButton } from "@/components/AiMarkButton";
 import { aiConfigured } from "@/lib/aiMark";
 
 export default async function AssignmentDetail({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string; f?: string; class?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string; f?: string; class?: string; cat?: string }>;
 }) {
   const { id } = await params;
-  const { edit, f = "all", class: cf = "" } = await searchParams;
+  const { edit, f = "all", class: cf = "", cat } = await searchParams;
   const [classes, canUpload] = await Promise.all([getClasses(), driveConnected()]);
 
   if (id === "new") {
     return (
       <>
-        <Link href="/admin/assignments" className="inline-flex items-center gap-1 text-[12.5px] text-slate-500 mb-3"><ArrowLeft size={14} /> Tasks</Link>
-        <PageHeader title="New task" />
-        <Card className="p-4"><AssignmentForm classes={classes} canUpload={canUpload} /></Card>
+        <BackTo cat={cat} />
+        <PageHeader title={cat === "assessment" ? "New assessment · runs in the app" : "New task"}
+          sub={cat === "assessment" ? "Students submit in the app and you mark and return it, just like a task." : undefined} />
+        <Card className="p-4"><AssignmentForm classes={classes} canUpload={canUpload} category={cat === "assessment" ? "assessment" : "task"} /></Card>
       </>
     );
   }
@@ -62,9 +63,9 @@ export default async function AssignmentDetail({ params, searchParams }: {
 
   return (
     <>
-      <Link href="/admin/assignments" className="inline-flex items-center gap-1 text-[12.5px] text-slate-500 mb-3"><ArrowLeft size={14} /> Tasks</Link>
+      <BackTo cat={a.category} />
       <PageHeader title={a.title}
-        sub={<>{a.kind} · {a.class_code || "All classes"} · {a.due_at ? `${fmtDate(a.due_at, true)} · ${relDue(a.due_at)}` : "No due date"} {!a.published && <Badge>hidden</Badge>} {a.protected && <Badge tone="teal">protected</Badge>}</>}
+        sub={<>{a.category === "assessment" && <><Badge tone="teal">Assessment</Badge>{" "}</>}{a.kind}{a.weight != null && ` · ${Number(a.weight)}%`} · {a.class_code || "All classes"} · {a.due_at ? `${fmtDate(a.due_at, true)} · ${relDue(a.due_at)}` : "No due date"} {!a.published && <Badge>hidden</Badge>} {a.protected && <Badge tone="teal">protected</Badge>}</>}
         action={<Link href={edit ? `/admin/assignments/${a.id}` : `?edit=1`} className="btn-outline">{edit ? "Close" : "Edit"}</Link>} />
 
       {edit ? (
@@ -72,7 +73,7 @@ export default async function AssignmentDetail({ params, searchParams }: {
           <AssignmentForm a={a} classes={classes} canUpload={canUpload} />
           <form action={deleteAssignment} className="mt-3 pt-3 border-t border-slate-100">
             <input type="hidden" name="id" value={a.id} />
-            <ConfirmButton message="Delete this task and all its submissions?"><Trash2 size={14} /> Delete task</ConfirmButton>
+            <ConfirmButton message={`Delete this ${a.category === "assessment" ? "assessment" : "task"} and all its submissions?`}><Trash2 size={14} /> Delete {a.category === "assessment" ? "assessment" : "task"}</ConfirmButton>
           </form>
         </Card>
       ) : (a.description || a.attachment_url || a.scheme_url) && (
@@ -122,4 +123,9 @@ export default async function AssignmentDetail({ params, searchParams }: {
       </Section>
     </>
   );
+}
+
+function BackTo({ cat }: { cat?: string }) {
+  const asm = cat === "assessment";
+  return <Link href={asm ? "/admin/assessments" : "/admin/assignments"} className="inline-flex items-center gap-1 text-[12.5px] text-slate-500 mb-3"><ArrowLeft size={14} /> {asm ? "Assessments" : "Tasks"}</Link>;
 }

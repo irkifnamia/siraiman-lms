@@ -1,43 +1,56 @@
 import Link from "next/link";
 import { Download } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
+import { itemsOf } from "@/lib/analysis";
+import { itemHref } from "@/lib/work";
 import { pct } from "@/lib/format";
 import { Empty, PageHeader } from "@/components/ui";
 
-export default async function Gradebook({ searchParams }: { searchParams: Promise<{ class?: string }> }) {
+/** Class × item matrix. Tasks, or assessments (in the app + marks only). Class points have their own leaderboard. */
+export default async function Gradebook({ searchParams }: { searchParams: Promise<{ class?: string; cat?: string }> }) {
   const classes = await getClasses();
-  const { class: cls = classes[0] } = await searchParams;
-  const [tasks, students, subs] = await Promise.all([
-    db()`SELECT id, title, kind, max_mark FROM assignments WHERE class_code IS NULL OR class_code = ${cls} ORDER BY due_at NULLS LAST, id`,
+  const { class: cls = classes[0], cat: catQ } = await searchParams;
+  const cat = catQ === "assessment" ? "assessment" : "task";
+  const [all, students, subs, keyin] = await Promise.all([
+    itemsOf(cat),
     db()`SELECT id, nickname, matric FROM students WHERE active AND class_code = ${cls} ORDER BY nickname`,
-    db()`SELECT sb.student_id, sb.assignment_id, sb.mark, sb.status, sb.file_url FROM submissions sb JOIN students s ON s.id = sb.student_id WHERE s.class_code = ${cls}`,
+    db()`SELECT sb.student_id, 't' || sb.assignment_id AS item, sb.mark, sb.status, sb.file_url FROM submissions sb JOIN students s ON s.id = sb.student_id WHERE s.class_code = ${cls}`,
+    cat === "assessment"
+      ? db()`SELECT m.student_id, 'a' || m.assessment_id AS item, m.mark, CASE WHEN a.published THEN 'returned' END AS status, NULL AS file_url
+          FROM assessment_marks m JOIN assessments a ON a.id = m.assessment_id JOIN students s ON s.id = m.student_id WHERE s.class_code = ${cls}`
+      : Promise.resolve([] as any[]),
   ]);
-  const key = (s: number, a: number) => `${s}:${a}`;
-  const map = new Map(subs.map((x) => [key(x.student_id, x.assignment_id), x]));
+  const tasks = all.filter((t) => !t.class_code || t.class_code === cls);
+  const key = (s: number, a: string) => `${s}:${a}`;
+  const map = new Map([...subs, ...keyin].map((x) => [key(x.student_id, x.item), x]));
   const colAvg = tasks.map((t) => {
-    const ms = students.map((s) => map.get(key(s.id, t.id))?.mark).filter((m) => m !== null && m !== undefined).map(Number);
+    const ms = students.map((s) => map.get(key(s.id, t.item))?.mark).filter((m) => m !== null && m !== undefined).map(Number);
     return ms.length ? pct(ms.reduce((a, b) => a + b, 0) / ms.length, t.max_mark) : null;
   });
+  const chip = (on: boolean) => `px-3 h-7 rounded-full text-[12px] border inline-flex items-center ${on ? "bg-brand-600 border-brand-600 text-white" : "bg-white border-slate-200 text-slate-600"}`;
 
   return (
     <>
-      <PageHeader title="Gradebook" sub="Marks by class · grey = not yet returned"
-        action={<a href={`/api/export?type=gradebook&class=${cls}`} className="btn-outline"><Download size={15} /> CSV</a>} />
-      <div className="flex gap-1.5 mb-3">
-        {classes.map((c) => (
-          <Link key={c} href={`?class=${c}`} className={`px-3 h-7 rounded-full text-[12px] border inline-flex items-center ${c === cls ? "bg-brand-600 border-brand-600 text-white" : "bg-white border-slate-200 text-slate-600"}`}>{c}</Link>
+      <PageHeader title="Gradebook" sub={`${cat === "assessment" ? "Assessment" : "Task"} marks by class · grey = not yet returned or hidden`}
+        action={<a href={`/api/export?type=gradebook&cat=${cat}&class=${cls}`} className="btn-outline"><Download size={15} /> CSV</a>} />
+      <div className="grid grid-cols-2 gap-1 p-1 mb-3 rounded-xl bg-slate-100 max-w-xs">
+        {[["assessment", "Assessments"], ["task", "Tasks"]].map(([k, l]) => (
+          <Link key={k} href={`?cat=${k}&class=${cls}`} className={`h-8 rounded-lg grid place-items-center text-[12.5px] font-semibold ${cat === k ? "bg-white text-brand-700 shadow-sm" : "text-slate-500"}`}>{l}</Link>
         ))}
       </div>
-      {!tasks.length ? <Empty text="No tasks for this class yet." /> : (
+      <div className="flex gap-1.5 mb-3">
+        {classes.map((c) => <Link key={c} href={`?cat=${cat}&class=${c}`} className={chip(c === cls)}>{c}</Link>)}
+      </div>
+      {!tasks.length ? <Empty text={`No ${cat === "assessment" ? "assessments" : "tasks"} for this class yet.`} /> : (
         <div className="card overflow-auto max-h-[70dvh]">
           <table className="text-[12.5px] border-separate border-spacing-0 min-w-full">
             <thead className="sticky top-0 z-10">
               <tr className="bg-slate-50">
                 <th className="th sticky left-0 bg-slate-50 z-10 min-w-36">Student</th>
                 {tasks.map((t) => (
-                  <th key={t.id} className="th text-center min-w-20 normal-case tracking-normal font-medium">
-                    <Link href={`/admin/assignments/${t.id}`} className="hover:text-brand-700 line-clamp-2" title={t.title}>{t.title}</Link>
-                    <div className="text-slate-400 font-normal">/{Number(t.max_mark)}</div>
+                  <th key={t.item} className="th text-center min-w-20 normal-case tracking-normal font-medium">
+                    <Link href={itemHref(t.item)} className="hover:text-brand-700 line-clamp-2" title={t.title}>{t.title}</Link>
+                    <div className="text-slate-400 font-normal">/{Number(t.max_mark)}{cat === "assessment" && (t.mode === "app" ? " · app" : " · key-in")}</div>
                   </th>
                 ))}
                 <th className="th text-center">Avg %</th>
@@ -45,15 +58,15 @@ export default async function Gradebook({ searchParams }: { searchParams: Promis
             </thead>
             <tbody>
               {students.map((s) => {
-                const ps = tasks.map((t) => { const m = map.get(key(s.id, t.id)); return m?.mark != null ? pct(m.mark, t.max_mark) : null; }).filter((x) => x !== null) as number[];
+                const ps = tasks.map((t) => { const m = map.get(key(s.id, t.item)); return m?.mark != null ? pct(m.mark, t.max_mark) : null; }).filter((x) => x !== null) as number[];
                 const avg = ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null;
                 return (
                   <tr key={s.id} className="hover:bg-slate-50/60">
                     <td className="td sticky left-0 bg-white font-medium"><Link href={`/admin/students/${s.id}`} className="hover:text-brand-700">{s.nickname}</Link></td>
                     {tasks.map((t) => {
-                      const m = map.get(key(s.id, t.id));
+                      const m = map.get(key(s.id, t.item));
                       return (
-                        <td key={t.id} className="td text-center tabular-nums">
+                        <td key={t.item} className="td text-center tabular-nums">
                           {m?.mark != null ? <span className={m.status === "returned" ? "text-slate-800" : "text-slate-400"}>{Number(m.mark)}</span>
                             : m?.file_url ? <span className="text-amber-500" title="Submitted, not marked">●</span>
                             : <span className="text-slate-200">—</span>}

@@ -24,16 +24,24 @@ export function StudentGuide() {
         <p>Log in with your matric number and PIN. Your first PIN is the last 4 digits of your matric number. Change it in <b>Profile</b>.</p>
         <p>Tip: add the app to your home screen (browser menu → <i>Add to Home screen</i>) so it opens like an app.</p>
       </Item>
-      <Item title="Tasks: tutorials, quizzes, assignments">
+      <Item title="Your work: Assessments, Tasks and Class points">
+        <ul>
+          <li><b>Assessments</b>: AMAT, UPS, PSPM, assignments and the like. Some you submit in the app (they're in <b>Tasks → Assessments</b>); others are done in class or in the hall and {T} keys in your mark.</li>
+          <li><b>Tasks</b>: tutorials, quizzes and assignments you submit in the app (<b>Tasks → Tasks</b>).</li>
+          <li><b>Class points (CP)</b>: points for submitting on time and taking part in class.</li>
+          <li>Each one has its own ranking in your class. See all three in <b>Performance</b>.</li>
+        </ul>
+      </Item>
+      <Item title="Submitting tasks and assessments">
         <ol>
-          <li>Open <b>Tasks</b> and tap a task to see the instructions and deadline.</li>
+          <li>Open <b>Tasks</b>, pick the <b>Assessments</b> or <b>Tasks</b> tab, and tap an item to see the instructions and deadline.</li>
           <li>Upload your file or paste a link, then submit. You can resubmit until {T} marks it.</li>
           <li>Marked work comes back with your mark and feedback.</li>
         </ol>
       </Item>
       <Item title="Class points (CP)">
         <ul>
-          <li>Among the first {CP.earlyN} to submit a task on time: <b>+{CP.early}</b>.</li>
+          <li>Among the first {CP.earlyN} to submit a task or assessment on time: <b>+{CP.early}</b>.</li>
           <li>Late (within 1 day): <b>{CP.late}</b>. Not submitted, or more than 1 day late: <b>{CP.none}</b>.</li>
           <li>Took part in class (answered on the board, etc.)? Ask for CP in <b>Class points</b>; {T} approves it.</li>
           <li>Games in the Class Clash also give CP to the winners.</li>
@@ -76,7 +84,7 @@ export function StudentGuide() {
       <Item title="Plan, performance and resources">
         <ul>
           <li><b>Plan</b>: your class timetable and the weekly lesson plan.</li>
-          <li><b>Performance</b>: your task marks, assessments and where you stand in your class.</li>
+          <li><b>Performance</b>: your assessment marks, task marks and class points, each with your rank in your class.</li>
           <li><b>Resources</b>: notes, slides, past papers and videos.</li>
           <li><b>News</b>: announcements from {T}.</li>
         </ul>
@@ -127,19 +135,21 @@ export function LecturerGuide() {
       </Item>
       <Item title="Tasks, marking and grades">
         <ul>
+          <li>Student work comes in three categories: <b>Assessment</b>, <b>Task</b> and <b>Class points</b>. Each has its own leaderboard.</li>
           <li><b>Tasks</b>: create tutorials, quizzes and assignments for a class or all classes. Students submit a file or a link and can resubmit until marked.</li>
           <li>Mark each submission with feedback, return in bulk, record paper submissions, export CSV.</li>
-          <li><b>Mark with Claude</b>: attach a <b>Marking scheme</b> to the task (Edit → Marking scheme, PDF or photo). After the deadline, open the task and tap <b>Mark with Claude</b>. Claude reads each unmarked submission against your scheme (and the task's attachment, if any) and puts in a draft mark and feedback, three at a time; keep the page open until it finishes. Rows show <i>Claude draft</i> until you check them. Open a draft with <b>Annotate</b> to see Claude's per-question breakdown, its confidence and any notes for you, change the mark or feedback if needed, then <b>Save draft</b> or <b>Return</b>. Students see nothing until you return the work. <b>Return N marked</b> warns you if some Claude drafts haven't been checked yet.</li>
+          <li><b>Mark with Claude</b>: attach a <b>Marking scheme</b> to the task or in-app assessment (Edit → Marking scheme, PDF or photo). After the deadline, open the task and tap <b>Mark with Claude</b>. Claude reads each unmarked submission against your scheme (and the task's attachment, if any) and puts in a draft mark and feedback, three at a time; keep the page open until it finishes. Rows show <i>Claude draft</i> until you check them. Open a draft with <b>Annotate</b> to see Claude's per-question breakdown, its confidence and any notes for you, change the mark or feedback if needed, then <b>Save draft</b> or <b>Return</b>. Students see nothing until you return the work. <b>Return N marked</b> warns you if some Claude drafts haven't been checked yet.</li>
           <li>Claude marks only submissions with no mark yet, so your own marks are never overwritten; tap the button again to retry any it couldn't mark (shown as <i>Claude couldn't mark</i>). If the scheme's full mark differs from the task's (e.g. scheme out of 20, task out of 100), the mark is scaled and the note says so. It reads PDFs, JPG/PNG photos and Google Drive/Docs links that your Drive can open; other links need marking by hand. Only the files, the task title and the full mark are sent, never the student's name or matric number.</li>
           <li>To turn it on, add <code>ANTHROPIC_API_KEY</code> (from console.anthropic.com) in the app's Vercel settings → Environment Variables, then redeploy. Each submission uses a small amount of your Anthropic credit. Optional <code>ANTHROPIC_MODEL</code> (default <code>claude-opus-5-5</code>).</li>
-          <li><b>Assessments</b>: marks for work outside Tasks. Set each student's submission (First 5 / Late / Not submitted) for CP.</li>
-          <li><b>Gradebook</b> and <b>Analysis</b>: class × task marks and performance analysis.</li>
+          <li><b>Assessments</b> (AMAT, UPS, PSPM…): tap <b>New</b> and choose how it runs. <b>1. In the app</b> works exactly like a task (question paper, due date, submissions, marking scheme, marking, return, and the same CP rules); students find it under <b>Tasks → Assessments</b>. <b>2. Outside the app · marks only</b>: key in or paste the marks so they count on the leaderboard, and set each student's submission (First 5 / Late / Not submitted) for CP. You can move a task into Assessments (or back) with the Category switch when you edit it.</li>
+          <li><b>Gradebook</b>: class × item marks, with an Assessments / Tasks switch (assessments include both modes).</li>
+          <li><b>Analysis</b>: pick <b>Assessment</b>, <b>Task</b> or <b>Class points</b> at the top. Assessment and Task show the average % leaderboard, grade spread and the hardest items; <b>Visible only</b> counts just the marks students can see. Class points shows the CP leaderboard split into Tasks, Assess., Class and Added.</li>
         </ul>
       </Item>
       <Item title="Class points and rewards">
         <ul>
           <li>Automatic: first {CP.earlyN} on time +{CP.early}; late (≤1 day) {CP.late}; not submitted or more than 1 day late {CP.none}. Each automatic line can be adjusted.</li>
-          <li><b>Class points</b>: approve students' requests, key in points for one or many students, view the leaderboard.</li>
+          <li><b>Class points</b>: approve students' requests, key in points for one or many students, view the leaderboard (automatic points shown separately for tasks and assessments).</li>
           <li><b>Wheel of names</b>: spin to pick a student and give CP on the spot.</li>
           <li><b>Rewards</b>: reward days per class (round = CP earned in that round; final = total). Students don't see the dates. When you record winners and two or more students share #1 in a class, tap <b>Settle tie</b> to run a Reward Showdown so the class has one winner. The Admin home shows a reminder while a tie is open.</li>
         </ul>

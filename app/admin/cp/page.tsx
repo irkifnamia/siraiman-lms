@@ -57,21 +57,21 @@ async function Board({ cls, classes, chip, pts }: any) {
         <table className="w-full text-[12.5px]">
           <thead className="bg-slate-50 text-[11px] text-slate-500"><tr>
             <th className="py-2 pl-3 text-left font-medium w-8">#</th><th className="text-left font-medium">Student</th>
-            <th className="font-medium text-right">Tasks</th><th className="font-medium text-right">Class</th><th className="font-medium text-right">Added</th><th className="pr-3 font-medium text-right">Total</th>
+            <th className="font-medium text-right">Tasks</th><th className="font-medium text-right">Assess.</th><th className="font-medium text-right">Class</th><th className="font-medium text-right">Added</th><th className="pr-3 font-medium text-right">Total</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((r: any) => (
               <tr key={r.id}>
                 <td className="py-2 pl-3 num font-bold text-slate-400">{r.rank}</td>
                 <td className="max-w-32"><Link href={`/admin/students/${r.id}`} className="font-medium truncate block">{r.nickname}</Link></td>
-                <td className="text-right">{pts(r.auto)}</td><td className="text-right">{pts(r.involve)}</td><td className="text-right">{pts(r.manual)}</td>
+                <td className="text-right">{pts(r.auto_task)}</td><td className="text-right">{pts(r.auto_assess)}</td><td className="text-right">{pts(r.involve)}</td><td className="text-right">{pts(r.manual)}</td>
                 <td className="pr-3 text-right num font-bold text-ink">{r.total}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="text-[11.5px] text-slate-500 mt-2">This table is total CP for the semester (used for the end-of-semester reward). Tasks = automatic points from tasks and assessments. Class = approved involvement requests. Added = your key-ins.</p>
+      <p className="text-[11.5px] text-slate-500 mt-2">This table is total CP for the semester (used for the end-of-semester reward). Tasks and Assess. = automatic points (first 5, late, not submitted) from tasks and from assessments. Class = approved involvement requests. Added = your key-ins.</p>
     </>
   );
 }

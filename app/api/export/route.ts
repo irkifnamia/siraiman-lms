@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession, isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { leaderboard, markedRows } from "@/lib/analysis";
+import { itemsOf, leaderboard, markedRows } from "@/lib/analysis";
+import { asCategory } from "@/lib/work";
 import { gradeOf, r1 } from "@/lib/stats";
 import { BRAND } from "@/lib/brand";
 
@@ -35,19 +36,30 @@ export async function GET(req: NextRequest) {
       ...r.map((x) => [x.class_code, x.matric, x.nickname, x.full_name, x.submitted_at?.toISOString?.() ?? "", x.mark, x.status ?? "missing", x.feedback])];
     name = `task_${id}`;
   } else if (type === "gradebook") {
-    const tasks = await db()`SELECT id, title, max_mark FROM assignments WHERE class_code IS NULL OR class_code = ${cls} ORDER BY due_at NULLS LAST, id`;
+    const cat = asCategory(p.get("cat")) === "assessment" ? "assessment" : "task";
+    const tasks = (await itemsOf(cat)).filter((t) => !t.class_code || t.class_code === cls);
     const st = await db()`SELECT id, matric, nickname, full_name FROM students WHERE active AND class_code = ${cls} ORDER BY nickname`;
-    const sub = await db()`SELECT sb.student_id, sb.assignment_id, sb.mark FROM submissions sb JOIN students s ON s.id = sb.student_id WHERE s.class_code = ${cls}`;
-    const m = new Map(sub.map((x) => [`${x.student_id}:${x.assignment_id}`, x.mark]));
+    const marks = await markedRows(false, cat);
+    const m = new Map(marks.map((x) => [`${x.student_id}:${x.item}`, x.mark]));
     out = [["NO MATRIK", "NICKNAME", "NAMA", ...tasks.map((t) => `${t.title} (/${Number(t.max_mark)})`)],
-      ...st.map((x) => [x.matric, x.nickname, x.full_name, ...tasks.map((t) => m.get(`${x.id}:${t.id}`) ?? "")])];
-    name = `gradebook_${cls}`;
+      ...st.map((x) => [x.matric, x.nickname, x.full_name, ...tasks.map((t) => m.get(`${x.id}:${t.item}`) ?? "")])];
+    name = `gradebook_${cat}_${cls}`;
   } else if (type === "leaderboard") {
-    const task = p.get("task") ? Number(p.get("task")) : null;
-    const lb = leaderboard(await markedRows(p.get("ret") === "1"), { cls, task });
-    out = [["RANK", "NO MATRIK", "NICKNAME", "NAMA", "KELAS", task ? "MARK" : "TASKS COUNTED", "PERCENT", "GRADE"],
-      ...lb.map((b) => [b.rank, b.matric, b.nickname, b.full_name, b.class_code, task ? `${b.mark}/${b.max}` : b.n, r1(b.score), gradeOf(b.score)])];
-    name = `leaderboard_${cls || "all"}${task ? "_task" + task : ""}`;
+    const cat = asCategory(p.get("cat"));
+    if (cat === "cp") {
+      const { cpBoard } = await import("@/lib/cp");
+      const rows = (await cpBoard(cls)) as any[];
+      out = [["RANK", "NO MATRIK", "NICKNAME", "NAMA", "KELAS", "CP TASKS", "CP ASSESSMENTS", "CP CLASS", "CP ADDED", "TOTAL"],
+        ...rows.map((b) => [b.rank, b.matric, b.nickname, b.full_name, b.class_code, b.auto_task, b.auto_assess, b.involve, b.manual, b.total])];
+      name = `leaderboard_cp_${cls || "all"}`;
+    } else {
+      // item = "t<id>" / "a<id>"; old links used task=<id>
+      const item = p.get("item") || (p.get("task") ? `t${p.get("task")}` : null);
+      const lb = leaderboard(await markedRows(p.get("ret") === "1", cat), { cls, item });
+      out = [["RANK", "NO MATRIK", "NICKNAME", "NAMA", "KELAS", item ? "MARK" : cat === "assessment" ? "ASSESSMENTS COUNTED" : "TASKS COUNTED", "PERCENT", "GRADE"],
+        ...lb.map((b) => [b.rank, b.matric, b.nickname, b.full_name, b.class_code, item ? `${b.mark}/${b.max}` : b.n, r1(b.score), gradeOf(b.score)])];
+      name = `leaderboard_${cat}_${cls || "all"}${item ? "_" + item : ""}`;
+    }
   } else if (type === "info") {
     const { targetsOf } = await import("@/lib/info");
     const r = (await db()`SELECT * FROM info_requests WHERE id = ${Number(p.get("id"))}`)[0];

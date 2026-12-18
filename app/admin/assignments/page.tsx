@@ -11,11 +11,11 @@ export default async function Assignments() {
       (SELECT count(*) FROM submissions WHERE assignment_id=a.id AND status='submitted')::int pending,
       (SELECT count(*) FROM submissions WHERE assignment_id=a.id AND status='returned')::int returned,
       (SELECT count(*) FROM students WHERE active AND (a.class_code IS NULL OR class_code=a.class_code))::int total
-    FROM assignments a ORDER BY a.due_at DESC NULLS FIRST, a.id DESC`;
+    FROM assignments a WHERE a.category = 'task' ORDER BY a.due_at DESC NULLS FIRST, a.id DESC`;
 
   return (
     <>
-      <PageHeader title="Tasks" sub="Tutorials, quizzes, assignments"
+      <PageHeader title="Tasks" sub={<>Tutorials, quizzes, assignments · AMAT, UPS, PSPM go under <Link href="/admin/assessments" className="text-brand-700 font-medium">Assessments</Link></>}
         action={<Link href="/admin/assignments/new" className="btn-primary"><Plus size={15} /> New</Link>} />
       {rows.length ? (
         <div className="card divide-y divide-slate-100">
