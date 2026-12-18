@@ -7,7 +7,7 @@ import {
   BookOpen, Settings, Table2, FolderOpen, User, LogOut, GraduationCap,
 } from "lucide-react";
 
-import { ADMIN_NAV, STUDENT_NAV, type Icon, type Item } from "./nav";
+import { ADMIN_NAV, STUDENT_NAV, mobileNav, moreNav, type Icon, type Item } from "./nav";
 import { BRAND } from "@/lib/brand";
 
 const ICONS = { Swords, Disc3, Gift, Trophy, UserX, Eye, CalendarX2, CalendarClock, ClipboardCheck, Home, ClipboardList, CalendarRange, Award, Menu, Users, Megaphone, BarChart3, BookOpen, Settings, Table2, FolderOpen, User };
@@ -19,8 +19,9 @@ export function Shell({
   const nav = role === "admin" ? ADMIN_NAV : STUDENT_NAV;
   const root = role === "admin" ? "/admin" : "/";
   const active = (h: string) => (h === root ? path === h : path === h || path.startsWith(h + "/"));
-  const mobile = [...nav.slice(0, 4), { href: role === "admin" ? "/admin/more" : "/more", label: "More", icon: "Menu" as Icon }];
-  const moreActive = !nav.slice(0, 4).some((n) => active(n.href));
+  const bar = mobileNav(role);
+  const mobile: Item[] = [...bar, { href: role === "admin" ? "/admin/more" : "/more", label: "More", icon: "Menu" as Icon }];
+  const moreActive = !bar.some((n) => active(n.href));
 
   return (
     <div className="min-h-dvh md:flex">
@@ -67,16 +68,16 @@ export function Shell({
 
       {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur border-t border-slate-200/70 pb-safe">
-        <div className="grid grid-cols-5">
+        <div className={`grid ${mobile.length > 5 ? "grid-cols-6" : "grid-cols-5"}`}>
           {mobile.map((n) => {
             const I = ICONS[n.icon];
             const on = n.label === "More" ? moreActive : active(n.href);
             return (
-              <Link key={n.href} href={n.href} className={`flex flex-col items-center pt-1.5 pb-1 text-[10.5px] ${on ? "text-brand-800 font-semibold" : "text-slate-500"}`}>
+              <Link key={n.href} href={n.href} className={`flex flex-col items-center min-w-0 pt-1.5 pb-1 ${mobile.length > 5 ? "text-[10px]" : "text-[10.5px]"} ${on ? "text-brand-800 font-semibold" : "text-slate-500"}`}>
                 <span className={`h-7 w-12 grid place-items-center rounded-full transition-colors ${on ? "bg-brand-100" : ""}`}>
                   <I size={19} strokeWidth={on ? 2.3 : 1.8} />
                 </span>
-                <span className="mt-0.5">{n.label}</span>
+                <span className="mt-0.5 max-w-full truncate px-0.5">{n.short ?? n.label}</span>
               </Link>
             );
           })}
@@ -110,7 +111,7 @@ export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
 export function MoreList({ role }: { role: "admin" | "student" }) {
   return (
     <div className="card divide-y divide-slate-100">
-      {(role === "admin" ? ADMIN_NAV : STUDENT_NAV).slice(4).map((n) => {
+      {moreNav(role).map((n) => {
         const I = ICONS[n.icon];
         return (
           <Link key={n.href} href={n.href} className="flex items-center gap-3 px-4 h-12 text-[13.5px] hover:bg-slate-50">

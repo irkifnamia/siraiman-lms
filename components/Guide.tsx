@@ -102,6 +102,9 @@ export function StudentGuide() {
 export function LecturerGuide() {
   return (
     <div className="space-y-2.5">
+      <Item title="Finding your way">
+        <p>On a computer every page is in the side menu. On a phone the bottom bar shows <b>Dashboard</b>, <b>Tasks</b>, <b>Assessment</b>, <b>Plan</b> (lesson plan) and <b>Analysis</b>; everything else, including <b>Students</b>, is under <b>More</b>.</p>
+      </Item>
       <Item id="arena" title="Class Clash" open>
         <p className="font-semibold text-ink">Question banks and review</p>
         <ul>
