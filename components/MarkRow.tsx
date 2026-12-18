@@ -27,6 +27,8 @@ export function MarkRow({ aid, max, st, due }: { aid: number; max: number; st: a
             {st.marked_file_url && <a href={`/api/files/${st.marked_file_url.slice(6)}`} target="_blank" className="inline-flex items-center gap-0.5 text-emerald-600 shrink-0"><FileCheck2 size={11} />marked</a>}
             {late && <span className="text-amber-600 shrink-0">· late</span>}
             {returned && <span className="text-emerald-600 shrink-0">· returned</span>}
+            {!returned && st.ai_status === "draft" && st.mark !== null && <span className="text-violet-600 shrink-0" title="Claude's draft mark. Open it to check, then save or return.">· Claude draft</span>}
+            {!returned && st.ai_status === "error" && st.mark === null && <span className="text-rose-500 shrink-0 truncate" title={st.ai_error || ""}>· Claude couldn't mark</span>}
             {st.note && <span className="text-slate-400 truncate">· “{st.note}”</span>}
           </div>
         </div>

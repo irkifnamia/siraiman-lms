@@ -7,6 +7,8 @@ import {
   Plus, Redo2, Send, Type, Undo2, X, Check, ExternalLink, ClipboardCheck,
 } from "lucide-react";
 import { COLORS, HIGHLIGHT, PANEL_BG, stampPoints, type Item } from "@/lib/ink";
+import { AiDraftPanel } from "@/components/AiDraftPanel";
+import type { AiDetail } from "@/lib/aiMark";
 
 type Tool = "pen" | "hl" | "eraser" | "tick" | "cross" | "circle" | "text";
 const SIZES = [0.0022, 0.0038, 0.0065];
@@ -17,6 +19,7 @@ type Props = {
   student: { nickname: string; matric: string; class_code: string };
   task: { id: number; title: string; max_mark: number; scheme?: string | null };
   prevHref: string | null; nextHref: string | null; backHref: string; pos: string;
+  ai?: { status: string | null; detail: AiDetail | null };
 };
 
 function drawItem(ctx: CanvasRenderingContext2D, it: Item, W: number, H: number) {
@@ -41,7 +44,7 @@ function drawItem(ctx: CanvasRenderingContext2D, it: Item, W: number, H: number)
   ctx.restore();
 }
 
-export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos }: Props) {
+export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos, ai }: Props) {
   const router = useRouter();
   const driveId = sub.file_url?.startsWith("drive:") ? sub.file_url.slice(6) : null;
   const panel = Number(sub.annotations?.panel) || 0; // side panel for marking notes (see lib/ink.ts)
@@ -397,6 +400,7 @@ export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos }
 
       {/* bottom bar */}
       <div className="bg-white border-t border-slate-200 shrink-0 pb-safe">
+        {ai && <AiDraftPanel status={ai.status} detail={ai.detail} />}
         {showFb && (
           <div className="px-3 pt-2">
             <textarea value={feedback} onChange={(e) => fbChange(e.target.value)} rows={2} placeholder="Feedback for the student…" className="input" />

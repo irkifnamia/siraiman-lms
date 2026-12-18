@@ -9,6 +9,8 @@ import { AssignmentForm } from "@/components/AssignmentForm";
 import { MarkRow } from "@/components/MarkRow";
 import { ConfirmButton } from "@/components/Confirm";
 import { deleteAssignment, returnAllMarked } from "@/app/actions/admin";
+import { AiMarkButton } from "@/components/AiMarkButton";
+import { aiConfigured } from "@/lib/aiMark";
 
 export default async function AssignmentDetail({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string; f?: string; class?: string }>;
@@ -32,7 +34,7 @@ export default async function AssignmentDetail({ params, searchParams }: {
     db()`SELECT * FROM assignments WHERE id = ${aid}`,
     db()`
       SELECT st.id, st.nickname, st.matric, st.class_code, sb.id AS sub_pk, sb.file_url, sb.file_name, sb.note,
-             sb.submitted_at, sb.status, sb.mark, sb.feedback, sb.marked_file_url
+             sb.submitted_at, sb.status, sb.mark, sb.feedback, sb.marked_file_url, sb.ai_status, sb.ai_detail->>'error' AS ai_error
       FROM students st
       JOIN assignments a ON a.id = ${aid}
       LEFT JOIN submissions sb ON sb.student_id = st.id AND sb.assignment_id = a.id
@@ -46,6 +48,9 @@ export default async function AssignmentDetail({ params, searchParams }: {
   const toMark = rows.filter((r) => r.sub_pk && r.status === "submitted");
   const returned = rows.filter((r) => r.status === "returned");
   const markedNotReturned = rows.filter((r) => r.mark !== null && r.status !== "returned").length;
+  const unchecked = rows.filter((r) => r.mark !== null && r.status !== "returned" && r.ai_status === "draft").length;
+  const aiPending = rows.filter((r) => r.file_url && r.status === "submitted" && r.mark === null).length;
+  const aiState = !aiConfigured() ? "no-key" : !a.scheme_url ? "no-scheme" : a.due_at && new Date(a.due_at) > new Date() ? "before-due" : "ready";
   const filtered = rows.filter((r) =>
     (!cf || r.class_code === cf) &&
     (f === "all" || (f === "submitted" && r.file_url) || (f === "missing" && !r.file_url && !r.sub_pk) ||
@@ -92,9 +97,12 @@ export default async function AssignmentDetail({ params, searchParams }: {
           <a href={`/api/export?type=task&id=${a.id}`} className="btn-ghost h-7 px-2 text-[12px]"><Download size={13} /> CSV</a>
           {markedNotReturned > 0 && (
             <form action={returnAllMarked}><input type="hidden" name="id" value={a.id} />
-              <button className="btn-primary h-7 px-2.5 text-[12px]"><Send size={13} /> Return {markedNotReturned} marked</button></form>
+              {unchecked > 0
+                ? <ConfirmButton className="btn-primary h-7 px-2.5 text-[12px]" message={`${unchecked} of these ${markedNotReturned} are Claude drafts you haven't checked yet. Return all ${markedNotReturned} to students anyway?`}><Send size={13} /> Return {markedNotReturned} marked</ConfirmButton>
+                : <button className="btn-primary h-7 px-2.5 text-[12px]"><Send size={13} /> Return {markedNotReturned} marked</button>}</form>
           )}
         </div>}>
+        <AiMarkButton aid={a.id} state={aiState} pending={aiPending} />
         <div className="flex gap-1.5 overflow-x-auto pb-1 mb-3 -mx-1 px-1">
           {[["all", "All"], ["submitted", "Submitted"], ["tomark", "To mark"], ["missing", "Missing"], ["returned", "Returned"]].map(([k, l]) => (
             <Link key={k} href={qs({ f: k })} className={chip(f === k)}>{l}</Link>

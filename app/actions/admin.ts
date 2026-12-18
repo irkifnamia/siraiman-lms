@@ -124,6 +124,7 @@ export async function markSubmission(_: any, fd: FormData) {
     VALUES (${aid}, ${sid}, 'Paper / in class', ${mark}, ${feedback}, ${ret ? "returned" : "submitted"}, ${ret ? new Date().toISOString() : null})
     ON CONFLICT (assignment_id, student_id) DO UPDATE SET
       mark = EXCLUDED.mark, feedback = EXCLUDED.feedback,
+      ai_status = CASE WHEN submissions.ai_status IN ('draft', 'error') THEN 'checked' ELSE submissions.ai_status END,
       status = CASE WHEN ${ret} THEN 'returned' ELSE submissions.status END,
       returned_at = CASE WHEN ${ret} THEN now() ELSE submissions.returned_at END`;
   revalidatePath(`/admin/assignments/${aid}`);

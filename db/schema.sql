@@ -330,3 +330,8 @@ CREATE TABLE IF NOT EXISTS arena_teams (
 ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS rope INT NOT NULL DEFAULT 0;      -- -100 (Kiri wins) … +100 (Kanan wins)
 ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS last_pull INT NOT NULL DEFAULT 0;
 ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS duel JSONB; -- Tarik Tali champion duel (status 'duel'); duel answers use q_index 1000+round, 0 points
+
+-- Marking scheme (lecturer only) and Mark with Claude drafts
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS scheme_url TEXT;  -- drive:<id> or link; used by the Scheme button and Mark with Claude
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_status TEXT;   -- null / draft (Claude's mark, not yet checked) / checked / error
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_detail JSONB;  -- Claude's breakdown {breakdown[], scheme_total, raw_total, notes, confidence, model, at} or {error}

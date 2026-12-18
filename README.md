@@ -10,6 +10,7 @@ Mobile-first learning management app for Sir Aiman's mathematics classes (Kolej 
 - **Learning plan** – weekly topics with status (planned / ongoing / done)
 - **Tasks & submission** – tutorials, quizzes, assignments; upload to Drive or paste a link; resubmit until marked
 - **Mark & return** – per-student mark + feedback, bulk return, paper submissions, CSV export
+- **Mark with Claude** – after the deadline, Claude drafts a mark and feedback for every unmarked submission against the task's marking scheme; the lecturer checks each draft before Return
 - **Gradebook** – class × task matrix with averages
 - **Attendance** – P / L / A / E per session with history
 - **Resources** – notes, slides, past papers, videos
@@ -30,6 +31,16 @@ See `.env.example`. Schema is in `db/schema.sql`.
 ## Google Drive (optional)
 Create an OAuth Web client (scope `drive.file`), redirect URI `https://<app>/api/google/callback`, set
 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `APP_URL`, then Admin → Settings → Connect Google Drive.
+
+## Mark with Claude (optional)
+Set `ANTHROPIC_API_KEY` in Vercel (an Anthropic API key from console.anthropic.com; usage is billed to that account).
+Optional `ANTHROPIC_MODEL` (default `claude-opus-5-5`). Without the key the task page shows a notice instead of the button.
+Needs Google Drive connected (submissions and the scheme are read from Drive). One request per submission
+(`app/api/ai-mark/[aid]/route.ts`, logic in `lib/aiMark.ts`), three at a time from the browser (`components/AiMarkButton.tsx`).
+Sent to Claude: the marking scheme, the task's attachment (question paper) if it is a Drive file, the student's file, the task title
+and full mark. No student name, matric number or note. Results go into `submissions.mark` / `feedback` with
+`ai_status = 'draft'` and Claude's per-question breakdown in `ai_detail`; saving or returning in the marker sets `checked`.
+Works with PDFs, JPG/PNG photos and Google Drive/Docs links the lecturer's Drive can open; other links are left for manual marking.
 
 ## Running a second app (e.g. MADAM ZAHIRAH LMS)
 The same code runs as several apps. Each app is its own Vercel project with its own Neon database,

@@ -33,7 +33,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ subId: 
   const ann = body.annotations;
 
   if (body.action !== "return") {
-    await db()`UPDATE submissions SET annotations = ${JSON.stringify(ann)}::jsonb, mark = ${mark}, feedback = ${feedback} WHERE id = ${sub.id}`;
+    await db()`UPDATE submissions SET annotations = ${JSON.stringify(ann)}::jsonb, mark = ${mark}, feedback = ${feedback},
+      ai_status = CASE WHEN ai_status IN ('draft', 'error') THEN 'checked' ELSE ai_status END WHERE id = ${sub.id}`;
     return NextResponse.json({ ok: true, saved: Date.now() });
   }
 
@@ -51,7 +52,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ subId: 
     return NextResponse.json({ error: e.message || "Could not build the marked copy" }, { status: 500 });
   }
   await db()`UPDATE submissions SET annotations = ${JSON.stringify(ann)}::jsonb, mark = ${mark}, feedback = ${feedback},
-    marked_file_url = ${markedRef}, status = 'returned', returned_at = now() WHERE id = ${sub.id}`;
+    marked_file_url = ${markedRef}, status = 'returned', returned_at = now(),
+    ai_status = CASE WHEN ai_status IN ('draft', 'error') THEN 'checked' ELSE ai_status END WHERE id = ${sub.id}`;
   revalidatePath(`/admin/assignments/${sub.assignment_id}`);
   return NextResponse.json({ ok: true, returned: true, marked: markedRef });
 }

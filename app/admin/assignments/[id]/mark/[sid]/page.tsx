@@ -9,7 +9,7 @@ export default async function MarkPage({ params }: { params: Promise<{ id: strin
   const [ar, list] = await Promise.all([
     db()`SELECT id, title, max_mark::float AS max_mark, scheme_url FROM assignments WHERE id = ${aid}`,
     db()`SELECT st.id, st.nickname, st.matric, st.class_code, sb.id AS sub_id, sb.file_url, sb.file_name, sb.mark::float AS mark,
-                sb.feedback, sb.status, sb.annotations, sb.note
+                sb.feedback, sb.status, sb.annotations, sb.note, sb.ai_status, sb.ai_detail
          FROM submissions sb JOIN students st ON st.id = sb.student_id
          WHERE sb.assignment_id = ${aid} AND sb.file_url IS NOT NULL AND st.active
          ORDER BY st.class_code, st.nickname`,
@@ -26,6 +26,7 @@ export default async function MarkPage({ params }: { params: Promise<{ id: strin
       student={{ nickname: r.nickname, matric: r.matric, class_code: r.class_code }}
       task={{ id: a.id, title: a.title, max_mark: a.max_mark, scheme: a.scheme_url ? fileHref(a.scheme_url) : null }}
       prevHref={href(i - 1)} nextHref={href(i + 1)} backHref={`/admin/assignments/${aid}`} pos={`${i + 1} of ${list.length}`}
+      ai={{ status: r.ai_status ?? null, detail: r.ai_detail ?? null }}
     />
   );
 }
