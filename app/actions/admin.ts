@@ -683,3 +683,15 @@ export async function adjustAutoCp(_: any, fd: FormData) {
   cpPaths(); revalidatePath("/admin/students", "layout");
   return { ok: fd.get("reset") ? "Back to automatic" : "Saved", at: Date.now() };
 }
+
+/* ---------- Student database: intervention notes (same private notes as the student's profile) ---------- */
+export async function saveStudentNotes(_: any, fd: FormData) {
+  await requireAdmin();
+  const sid = num(fd, "sid");
+  if (!sid) return { error: "Student not found." };
+  await db()`UPDATE students SET notes = ${str(fd, "notes")} WHERE id = ${sid}`;
+  revalidatePath(`/admin/database/${sid}`);
+  revalidatePath("/admin/database");
+  revalidatePath(`/admin/students/${sid}`);
+  return { ok: "Saved.", at: Date.now() };
+}

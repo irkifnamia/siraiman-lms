@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Eye, KeyRound, Power, Trash2 } from "lucide-react";
+import { ArrowLeft, Database, Eye, KeyRound, Power, Trash2 } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
 import { fmtDate, pct, titleCase } from "@/lib/format";
 import { Badge, Card, PageHeader, Section, Stat, statusOf } from "@/components/ui";
@@ -54,7 +54,10 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
     <>
       <Link href={`/admin/students?class=${s.class_code}`} className="inline-flex items-center gap-1 text-[12.5px] text-slate-500 mb-3"><ArrowLeft size={14} /> {s.class_code}</Link>
       <PageHeader title={titleCase(s.full_name)} sub={<>{s.nickname} · {s.matric} · {s.class_code} · {s.system} {!s.active && <Badge tone="rose">inactive</Badge>}</>}
-        action={<form action={startPreview}><input type="hidden" name="id" value={s.id} /><button className="btn-outline"><Eye size={15} /> Student view</button></form>} />
+        action={<div className="flex gap-2">
+          <Link href={`/admin/database/${s.id}`} className="btn-outline px-2.5" title="Academic record (Student database)"><Database size={15} /></Link>
+          <form action={startPreview}><input type="hidden" name="id" value={s.id} /><button className="btn-outline"><Eye size={15} /> Student view</button></form>
+        </div>} />
 
       <div className="grid grid-cols-3 gap-2.5 mb-5">
         <Stat label="Assessment avg" value={aAvg === null ? "—" : `${aAvg}%`} hint={`${aMarked.length} marked`} />

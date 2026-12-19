@@ -4,13 +4,13 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import {
   Swords, Disc3, Gift, Trophy, UserX, Eye, Home, ClipboardList, CalendarRange, Award, Menu, Users, Megaphone, BarChart3, ClipboardCheck, CalendarClock, CalendarX2,
-  BookOpen, Settings, Table2, FolderOpen, User, LogOut, GraduationCap,
+  BookOpen, Settings, Table2, FolderOpen, User, LogOut, GraduationCap, Database,
 } from "lucide-react";
 
 import { ADMIN_NAV, STUDENT_NAV, mobileNav, moreNav, type Icon, type Item } from "./nav";
 import { BRAND } from "@/lib/brand";
 
-const ICONS = { Swords, Disc3, Gift, Trophy, UserX, Eye, CalendarX2, CalendarClock, ClipboardCheck, Home, ClipboardList, CalendarRange, Award, Menu, Users, Megaphone, BarChart3, BookOpen, Settings, Table2, FolderOpen, User };
+const ICONS = { Swords, Disc3, Gift, Trophy, UserX, Eye, CalendarX2, CalendarClock, ClipboardCheck, Home, ClipboardList, CalendarRange, Award, Menu, Users, Megaphone, BarChart3, BookOpen, Settings, Table2, FolderOpen, User, Database };
 
 export function Shell({
   role, name, sub, children, logout,

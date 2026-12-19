@@ -1,4 +1,4 @@
-export type Icon = "Home" | "ClipboardList" | "CalendarRange" | "Award" | "Menu" | "Users" | "Megaphone" | "BarChart3" | "BookOpen" | "Settings" | "Table2" | "FolderOpen" | "User" | "ClipboardCheck" | "CalendarClock" | "CalendarX2" | "Eye" | "UserX" | "Trophy" | "Gift" | "Disc3" | "Swords";
+export type Icon = "Home" | "ClipboardList" | "CalendarRange" | "Award" | "Menu" | "Users" | "Megaphone" | "BarChart3" | "BookOpen" | "Settings" | "Table2" | "FolderOpen" | "User" | "ClipboardCheck" | "CalendarClock" | "CalendarX2" | "Eye" | "UserX" | "Trophy" | "Gift" | "Disc3" | "Swords" | "Database";
 export type Item = { href: string; label: string; icon: Icon; short?: string };
 
 export const STUDENT_NAV: Item[] = [
@@ -19,6 +19,7 @@ export const STUDENT_NAV: Item[] = [
 export const ADMIN_NAV: Item[] = [
   { href: "/admin", label: "Dashboard", icon: "Home" },
   { href: "/admin/students", label: "Students", icon: "Users" },
+  { href: "/admin/database", label: "Student database", icon: "Database", short: "Database" },
   { href: "/admin/assignments", label: "Tasks", icon: "ClipboardList" },
   { href: "/admin/analysis", label: "Analysis", icon: "BarChart3" },
   { href: "/admin/wheel", label: "Wheel of names", icon: "Disc3" },

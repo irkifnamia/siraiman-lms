@@ -6,6 +6,7 @@ Mobile-first learning management app for Sir Aiman's mathematics classes (Kolej 
 
 ## Features
 - **Students database** – classes F3T1, H7T5, J1T2; SPM/DM grades; search, filter, add/edit, CSV import/export
+- **Student database (intervention)** – Admin → Student database (`app/admin/database`, logic in `lib/studentDb.ts`): one row per student with background grades, latest semester results from `student_results` (read with `to_jsonb`, so extra columns such as trial and PSPM show when present), this semester's assessment and task average %, tasks submitted/late/missing, CP and rule-based flags (`FLAG_RULES`). Sortable, filterable, CSV export (`/api/export?type=database`). Each student's record page (`/admin/database/[id]`) adds per-item marks with class averages, CP by source, absence reports and private intervention notes (`students.notes`). Admin only; no schema change.
 - **Announcements** – per class or all, pinning
 - **Learning plan** – weekly topics with status (planned / ongoing / done)
 - **Three categories of student work** – **Assessment**, **Task** and **CP** (class points), each with its own leaderboard (Admin → Analysis tabs, student Performance page, Gradebook switch). `lib/work.ts` holds the categories.

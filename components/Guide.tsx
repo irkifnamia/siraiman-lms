@@ -134,6 +134,9 @@ export function LecturerGuide() {
         <ul>
           <li><b>Students</b>: add, edit, search and filter; import or export CSV. Students log in with matric number + PIN (default: last 4 digits of the matric number).</li>
           <li><b>Student view</b>: see the app exactly as a chosen student does.</li>
+          <li><b>Student database</b>: every student's academic record in one table, to plan intervention. Columns: SPM Add Math, the latest semester's results (trial, PSPM grade and NG, Gabungan, PNGS), this semester's assessment and task average %, tasks submitted (and how many are missing), class points and flags. Filter by class, system or flag, search, and tap a column heading to sort (tap again to flip). Export CSV with the download button.</li>
+          <li>Flags point at students who may need help: assessment average below 50%, task average below 50%, 2 or more tasks not submitted (more than 1 day after the deadline), last PSPM grade point below 3.00, last PNGS below 3.00, SPM Add Math below C (no credit), class points below 0. <b>Most flags</b> sorts the neediest first.</li>
+          <li>Tap a student to open their <b>record</b>: background grades, past semester results, each assessment and task with the class average beside it, class points by source, absence reports, and <b>Intervention notes</b> (private; the same notes as on the student's profile). The pencil opens their Students page to edit results or details. Students never see this page.</li>
         </ul>
       </Item>
       <Item title="Tasks, marking and grades">
