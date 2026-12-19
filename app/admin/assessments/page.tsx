@@ -40,7 +40,7 @@ export default async function Assessments() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-ink">{!a.published && <EyeOff size={13} className="text-slate-400" />}<span className="truncate">{a.title}</span></div>
                 <div className="text-[11.5px] text-slate-500">
-                  {a.mode === "app" ? "In the app" : "Marks only"} · {a.kind} · {a.class_code || "All classes"} · /{Number(a.max_mark)}{a.weight != null && ` · ${Number(a.weight)}%`}{a.on && ` · ${fmtDate(a.on)}`}
+                  {a.mode === "app" ? "In the app" : a.scale === "points" ? "Points" : "Marks only"} · {a.kind} · {a.class_code || "All classes"} · /{Number(a.max_mark)}{a.weight != null && ` · ${Number(a.weight)}%`}{a.on && ` · ${fmtDate(a.on)}`}
                 </div>
               </div>
               <div className="text-right shrink-0 space-y-1">

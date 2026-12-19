@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Eye, EyeOff, PencilLine, Smartphone, Trash2 } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
-import { describe, r1 } from "@/lib/stats";
+import { describe, isPoints, r1 } from "@/lib/stats";
 import { fmtDate } from "@/lib/format";
 import { Badge, Card, PageHeader, Stat } from "@/components/ui";
 import { AssessmentForm } from "@/components/AssessmentForm";
@@ -38,18 +38,20 @@ export default async function Assessment({ params, searchParams }: { params: Pro
   const a = (await db()`SELECT * FROM assessments WHERE id = ${Number(id)}`)[0];
   if (!a) notFound();
   const rows = await db()`
-    SELECT s.id, s.nickname, s.matric, s.class_code, m.mark::float AS mark, m.grp, m.remark, m.sub_status
+    SELECT s.id, s.nickname, s.matric, s.class_code, m.mark::float AS mark, m.grp, m.remark, m.sub_status, m.label
     FROM students s LEFT JOIN assessment_marks m ON m.student_id = s.id AND m.assessment_id = ${a.id}
     WHERE s.active AND (${a.class_code}::text IS NULL OR s.class_code = ${a.class_code})
     ORDER BY s.class_code, s.nickname`;
   const max = Number(a.max_mark);
-  const st = describe(rows.filter((r) => r.mark != null).map((r) => (r.mark / max) * 100));
+  const points = isPoints(a);
+  const st = describe(rows.filter((r) => r.mark != null).map((r) => (points ? r.mark : (r.mark / max) * 100)));
+  const f = (x: number) => (points ? x.toFixed(2) : `${r1(x)}%`);
 
   return (
     <>
       {back}
       <PageHeader title={a.title}
-        sub={<>Marks only · {a.kind} · {a.class_code || "All classes"} · full mark {max}{a.weight != null && ` · weight ${Number(a.weight)}%`}{a.held_on && ` · ${fmtDate(a.held_on)}`}</>}
+        sub={<>{points ? "Points with a grade" : "Marks only"} · {a.kind} · {a.class_code || "All classes"} · {points ? "highest points" : "full mark"} {max}{a.weight != null && ` · weight ${Number(a.weight)}%`}{a.held_on && ` · ${fmtDate(a.held_on)}`}</>}
         action={<Link href={edit ? `/admin/assessments/${a.id}` : "?edit=1"} className="btn-outline">{edit ? "Close" : "Edit"}</Link>} />
       {edit && (
         <Card className="p-4 mb-5">
@@ -61,7 +63,7 @@ export default async function Assessment({ params, searchParams }: { params: Pro
 
       <div className="grid grid-cols-3 gap-2.5 mb-4">
         <Stat label="Entered" value={`${st?.n ?? 0}/${rows.length}`} />
-        <Stat label="Mean" value={st ? `${r1(st.mean)}%` : "—"} hint={st ? `High ${r1(st.max)} · Low ${r1(st.min)}` : undefined} />
+        <Stat label="Mean" value={st ? f(st.mean) : "—"} hint={st ? `High ${points ? st.max.toFixed(2) : r1(st.max)} · Low ${points ? st.min.toFixed(2) : r1(st.min)}` : undefined} />
         <div className="card p-3.5">
           <div className="text-[11.5px] text-slate-500">Students see marks</div>
           <div className="mt-1">{a.published ? <Badge tone="green">Visible</Badge> : <Badge>Hidden</Badge>}</div>
@@ -70,7 +72,8 @@ export default async function Assessment({ params, searchParams }: { params: Pro
         </div>
       </div>
 
-      <MarkSheet aid={a.id} max={max} group={a.kind === "Group assignment"} rows={rows as any} />
+      {points && <p className="text-[12px] text-slate-500 mb-3">Points results show as grade and points, rank on their own when you pick this item in Analysis, and stay out of the overall average %.</p>}
+      <MarkSheet aid={a.id} max={max} group={a.kind === "Group assignment"} rows={rows as any} points={points} />
     </>
   );
 }

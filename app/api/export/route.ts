@@ -3,7 +3,7 @@ import { getSession, isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { itemsOf, leaderboard, markedRows } from "@/lib/analysis";
 import { asCategory } from "@/lib/work";
-import { gradeOf, r1 } from "@/lib/stats";
+import { fmtPoints, gradeOf, isPoints, r1 } from "@/lib/stats";
 import { BRAND } from "@/lib/brand";
 
 const esc = (v: any) => {
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
     const tasks = (await itemsOf(cat)).filter((t) => !t.class_code || t.class_code === cls);
     const st = await db()`SELECT id, matric, nickname, full_name FROM students WHERE active AND class_code = ${cls} ORDER BY nickname`;
     const marks = await markedRows(false, cat);
-    const m = new Map(marks.map((x) => [`${x.student_id}:${x.item}`, x.mark]));
+    const m = new Map(marks.map((x) => [`${x.student_id}:${x.item}`, isPoints(x) ? fmtPoints(x.mark, x.label) : x.mark]));
     out = [["NO MATRIK", "NICKNAME", "NAMA", ...tasks.map((t) => `${t.title} (/${Number(t.max_mark)})`)],
       ...st.map((x) => [x.matric, x.nickname, x.full_name, ...tasks.map((t) => m.get(`${x.id}:${t.item}`) ?? "")])];
     name = `gradebook_${cat}_${cls}`;
@@ -55,8 +55,11 @@ export async function GET(req: NextRequest) {
     } else {
       // item = "t<id>" / "a<id>"; old links used task=<id>
       const item = p.get("item") || (p.get("task") ? `t${p.get("task")}` : null);
-      const lb = leaderboard(await markedRows(p.get("ret") === "1", cat), { cls, item });
-      out = [["RANK", "NO MATRIK", "NICKNAME", "NAMA", "KELAS", item ? "MARK" : cat === "assessment" ? "ASSESSMENTS COUNTED" : "TASKS COUNTED", "PERCENT", "GRADE"],
+      const mr = await markedRows(p.get("ret") === "1", cat);
+      const lb = leaderboard(mr, { cls, item });
+      if (item && isPoints(mr.find((x) => x.item === item))) out = [["RANK", "NO MATRIK", "NICKNAME", "NAMA", "KELAS", "GRADE", "POINTS"],
+        ...lb.map((b) => [b.rank, b.matric, b.nickname, b.full_name, b.class_code, b.label ?? "", Number(b.mark).toFixed(2)])];
+      else out = [["RANK", "NO MATRIK", "NICKNAME", "NAMA", "KELAS", item ? "MARK" : cat === "assessment" ? "ASSESSMENTS COUNTED" : "TASKS COUNTED", "PERCENT", "GRADE"],
         ...lb.map((b) => [b.rank, b.matric, b.nickname, b.full_name, b.class_code, item ? `${b.mark}/${b.max}` : b.n, r1(b.score), gradeOf(b.score)])];
       name = `leaderboard_${cat}_${cls || "all"}${item ? "_" + item : ""}`;
     }

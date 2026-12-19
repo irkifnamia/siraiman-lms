@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { studentById, tasksForStudent } from "@/lib/queries";
 import { leaderboard, markedRows } from "@/lib/analysis";
 import { cpBoard } from "@/lib/cp";
-import { describe, gradeOf, r1 } from "@/lib/stats";
+import { describe, fmtPoints, gradeOf, r1 } from "@/lib/stats";
 import { fmtDate } from "@/lib/format";
 import { CourseWeights } from "@/components/CourseStructure";
 import { Badge, Card, Empty, PageHeader, Section, Stat, gradeTone } from "@/components/ui";
@@ -15,8 +15,8 @@ export default async function Performance() {
   const s = await requireStudent();
   const [tasks, me, rows, aRows, assess, cp] = await Promise.all([
     tasksForStudent(s.sid, s.cls!), studentById(s.sid), markedRows(true, "task"), markedRows(true, "assessment"),
-    db()`SELECT a.id, a.title, a.kind, a.max_mark::float AS max, a.weight::float AS weight, a.held_on,
-           m.mark::float AS mark, m.grp, m.remark,
+    db()`SELECT a.id, a.title, a.kind, a.max_mark::float AS max, a.weight::float AS weight, a.held_on, a.scale,
+           m.mark::float AS mark, m.grp, m.remark, m.label,
            (SELECT avg(100.0 * m2.mark / a.max_mark) FROM assessment_marks m2 JOIN students s2 ON s2.id = m2.student_id
              WHERE m2.assessment_id = a.id AND m2.mark IS NOT NULL AND s2.class_code = ${s.cls})::float AS class_avg
          FROM assessments a LEFT JOIN assessment_marks m ON m.assessment_id = a.id AND m.student_id = ${s.sid}
@@ -41,12 +41,13 @@ export default async function Performance() {
   // One list for assessments: in the app (returned marks) and marks only (keyed in).
   const assessList = [
     ...appAssess.map((t) => ({ key: `t${t.id}`, href: `/tasks/${t.id}`, title: t.title, kind: t.kind, weight: t.weight != null ? Number(t.weight) : null,
-      max: Number(t.max_mark), mark: t.sub_status === "returned" && t.mark != null ? Number(t.mark) : null, on: t.due_at, grp: null, remark: null,
+      max: Number(t.max_mark), mark: t.sub_status === "returned" && t.mark != null ? Number(t.mark) : null, on: t.due_at, grp: null, remark: null, points: false, label: null,
       status: t.sub_status === "returned" ? null : t.sub_id ? "Submitted" : "Not submitted" })),
     ...assess.map((a) => ({ key: `a${a.id}`, href: null, title: a.title, kind: a.kind, weight: a.weight, max: a.max, mark: a.mark, on: a.held_on, grp: a.grp, remark: a.remark,
+      points: a.scale === "points", label: a.label as string | null,
       status: a.mark == null ? "Not marked" : null })),
   ].sort((x, y) => (x.on ? +new Date(x.on) : Infinity) - (y.on ? +new Date(y.on) : Infinity));
-  const weighted = assessList.filter((a) => a.weight != null && a.mark != null);
+  const weighted = assessList.filter((a) => a.weight != null && a.mark != null && !a.points);
   const wGot = weighted.reduce((x, a) => x + (a.mark! / a.max) * a.weight!, 0);
   const wMax = weighted.reduce((x, a) => x + a.weight!, 0);
   const sub = "text-[13px] text-slate-400 font-normal";
@@ -91,11 +92,16 @@ export default async function Performance() {
                   <div className="min-w-0 flex-1">
                     <div className="text-[13.5px] font-medium truncate">{a.title}</div>
                     <div className="text-[11.5px] text-slate-500">
-                      {a.kind}{a.grp && ` · ${a.grp}`}{a.weight != null && ` · ${a.weight}% of course`}{r && <> · rank <b className="text-slate-700">{r.me?.rank ?? "—"}</b>/{r.of} · class avg {r1(r.avg)}%</>}
+                      {a.kind}{a.grp && ` · ${a.grp}`}{a.weight != null && ` · ${a.weight}% of course`}{r && <> · rank <b className="text-slate-700">{r.me?.rank ?? "—"}</b>/{r.of} · class avg {a.points ? (r.avg != null ? ((r.avg * a.max) / 100).toFixed(2) : "—") : `${r1(r.avg)}%`}</>}
                     </div>
                     {a.remark && <div className="text-[12px] text-slate-600 mt-0.5">“{a.remark}”</div>}
                   </div>
-                  {p != null ? (
+                  {p != null && a.points ? (
+                    <div className="text-right">
+                      <div className="text-[14px] font-bold text-ink num">{fmtPoints(a.mark)}<span className="text-slate-400 font-normal text-[12px]">/{a.max}</span></div>
+                      {a.label && <Badge tone={gradeTone(a.label)}>{a.label}</Badge>}
+                    </div>
+                  ) : p != null ? (
                     <div className="text-right">
                       <div className="text-[14px] font-bold text-ink num">{a.mark}<span className="text-slate-400 font-normal text-[12px]">/{a.max}</span></div>
                       <Badge tone={gradeTone(gradeOf(p))}>{gradeOf(p)}</Badge>

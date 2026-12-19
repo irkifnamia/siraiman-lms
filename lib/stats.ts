@@ -31,4 +31,10 @@ export const BANDS = [
 ];
 export const gradeOf = (p: number) => BANDS.find((b) => p >= b.min)!.g;
 
+/** Points items (marks-only assessments with scale 'points', e.g. PSPM grade point 0-4) show "label · value",
+ *  rank by their value when picked, and never count in an overall average %. */
+export const isPoints = (x: { scale?: string | null } | null | undefined) => x?.scale === "points";
+export const fmtPoints = (v: number | string | null | undefined, label?: string | null) =>
+  [label, v == null || v === "" ? null : Number(v).toFixed(2)].filter(Boolean).join(" · ");
+
 export const r1 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 10) / 10);

@@ -1,5 +1,6 @@
 import { db } from "./db";
-import { rank } from "./stats";
+import { isPoints, rank } from "./stats";
+export { isPoints };
 
 export type Scope = { cls?: string | null; item?: string | null };
 
@@ -13,7 +14,7 @@ export type Scope = { cls?: string | null; item?: string | null };
 export async function markedRows(visibleOnly = false, category: "task" | "assessment" = "task") {
   const inApp = await db()`
     SELECT 't' || a.id AS item, 'app' AS mode, sb.student_id, a.id AS item_id, sb.mark::float AS mark, a.max_mark::float AS max_mark,
-           100.0 * sb.mark / a.max_mark AS pct, a.title, a.kind, a.class_code AS task_class,
+           100.0 * sb.mark / a.max_mark AS pct, a.title, a.kind, a.class_code AS task_class, 'mark' AS scale, NULL AS label,
            st.nickname, st.full_name, st.matric, st.class_code
     FROM submissions sb
     JOIN assignments a ON a.id = sb.assignment_id
@@ -22,7 +23,7 @@ export async function markedRows(visibleOnly = false, category: "task" | "assess
   if (category === "task") return inApp;
   const keyIn = await db()`
     SELECT 'a' || a.id AS item, 'keyin' AS mode, m.student_id, a.id AS item_id, m.mark::float AS mark, a.max_mark::float AS max_mark,
-           100.0 * m.mark / a.max_mark AS pct, a.title, a.kind, a.class_code AS task_class,
+           100.0 * m.mark / a.max_mark AS pct, a.title, a.kind, a.class_code AS task_class, a.scale, m.label,
            st.nickname, st.full_name, st.matric, st.class_code
     FROM assessment_marks m
     JOIN assessments a ON a.id = m.assessment_id
@@ -31,12 +32,12 @@ export async function markedRows(visibleOnly = false, category: "task" | "assess
   return [...inApp, ...keyIn];
 }
 
-/** Leaderboard rows for a scope: one item's % or the average % across marked items. */
+/** Leaderboard rows for a scope: one item's % or the average % across marked items (mark items only). */
 export function leaderboard(rows: any[], { cls, item }: Scope) {
-  const r = rows.filter((x) => (!cls || x.class_code === cls) && (!item || x.item === item));
+  const r = rows.filter((x) => (!cls || x.class_code === cls) && (item ? x.item === item : !isPoints(x)));
   const by = new Map<number, any>();
   for (const x of r) {
-    const e = by.get(x.student_id) || { student_id: x.student_id, nickname: x.nickname, full_name: x.full_name, matric: x.matric, class_code: x.class_code, pcts: [] as number[], mark: x.mark, max: x.max_mark };
+    const e = by.get(x.student_id) || { student_id: x.student_id, nickname: x.nickname, full_name: x.full_name, matric: x.matric, class_code: x.class_code, pcts: [] as number[], mark: x.mark, max: x.max_mark, label: x.label };
     e.pcts.push(Number(x.pct));
     by.set(x.student_id, e);
   }
@@ -45,10 +46,10 @@ export function leaderboard(rows: any[], { cls, item }: Scope) {
 
 /** Items (columns) for a category: tasks, or in-app + key-in assessments. */
 export async function itemsOf(category: "task" | "assessment") {
-  const app = await db()`SELECT 't' || id AS item, 'app' AS mode, id, title, kind, class_code, max_mark::float AS max_mark, published, coalesce(due_at::date, created_at::date) AS on_date
+  const app = await db()`SELECT 't' || id AS item, 'app' AS mode, 'mark' AS scale, id, title, kind, class_code, max_mark::float AS max_mark, published, coalesce(due_at::date, created_at::date) AS on_date
     FROM assignments WHERE category = ${category} ORDER BY due_at NULLS LAST, id`;
   if (category === "task") return app;
-  const keyin = await db()`SELECT 'a' || id AS item, 'keyin' AS mode, id, title, kind, class_code, max_mark::float AS max_mark, published, coalesce(held_on, created_at::date) AS on_date
+  const keyin = await db()`SELECT 'a' || id AS item, 'keyin' AS mode, scale, id, title, kind, class_code, max_mark::float AS max_mark, published, coalesce(held_on, created_at::date) AS on_date
     FROM assessments ORDER BY held_on NULLS LAST, id`;
   return [...app, ...keyin].sort((a, b) => +new Date(a.on_date) - +new Date(b.on_date) || a.item.localeCompare(b.item));
 }

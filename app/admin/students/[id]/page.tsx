@@ -10,6 +10,8 @@ import { cpHistory } from "@/lib/cp";
 import { CpLineEdit } from "@/components/CpLineEdit";
 import { NOTE_STATUS, dayRange, notesForStudent } from "@/lib/absenceNotes";
 import { deleteStudent, resetPin, startPreview, toggleActive } from "@/app/actions/admin";
+import { fmtPoints } from "@/lib/stats";
+import { SemResults } from "@/components/SemResults";
 
 export default async function StudentDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -25,20 +27,21 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
   }
   const s = (await db()`SELECT * FROM students WHERE id = ${Number(id)}`)[0];
   if (!s) notFound();
-  const [all, keyin] = await Promise.all([
+  const [all, keyin, results] = await Promise.all([
     db()`SELECT a.id, a.title, a.kind, a.due_at, a.max_mark, a.category, sb.status, sb.mark, sb.submitted_at
          FROM assignments a LEFT JOIN submissions sb ON sb.assignment_id=a.id AND sb.student_id=${s.id}
          WHERE a.published AND (a.class_code IS NULL OR a.class_code=${s.class_code}) ORDER BY a.due_at NULLS LAST`,
-    db()`SELECT a.id, a.title, a.kind, a.held_on, a.max_mark, m.mark FROM assessments a
+    db()`SELECT a.id, a.title, a.kind, a.held_on, a.max_mark, a.scale, m.mark, m.label FROM assessments a
          LEFT JOIN assessment_marks m ON m.assessment_id = a.id AND m.student_id = ${s.id}
          WHERE a.class_code IS NULL OR a.class_code = ${s.class_code} ORDER BY a.held_on NULLS LAST, a.id`,
+    db()`SELECT sem, pngs::float AS pngs, gabungan FROM student_results WHERE student_id = ${s.id} ORDER BY sem`,
   ]);
   const tasks = all.filter((t) => t.category !== "assessment");
   const assess: any[] = [
     ...all.filter((t) => t.category === "assessment").map((t) => ({ ...t, href: `/admin/assignments/${t.id}`, on: t.due_at, mode: "In app" })),
     ...keyin.map((a) => ({ ...a, status: a.mark !== null ? "returned" : null, href: `/admin/assessments/${a.id}`, on: a.held_on, mode: "Marks only" })),
   ];
-  const aMarked = assess.filter((t) => t.mark !== null);
+  const aMarked = assess.filter((t) => t.mark !== null && t.scale !== "points");
   const aAvg = aMarked.length ? Math.round(aMarked.reduce((a, t) => a + pct(t.mark, t.max_mark)!, 0) / aMarked.length) : null;
   const [notes, cph] = await Promise.all([notesForStudent(s.id), cpHistory(s.id)]);
   const cpLines = cph.filter((h: any) => h.status !== "pending");
@@ -85,11 +88,16 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
               return (
                 <Link key={t.href} href={t.href} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-slate-50">
                   <div className="min-w-0 flex-1"><div className="text-[13px] font-medium truncate">{t.title}</div><div className="text-[11px] text-slate-400">{t.mode} · {t.kind}{t.on && ` · ${fmtDate(t.on)}`}</div></div>
-                  {t.mark !== null ? <span className="text-[13px] font-semibold text-brand-700 tabular-nums">{Number(t.mark)}/{Number(t.max_mark)}</span> : <Badge tone={st.tone}>{st.label}</Badge>}
+                  {t.mark !== null ? <span className="text-[13px] font-semibold text-brand-700 tabular-nums">{t.scale === "points" ? fmtPoints(t.mark, t.label) : `${Number(t.mark)}/${Number(t.max_mark)}`}</span> : <Badge tone={st.tone}>{st.label}</Badge>}
                 </Link>
               );
             }) : <div className="px-3.5 py-6 text-center text-[12.5px] text-slate-400">No assessments yet</div>}
           </div>
+        </Section>
+
+        <Section title="Semester results">
+          <SemResults sid={s.id} rows={results as any} />
+          <p className="text-[11.5px] text-slate-500 mt-2">Official results (PNGS and Gabungan PSPM). The student sees them on My info. They are not in Assessments or any leaderboard.</p>
         </Section>
 
         <Section title="Tasks">

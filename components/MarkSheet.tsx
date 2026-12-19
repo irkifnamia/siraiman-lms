@@ -5,9 +5,10 @@ import { useActionState, useState } from "react";
 import { ClipboardPaste, Loader2, Save } from "lucide-react";
 import { pasteAssessmentMarks, saveAssessmentMarks } from "@/app/actions/admin";
 
-type Row = { id: number; nickname: string; matric: string; class_code: string; mark: number | null; grp: string | null; remark: string | null; sub_status?: string | null };
+type Row = { id: number; nickname: string; matric: string; class_code: string; mark: number | null; grp: string | null; remark: string | null; sub_status?: string | null; label?: string | null };
 
-export function MarkSheet({ aid, max, group, rows }: { aid: number; max: number; group: boolean; rows: Row[] }) {
+/** points = a points item (e.g. PSPM NG 0-4): each student also gets a grade shown beside the points. */
+export function MarkSheet({ aid, max, group, rows, points = false }: { aid: number; max: number; group: boolean; rows: Row[]; points?: boolean }) {
   const [state, action, pending] = useActionState(safe(saveAssessmentMarks), null as any);
   const [pState, pAction, pPending] = useActionState(safe(pasteAssessmentMarks), null as any);
   const [showPaste, setShowPaste] = useState(false);
@@ -29,8 +30,10 @@ export function MarkSheet({ aid, max, group, rows }: { aid: number; max: number;
       {showPaste && (
         <form onSubmit={keep(pAction)} className="card p-3 mb-3 space-y-2">
           <input type="hidden" name="assessment_id" value={aid} />
-          <p className="text-[12px] text-slate-500">Copy two columns from Excel or Google Sheets — <b>matric number</b> and <b>mark</b> — and paste below. Existing marks for those students are replaced.</p>
-          <textarea name="paste" rows={5} placeholder={"MS2618204783\t17\nMS2518174482\t15.5"} className="input font-mono text-[12px]" />
+          {points
+            ? <p className="text-[12px] text-slate-500">Copy three columns from Excel or Google Sheets — <b>matric number</b>, <b>grade</b> and <b>points</b> (e.g. NG) — and paste below. Existing results for those students are replaced.</p>
+            : <p className="text-[12px] text-slate-500">Copy two columns from Excel or Google Sheets — <b>matric number</b> and <b>mark</b> — and paste below. Existing marks for those students are replaced.</p>}
+          <textarea name="paste" rows={5} placeholder={points ? "MS2618204783\tA-\t3.67\nMS2518174482\tB+\t3.33" : "MS2618204783\t17\nMS2518174482\t15.5"} className="input font-mono text-[12px]" />
           {pState?.error && <p className="text-[12.5px] text-rose-600">{pState.error}</p>}
           {pState?.ok && <p className="text-[12.5px] text-emerald-700">{pState.ok}</p>}
           <button disabled={pPending} className="btn-primary h-8 text-[12px]">{pPending && <Loader2 size={13} className="animate-spin" />} Import marks</button>
@@ -45,13 +48,14 @@ export function MarkSheet({ aid, max, group, rows }: { aid: number; max: number;
               <th className="th">Student</th>
               {group && <th className="th w-24">Group</th>}
               <th className="th w-24">Submission</th>
-              <th className="th w-28 text-right">Mark /{max}</th>
+              {points && <th className="th w-20">Grade</th>}
+              <th className="th w-28 text-right">{points ? "Points" : "Mark"} /{max}</th>
             </tr></thead>
             <tbody>
               {rows.map((r) => {
                 const head = r.class_code !== lastCls; lastCls = r.class_code;
                 return [
-                  head && <tr key={`h${r.class_code}`}><td colSpan={4} className="px-3 pt-3 pb-1 text-[12px] font-bold text-brand-700 bg-white">{r.class_code}</td></tr>,
+                  head && <tr key={`h${r.class_code}`}><td colSpan={5} className="px-3 pt-3 pb-1 text-[12px] font-bold text-brand-700 bg-white">{r.class_code}</td></tr>,
                   <tr key={r.id} className="border-t border-slate-100">
                     <td className="px-3 py-1.5"><input type="hidden" name="sid" value={r.id} />
                       <div className="font-medium truncate max-w-44">{r.nickname}</div><div className="text-[11px] text-slate-400">{r.matric}</div>
@@ -64,6 +68,7 @@ export function MarkSheet({ aid, max, group, rows }: { aid: number; max: number;
                         <option value="">On time</option><option value="top5">First 5 (+20)</option><option value="late">Late ≤1 day (−20)</option><option value="none">None / &gt;1 day late (−30)</option>
                       </select>
                     </td>
+                    {points && <td className="px-1.5 py-1.5"><input name={`l_${r.id}`} defaultValue={r.label ?? ""} placeholder="A-" className="input h-9 w-16 uppercase text-[13px] font-semibold" /></td>}
                     <td className="px-3 py-1.5 text-right">
                       <input data-mark name={`m_${r.id}`} defaultValue={r.mark ?? ""} inputMode="decimal" onKeyDown={next} placeholder="–"
                         className="input h-9 w-20 text-right text-[14px] font-semibold num ml-auto" />

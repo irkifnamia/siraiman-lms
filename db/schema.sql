@@ -235,6 +235,22 @@ CREATE TABLE IF NOT EXISTS cp_entries (
 );
 ALTER TABLE assessment_marks ADD COLUMN IF NOT EXISTS sub_status TEXT; -- top5 / late / none (for CP)
 
+-- Marks-only assessments can hold a points result instead of a mark (e.g. PSPM: grade point 0-4 with its grade).
+-- Points items show "label · value", rank by value when picked, and stay out of the overall average %.
+ALTER TABLE assessments ADD COLUMN IF NOT EXISTS scale TEXT NOT NULL DEFAULT 'mark'; -- mark / points
+ALTER TABLE assessment_marks ADD COLUMN IF NOT EXISTS label TEXT;                     -- points: grade shown with the value
+
+-- Official semester results shown on the student's My info page (not in Assessments or leaderboards).
+CREATE TABLE IF NOT EXISTS student_results (
+  id SERIAL PRIMARY KEY,
+  student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  sem TEXT NOT NULL,                   -- e.g. SEM 1
+  pngs NUMERIC,                        -- semester grade point average (PNGS)
+  gabungan TEXT,                       -- combined PSPM grades, e.g. 3A 1A-
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (student_id, sem)
+);
+
 -- Reward days: top CP student in each class. winners = snapshot taken when the lecturer records them:
 -- { "<class>": { names: [...], ids: [...], total, tied?: [names before the Showdown], settled?: { room, at } } }.
 -- More than one name and no "settled" = an open tie, settled with a Reward Showdown (arena mode 'showdown').

@@ -329,6 +329,26 @@ export async function deleteInfoRequest(fd: FormData) {
   redirect("/admin/info");
 }
 
+/* ---------- Semester results (PNGS, Gabungan PSPM) on the student's My info ---------- */
+/** Save one semester's official results for a student. Blank PNGS and Gabungan removes that semester. */
+export async function saveStudentResult(_: any, fd: FormData) {
+  await requireAdmin();
+  const sid = num(fd, "sid")!;
+  const orig = str(fd, "orig");
+  const sem = str(fd, "sem")?.toUpperCase().replace(/\s+/g, " ") ?? null;
+  const pngsRaw = str(fd, "pngs");
+  const gab = str(fd, "gabungan")?.toUpperCase().replace(/\s+/g, " ") ?? null;
+  if (!sem) return { error: "Name the semester, e.g. SEM 1." };
+  if (pngsRaw !== null && (!/^\d(\.\d{1,2})?$/.test(pngsRaw) || Number(pngsRaw) > 4)) return { error: "PNGS must be a number from 0 to 4.00." };
+  if (orig && orig !== sem) await db()`DELETE FROM student_results WHERE student_id = ${sid} AND sem = ${orig}`;
+  if (pngsRaw === null && !gab) await db()`DELETE FROM student_results WHERE student_id = ${sid} AND sem = ${sem}`;
+  else await db()`INSERT INTO student_results(student_id, sem, pngs, gabungan, updated_at) VALUES (${sid}, ${sem}, ${pngsRaw}::numeric, ${gab}, now())
+    ON CONFLICT (student_id, sem) DO UPDATE SET pngs = EXCLUDED.pngs, gabungan = EXCLUDED.gabungan, updated_at = now()`;
+  revalidatePath(`/admin/students/${sid}`);
+  revalidatePath("/info");
+  return { ok: "Saved.", at: Date.now() };
+}
+
 /* ---------- Assessments (marks outside Tasks) ---------- */
 export async function saveAssessment(_: any, fd: FormData) {
   await requireAdmin();
@@ -339,10 +359,11 @@ export async function saveAssessment(_: any, fd: FormData) {
   if (!max || max <= 0) return { error: "Full mark must be more than 0." };
   const weight = num(fd, "weight");
   if (weight !== null && (weight < 0 || weight > 100)) return { error: "Weight must be between 0 and 100%." };
-  const v = { kind: str(fd, "kind") || "Individual assignment", cls: str(fd, "class_code"), held: str(fd, "held_on"), pub: fd.get("published") === "on" };
+  const v = { kind: str(fd, "kind") || "Individual assignment", cls: str(fd, "class_code"), held: str(fd, "held_on"), pub: fd.get("published") === "on",
+    scale: str(fd, "scale") === "points" ? "points" : "mark" };
   let aid = id;
-  if (id) await db()`UPDATE assessments SET title=${title}, kind=${v.kind}, class_code=${v.cls}, max_mark=${max}, weight=${weight}, held_on=${v.held}, published=${v.pub} WHERE id=${id}`;
-  else aid = (await db()`INSERT INTO assessments(title, kind, class_code, max_mark, weight, held_on, published) VALUES (${title}, ${v.kind}, ${v.cls}, ${max}, ${weight}, ${v.held}, ${v.pub}) RETURNING id`)[0].id;
+  if (id) await db()`UPDATE assessments SET title=${title}, kind=${v.kind}, class_code=${v.cls}, max_mark=${max}, weight=${weight}, held_on=${v.held}, published=${v.pub}, scale=${v.scale} WHERE id=${id}`;
+  else aid = (await db()`INSERT INTO assessments(title, kind, class_code, max_mark, weight, held_on, published, scale) VALUES (${title}, ${v.kind}, ${v.cls}, ${max}, ${weight}, ${v.held}, ${v.pub}, ${v.scale}) RETURNING id`)[0].id;
   revalidatePath("/admin/assessments");
   redirect(`/admin/assessments/${aid}`);
 }
@@ -366,7 +387,7 @@ export async function saveAssessmentMarks(_: any, fd: FormData) {
   if (!a) return { error: "Assessment not found." };
   const ids = fd.getAll("sid").map(Number);
   const rows = ids.map((sid) => ({
-    sid, mark: str(fd, `m_${sid}`), grp: str(fd, `g_${sid}`)?.toUpperCase() ?? null, remark: str(fd, `r_${sid}`),
+    sid, mark: str(fd, `m_${sid}`), grp: str(fd, `g_${sid}`)?.toUpperCase() ?? null, remark: str(fd, `r_${sid}`), label: str(fd, `l_${sid}`)?.toUpperCase() ?? null,
     sub: ["top5", "late", "none"].includes(str(fd, `s_${sid}`) || "") ? str(fd, `s_${sid}`) : null,
   }));
   const cls = new Map((await db()`SELECT id, class_code FROM students WHERE id = ANY(${ids}::int[])`).map((r: any) => [r.id, r.class_code]));
@@ -381,31 +402,36 @@ export async function saveAssessmentMarks(_: any, fd: FormData) {
   const groupMark = new Map<string, string>();
   rows.forEach((r) => { if (r.grp && r.mark !== null && !groupMark.has(r.grp)) groupMark.set(r.grp, r.mark); });
   rows.forEach((r) => { if (r.grp && r.mark === null && groupMark.has(r.grp)) r.mark = groupMark.get(r.grp)!; });
-  const keep = rows.filter((r) => r.mark !== null || r.grp || r.remark || r.sub);
+  const keep = rows.filter((r) => r.mark !== null || r.grp || r.remark || r.sub || r.label);
   await db()`DELETE FROM assessment_marks WHERE assessment_id = ${aid} AND NOT (student_id = ANY(${keep.map((r) => r.sid)}::int[]))`;
   if (keep.length)
-    await db()`INSERT INTO assessment_marks(assessment_id, student_id, mark, grp, remark, sub_status, updated_at)
-      SELECT ${aid}, x.sid, x.mark::numeric, x.grp, x.remark, x.sub, now()
-      FROM unnest(${keep.map((r) => r.sid)}::int[], ${keep.map((r) => r.mark)}::text[], ${keep.map((r) => r.grp)}::text[], ${keep.map((r) => r.remark)}::text[], ${keep.map((r) => r.sub)}::text[]) AS x(sid, mark, grp, remark, sub)
-      ON CONFLICT (assessment_id, student_id) DO UPDATE SET mark = EXCLUDED.mark, grp = EXCLUDED.grp, remark = EXCLUDED.remark, sub_status = EXCLUDED.sub_status, updated_at = now()`;
+    await db()`INSERT INTO assessment_marks(assessment_id, student_id, mark, grp, remark, sub_status, label, updated_at)
+      SELECT ${aid}, x.sid, x.mark::numeric, x.grp, x.remark, x.sub, x.label, now()
+      FROM unnest(${keep.map((r) => r.sid)}::int[], ${keep.map((r) => r.mark)}::text[], ${keep.map((r) => r.grp)}::text[], ${keep.map((r) => r.remark)}::text[], ${keep.map((r) => r.sub)}::text[], ${keep.map((r) => r.label)}::text[]) AS x(sid, mark, grp, remark, sub, label)
+      ON CONFLICT (assessment_id, student_id) DO UPDATE SET mark = EXCLUDED.mark, grp = EXCLUDED.grp, remark = EXCLUDED.remark, sub_status = EXCLUDED.sub_status, label = EXCLUDED.label, updated_at = now()`;
   revalidatePath("/admin/cp");
   revalidatePath(`/admin/assessments/${aid}`);
   const filled = keep.filter((r) => r.mark !== null).length;
   return { ok: `Saved ${filled} mark${filled === 1 ? "" : "s"}.`, at: Date.now() };
 }
 
-/** Paste "MATRIC, MARK" lines (comma, tab or space separated) copied from a spreadsheet. */
+/** Paste "MATRIC, MARK" lines (comma, tab or space separated) copied from a spreadsheet.
+ *  Points items also take a grade: "MATRIC, POINTS, GRADE" (either order of points and grade). */
 export async function pasteAssessmentMarks(_: any, fd: FormData) {
   await requireAdmin();
   const aid = num(fd, "assessment_id")!;
-  const a = (await db()`SELECT max_mark::float AS max, class_code FROM assessments WHERE id = ${aid}`)[0];
+  const a = (await db()`SELECT max_mark::float AS max, class_code, scale FROM assessments WHERE id = ${aid}`)[0];
+  const points = a.scale === "points";
   const lines = String(fd.get("paste") || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const parsed: { matric: string; mark: string }[] = [], bad: string[] = [];
+  const parsed: { matric: string; mark: string; label: string | null }[] = [], bad: string[] = [];
   for (const l of lines) {
-    const m = l.match(/^([A-Za-z]{2}\d{6,})[\s,;\t]+(\d+(?:\.\d+)?)/);
-    if (!m) { if (!/matri|mark/i.test(l)) bad.push(l); continue; }
-    if (Number(m[2]) > a.max) { bad.push(`${l} (over ${a.max})`); continue; }
-    parsed.push({ matric: m[1].toUpperCase(), mark: m[2] });
+    const m = points
+      ? l.match(/^([A-Za-z]{2}\d{6,})[\s,;\t]+(?:([A-Ea-e][+-]?|F|f)[\s,;\t]+)?(\d+(?:\.\d+)?)(?:[\s,;\t]+([A-Ea-e][+-]?|F|f))?\s*$/)
+      : l.match(/^([A-Za-z]{2}\d{6,})[\s,;\t]+(\d+(?:\.\d+)?)/);
+    if (!m) { if (!/matri|mark|grade|point/i.test(l)) bad.push(l); continue; }
+    const mark = points ? m[3] : m[2];
+    if (Number(mark) > a.max) { bad.push(`${l} (over ${a.max})`); continue; }
+    parsed.push({ matric: m[1].toUpperCase(), mark, label: points ? (m[2] || m[4] || "").toUpperCase() || null : null });
   }
   if (!parsed.length) return { error: "No “MATRIC, MARK” lines found." };
   const studs = await db()`SELECT id, upper(matric) AS matric FROM students WHERE upper(matric) = ANY(${parsed.map((p) => p.matric)}::text[])
@@ -414,9 +440,9 @@ export async function pasteAssessmentMarks(_: any, fd: FormData) {
   const ok = parsed.filter((p) => byM.has(p.matric));
   const unknown = parsed.filter((p) => !byM.has(p.matric)).map((p) => p.matric);
   if (ok.length)
-    await db()`INSERT INTO assessment_marks(assessment_id, student_id, mark, updated_at)
-      SELECT ${aid}, x.sid, x.mark::numeric, now() FROM unnest(${ok.map((p) => byM.get(p.matric))}::int[], ${ok.map((p) => p.mark)}::text[]) AS x(sid, mark)
-      ON CONFLICT (assessment_id, student_id) DO UPDATE SET mark = EXCLUDED.mark, updated_at = now()`;
+    await db()`INSERT INTO assessment_marks(assessment_id, student_id, mark, label, updated_at)
+      SELECT ${aid}, x.sid, x.mark::numeric, x.label, now() FROM unnest(${ok.map((p) => byM.get(p.matric))}::int[], ${ok.map((p) => p.mark)}::text[], ${ok.map((p) => p.label)}::text[]) AS x(sid, mark, label)
+      ON CONFLICT (assessment_id, student_id) DO UPDATE SET mark = EXCLUDED.mark, label = coalesce(EXCLUDED.label, assessment_marks.label), updated_at = now()`;
   revalidatePath(`/admin/assessments/${aid}`);
   const notes = [unknown.length ? `Not found${a.class_code ? " in " + a.class_code : ""}: ${unknown.join(", ")}` : "", bad.length ? `Skipped: ${bad.slice(0, 5).join(" | ")}` : ""].filter(Boolean).join(". ");
   return { ok: `Imported ${ok.length} mark${ok.length === 1 ? "" : "s"}.${notes ? " " + notes : ""}`, at: Date.now() };

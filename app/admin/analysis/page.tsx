@@ -5,7 +5,7 @@ import { db, getClasses } from "@/lib/db";
 import { itemsOf, leaderboard, markedRows } from "@/lib/analysis";
 import { CATEGORIES, asCategory, itemHref } from "@/lib/work";
 import { cpBoard, sign } from "@/lib/cp";
-import { BANDS, describe, gradeOf, r1 } from "@/lib/stats";
+import { BANDS, describe, gradeOf, isPoints, r1 } from "@/lib/stats";
 import { titleCase } from "@/lib/format";
 import { Badge, Card, Empty, PageHeader, Section, Stat, gradeTone } from "@/components/ui";
 import { AutoSelect } from "@/components/AutoSelect";
@@ -41,6 +41,18 @@ export default async function Analysis({ searchParams }: { searchParams: Promise
   const task = itemQ ? tasks.find((t) => t.item === itemQ) : null;
   const taskId = task ? task.item : null;
   const board = leaderboard(rows, { cls, item: taskId });
+  const itemSelect = (
+    <div className="flex gap-2 mb-5">
+      <Suspense>
+        <AutoSelect name="item" value={taskId ?? ""} className="input flex-1 min-w-0"
+          options={[["", `All ${noun}s · overall average`], ...visibleTasks.map((t) => [t.item, `${t.title} (${cat === "assessment" ? (t.mode === "app" ? "in app · " : isPoints(t) ? "points · " : "marks only · ") : ""}${t.kind}${t.class_code ? " · " + t.class_code : ""})`] as [string, string])]} />
+      </Suspense>
+      <Link href={qs({ ret: returnedOnly ? "" : "1" })} className={`btn-outline shrink-0 ${returnedOnly ? "!border-brand-400 !text-brand-700" : ""}`} title="Only count marks students can already see (returned, or shown to students)">
+        {returnedOnly ? "Visible only" : "All marks"}
+      </Link>
+    </div>
+  );
+  if (task && isPoints(task)) return <PointsAnalysis task={task} board={board} cls={cls} classes={classes} qs={qs} cat={cat} header={<>{catTabs}{classChips}{itemSelect}</>} />;
   const st = describe(board.map((b) => b.score));
   const passRate = board.length ? Math.round((board.filter((b) => b.score >= PASS).length / board.length) * 100) : null;
   const dist = BANDS.map((b) => ({ ...b, n: board.filter((x) => gradeOf(x.score) === b.g).length }));
@@ -52,7 +64,7 @@ export default async function Analysis({ searchParams }: { searchParams: Promise
     return { c, d, top: lb[0], pass: lb.length ? Math.round((lb.filter((x) => x.score >= PASS).length / lb.length) * 100) : null };
   }) : [];
 
-  const taskCmp = !taskId ? visibleTasks.map((t) => {
+  const taskCmp = !taskId ? visibleTasks.filter((t) => !isPoints(t)).map((t) => {
     const pcts = rows.filter((x) => x.item === t.item && (!cls || x.class_code === cls)).map((x) => Number(x.pct));
     const d = describe(pcts);
     return { t, d, pass: pcts.length ? Math.round((pcts.filter((p) => p >= PASS).length / pcts.length) * 100) : null };
@@ -68,15 +80,7 @@ export default async function Analysis({ searchParams }: { searchParams: Promise
 
       {catTabs}
       {classChips}
-      <div className="flex gap-2 mb-5">
-        <Suspense>
-          <AutoSelect name="item" value={taskId ?? ""} className="input flex-1 min-w-0"
-            options={[["", `All ${noun}s · overall average`], ...visibleTasks.map((t) => [t.item, `${t.title} (${cat === "assessment" ? (t.mode === "app" ? "in app · " : "marks only · ") : ""}${t.kind}${t.class_code ? " · " + t.class_code : ""})`] as [string, string])]} />
-        </Suspense>
-        <Link href={qs({ ret: returnedOnly ? "" : "1" })} className={`btn-outline shrink-0 ${returnedOnly ? "!border-brand-400 !text-brand-700" : ""}`} title="Only count marks students can already see (returned, or shown to students)">
-          {returnedOnly ? "Visible only" : "All marks"}
-        </Link>
-      </div>
+      {itemSelect}
 
       {!st ? <Empty text={cat === "assessment" ? "No assessment marks yet for this selection. Mark in-app assessments under Mark & return, or key in marks on a marks-only assessment." : "No marks yet for this selection. Enter marks under Tasks → Mark & return."} /> : (
         <>
@@ -203,6 +207,93 @@ export default async function Analysis({ searchParams }: { searchParams: Promise
               </Card>
             </Section>
           )}
+        </>
+      )}
+    </>
+  );
+}
+
+/** One points item (e.g. PSPM SM015: grade point 0-4 with its grade): ranked by the value, no % or pass rate. */
+function PointsAnalysis({ task, board, cls, classes, qs, cat, header }: { task: any; board: any[]; cls: string; classes: string[]; qs: (o: Record<string, string>) => string; cat: string; header: React.ReactNode }) {
+  const val = (b: any) => Number(b.mark);
+  const st = describe(board.map(val));
+  const labels = [...new Set(board.map((b) => b.label || "—"))].sort((a, b) => {
+    const ia = BANDS.findIndex((x) => x.g === a), ib = BANDS.findIndex((x) => x.g === b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || String(a).localeCompare(String(b));
+  });
+  const dist = labels.map((g) => ({ g, n: board.filter((b) => (b.label || "—") === g).length }));
+  const maxBin = Math.max(1, ...dist.map((d) => d.n));
+  const classCmp = !cls ? classes.map((c) => {
+    const lb = board.filter((b) => b.class_code === c);
+    return { c, d: describe(lb.map(val)), top: lb[0] };
+  }) : [];
+  const medal = ["🥇", "🥈", "🥉"];
+  const f2 = (x: number | null | undefined) => (x == null ? "—" : Number(x).toFixed(2));
+  return (
+    <>
+      <PageHeader title="Analysis" sub={`${task.title} · points out of ${Number(task.max_mark)} · ${cls || "All classes"}`}
+        action={<a href={`/api/export?type=leaderboard&cat=${cat}&class=${cls}&item=${task.item}`} className="btn-outline px-2.5" title="Export leaderboard CSV"><Download size={15} /></a>} />
+      {header}
+      {!st ? <Empty text="No results yet for this selection." /> : (
+        <>
+          <div className="grid grid-cols-3 md:grid-cols-5 gap-2.5 mb-6">
+            <Stat label="Students" value={st.n} />
+            <Stat label="Mean" value={f2(st.mean)} hint={`SD ${f2(st.sd)}`} />
+            <Stat label="Median" value={f2(st.median)} />
+            <Stat label="Highest" value={f2(st.max)} />
+            <Stat label="Lowest" value={f2(st.min)} />
+          </div>
+          <div className="grid md:grid-cols-2 gap-x-5">
+            <Section title="Grades">
+              <Card className="p-4 space-y-1.5">
+                {dist.map((d) => (
+                  <div key={d.g} className="flex items-center gap-2 text-[12px]">
+                    <span className="w-14 font-semibold text-slate-600 truncate">{d.g}</span>
+                    <div className="flex-1 h-4 bg-slate-100 rounded"><div className="h-full rounded bg-brand-400" style={{ width: `${(d.n / maxBin) * 100}%` }} /></div>
+                    <span className="w-14 text-right tabular-nums text-slate-500">{d.n} <span className="text-slate-300">· {Math.round((d.n / st.n) * 100)}%</span></span>
+                  </div>
+                ))}
+                <p className="text-[10.5px] text-slate-400 pt-1">Points items stay out of the overall average %.</p>
+              </Card>
+            </Section>
+            {!cls && (
+              <Section title="Class comparison">
+                <Card className="overflow-hidden">
+                  <table className="w-full text-[12.5px]">
+                    <thead className="bg-slate-50"><tr><th className="th">Class</th><th className="th text-right">n</th><th className="th text-right">Mean</th><th className="th text-right">Median</th><th className="th">Top</th></tr></thead>
+                    <tbody>
+                      {classCmp.map(({ c, d, top }) => (
+                        <tr key={c}>
+                          <td className="td font-semibold text-brand-700"><Link href={qs({ class: c })}>{c}</Link></td>
+                          <td className="td text-right tabular-nums">{d?.n ?? 0}</td>
+                          <td className="td text-right tabular-nums font-medium">{f2(d?.mean)}</td>
+                          <td className="td text-right tabular-nums">{f2(d?.median)}</td>
+                          <td className="td truncate max-w-24">{top ? titleCase(top.nickname) : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </Card>
+              </Section>
+            )}
+          </div>
+          <Section title={`Leaderboard · ${board.length}`} action={<span className="text-[11px] text-slate-400 flex items-center gap-1"><Trophy size={12} /> ties share a rank</span>}>
+            <Card className="overflow-hidden">
+              <table className="w-full text-[13px]">
+                <thead className="bg-slate-50"><tr><th className="th w-12">Rank</th><th className="th">Student</th><th className="th text-center">Grade</th><th className="th text-right">Points</th></tr></thead>
+                <tbody>
+                  {board.map((b) => (
+                    <tr key={b.student_id} className={b.rank <= 3 ? "bg-brand-50/50" : "hover:bg-slate-50/60"}>
+                      <td className="td font-semibold tabular-nums">{b.rank <= 3 ? <span className="text-[16px]">{medal[b.rank - 1]}</span> : b.rank}</td>
+                      <td className="td"><Link href={`/admin/students/${b.student_id}`} className="font-medium hover:text-brand-700">{titleCase(b.nickname)}</Link><div className="text-[11px] text-slate-400">{b.class_code} · {b.matric}</div></td>
+                      <td className="td text-center">{b.label ? <Badge tone={gradeTone(b.label)}>{b.label}</Badge> : "—"}</td>
+                      <td className="td text-right tabular-nums font-semibold text-brand-700">{f2(b.mark)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          </Section>
         </>
       )}
     </>

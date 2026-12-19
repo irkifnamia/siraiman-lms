@@ -6,10 +6,12 @@ import { studentById } from "@/lib/queries";
 import { fmtDate, titleCase } from "@/lib/format";
 import { Badge, Card, DueChip, PageHeader, Section, gradeTone } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
+import { db } from "@/lib/db";
 
 export default async function MyInfo() {
   const s = await requireStudent();
-  const [me, rows] = await Promise.all([studentById(s.sid), requestsForStudent(s.sid, s.cls!)]);
+  const [me, rows, results] = await Promise.all([studentById(s.sid), requestsForStudent(s.sid, s.cls!),
+    db()`SELECT sem, pngs::float AS pngs, gabungan FROM student_results WHERE student_id = ${s.sid} ORDER BY sem`]);
   const todo = rows.filter((r) => r.open && !r.answered_at).length;
 
   const basic: [string, string | null][] = [
@@ -43,6 +45,26 @@ export default async function MyInfo() {
               ))}
             </div>
           </div>
+          {results.length > 0 && (
+            <div className="px-4 py-3">
+              <div className="text-[12.5px] text-slate-500 mb-2">Semester results</div>
+              <div className="space-y-2">
+                {results.map((r: any) => (
+                  <div key={r.sem} className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2">
+                    <div className="w-14 shrink-0 text-[12px] font-semibold text-brand-700">{r.sem}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[10.5px] text-slate-500">Gabungan PSPM</div>
+                      <div className="text-[13.5px] font-semibold text-ink">{r.gabungan || "—"}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[10.5px] text-slate-500">PNGS</div>
+                      <div className="text-[15px] font-bold text-ink num">{r.pngs != null ? Number(r.pngs).toFixed(2) : "—"}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </Card>
         <p className="text-[11.5px] text-slate-500 mt-2">Something wrong? Tell {BRAND.teacher} so your record can be corrected.</p>
       </Section>
