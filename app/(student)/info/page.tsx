@@ -7,6 +7,7 @@ import { fmtDate, titleCase } from "@/lib/format";
 import { Badge, Card, DueChip, PageHeader, Section, gradeTone } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
 import { db } from "@/lib/db";
+import { semLabels } from "@/lib/semLabels";
 
 export default async function MyInfo() {
   const s = await requireStudent();
@@ -51,14 +52,14 @@ export default async function MyInfo() {
             <div className="px-4 py-3">
               <div className="text-[12.5px] text-slate-500 mb-2">Semester results</div>
               <div className="space-y-2">
-                {results.map((r: any) => (
+                {results.map((r: any) => { const L = semLabels(r.sem, r.course); return (
                   <div key={r.sem} className="rounded-xl bg-slate-50 px-3 py-2.5">
                     <div className="text-[12px] font-semibold text-brand-700 mb-1.5">{r.sem}{r.course && ` · ${r.course}`}</div>
                     <div className="grid grid-cols-4 gap-2 text-center">
                       {([
-                        ["Trial", r.trial_mark != null ? `${Number(r.trial_mark)}` : null, r.trial_grade],
-                        ["PSPM", f2(r.pspm_ng), r.pspm_grade],
-                        ["Gabungan PSPM", r.gabungan, null],
+                        [L.trial, r.trial_mark != null ? `${Number(r.trial_mark)}` : null, r.trial_grade],
+                        [L.pspm, f2(r.pspm_ng), r.pspm_grade],
+                        [L.gred, r.gabungan, null],
                         ["PNGS", f2(r.pngs), null],
                       ] as [string, string | null, string | null][]).map(([k, v, g]) => (
                         <div key={k}>
@@ -69,7 +70,7 @@ export default async function MyInfo() {
                       ))}
                     </div>
                   </div>
-                ))}
+                );})}
               </div>
             </div>
           )}

@@ -101,7 +101,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
 
         <Section title="Semester results">
           <SemResults sid={s.id} rows={results as any} />
-          <p className="text-[11.5px] text-slate-500 mt-2">Past semesters' official results: Trial, PSPM, Gabungan PSPM and PNGS. The student sees them on My info. Assessments and leaderboards are only for the current semester.</p>
+          <p className="text-[11.5px] text-slate-500 mt-2">Past semesters' official results, named after the course: e.g. SM015 TRIAL, SM015 (grade and NG), GRED ALL SEM 1 and PNGS. The student sees them on My info. Assessments and leaderboards are only for the current semester.</p>
         </Section>
 
         <Section title="Tasks">

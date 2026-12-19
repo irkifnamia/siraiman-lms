@@ -6,6 +6,7 @@ import { asCategory } from "@/lib/work";
 import { fmtPoints, gradeOf, isPoints, r1 } from "@/lib/stats";
 import { BRAND } from "@/lib/brand";
 import { FLAG_RULES, studentRecords } from "@/lib/studentDb";
+import { semLabels } from "@/lib/semLabels";
 
 const esc = (v: any) => {
   const s = v === null || v === undefined ? "" : String(v);
@@ -75,9 +76,10 @@ export async function GET(req: NextRequest) {
     name = `info_${r.id}_${r.title.replace(/[^\w]+/g, "_").slice(0, 30)}`;
   } else if (type === "database") {
     const r = (await studentRecords()).filter((x) => !cls || x.class_code === cls);
-    const sem = r.find((x) => x.last)?.last?.sem ?? "LAST SEM";
+    const last = r.find((x) => x.last)?.last ?? null;
+    const L = semLabels(last?.sem, last?.course);
     out = [["KELAS", "NAMA PENUH", "NO MATRIK", "NICKNAME", "SISTEM", "SPM ADDMATH", "SPM MATH", BRAND.semGrades[0], BRAND.semGrades[1],
-      `${sem} TRIAL MARK`, `${sem} TRIAL GRADE`, `${sem} PSPM GRADE`, `${sem} PSPM NG`, `${sem} GABUNGAN`, `${sem} PNGS`,
+      `${L.trial} MARK`, `${L.trial} GRADE`, `${L.pspm} GRADE`, `${L.pspm} NG`, L.gred, `${last?.sem ?? "LAST SEM"} PNGS`,
       "ASSESSMENT AVG %", "TASK AVG %", "TASKS DUE", "SUBMITTED", "LATE", "MISSING", "CP", "ABSENCE REPORTS", "FLAGS", "NOTES"],
       ...r.map((x) => [x.class_code, x.full_name, x.matric, x.nickname, x.system, x.spm_addmath, x.spm_math, x.dm015, x.dm025,
         x.last?.trial_mark, x.last?.trial_grade, x.last?.pspm_grade, x.last?.pspm_ng, x.last?.gabungan, x.last?.pngs,

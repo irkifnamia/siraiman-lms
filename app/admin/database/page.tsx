@@ -5,6 +5,7 @@ import { titleCase } from "@/lib/format";
 import { Badge, Empty, PageHeader, Stat, gradeTone } from "@/components/ui";
 import { FLAG_RULES, SORTS, sortRecords, studentRecords, type Flag, type Rec, type SortKey } from "@/lib/studentDb";
 import { BRAND } from "@/lib/brand";
+import { semLabels } from "@/lib/semLabels";
 
 type SP = { class?: string; q?: string; sys?: string; flag?: string; sort?: string; dir?: string; all?: string };
 
@@ -27,7 +28,9 @@ export default async function StudentDatabase({ searchParams }: { searchParams: 
   const chip = (on: boolean) => `px-3 h-7 rounded-full text-[12px] border inline-flex items-center shrink-0 ${on ? "bg-brand-600 border-brand-600 text-white" : "bg-white border-slate-200 text-slate-600"}`;
   const flagged = inScope.filter((r) => r.flags.length > 0).length;
   const count = (f: Flag) => inScope.filter((r) => r.flags.includes(f)).length;
-  const lastSem = inScope.find((r) => r.last)?.last?.sem ?? "Last sem";
+  const lastRow = inScope.find((r) => r.last)?.last ?? null;
+  const lastSem = lastRow?.sem ?? "Last sem";
+  const L = semLabels(lastRow?.sem, lastRow?.course);
 
   /** Sortable column header: first click sorts the usual way, a second click flips it. */
   const Th = ({ k, children, className = "" }: { k: SortKey; children: React.ReactNode; className?: string }) => {
@@ -82,9 +85,9 @@ export default async function StudentDatabase({ searchParams }: { searchParams: 
               <tr>
                 <Th k="name" className="pl-3.5">Student</Th>
                 <th className="px-2 py-2 font-medium whitespace-nowrap">SPM AM</th>
-                <Th k="trial">{lastSem} trial</Th>
-                <Th k="pspm">PSPM</Th>
-                <th className="px-2 py-2 font-medium whitespace-nowrap">Gabungan</th>
+                <Th k="trial">{L.trial}</Th>
+                <Th k="pspm">{L.pspm}</Th>
+                <th className="px-2 py-2 font-medium whitespace-nowrap">{L.gred}</th>
                 <Th k="pngs">PNGS</Th>
                 <Th k="asm">Assessment</Th>
                 <Th k="task">Task</Th>
@@ -101,7 +104,7 @@ export default async function StudentDatabase({ searchParams }: { searchParams: 
       ) : <Empty text="No students match." />}
 
       <p className="text-[11.5px] text-slate-500 mt-3">
-        {lastSem} columns come from each student's semester results. Assessment and Task are this semester's average % ({BRAND.course}).
+        {L.trial}, {L.pspm}, {L.gred} and PNGS come from each student's {lastSem} results. Assessment and Task are this semester's average % ({BRAND.course}).
         Submitted counts tasks past their deadline; missing means more than 1 day late with nothing sent. Tap a student for the full record.
       </p>
     </>

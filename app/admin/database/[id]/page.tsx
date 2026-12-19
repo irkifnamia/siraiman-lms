@@ -12,6 +12,7 @@ import { fmtPoints, gradeOf } from "@/lib/stats";
 import { NotesForm } from "@/components/NotesForm";
 import { startPreview } from "@/app/actions/admin";
 import { BRAND } from "@/lib/brand";
+import { semLabels } from "@/lib/semLabels";
 
 const f2 = (v: number | null | undefined) => (v === null || v === undefined ? "—" : Number(v).toFixed(2));
 
@@ -43,6 +44,7 @@ export default async function StudentRecord({ params }: { params: Promise<{ id: 
   ];
   const hasTrial = r.sems.some((s) => s.trial_mark != null || s.trial_grade), hasPspm = r.sems.some((s) => s.pspm_grade || s.pspm_ng != null);
   const hasCourse = r.sems.some((s) => s.course);
+  const L = semLabels(r.last?.sem, r.last?.course);
 
   return (
     <>
@@ -90,9 +92,9 @@ export default async function StudentRecord({ params }: { params: Promise<{ id: 
                   <tr>
                     <th className="pl-3.5 pr-2 py-2 font-medium">Sem</th>
                     {hasCourse && <th className="px-2 py-2 font-medium">Course</th>}
-                    {hasTrial && <th className="px-2 py-2 font-medium">Trial</th>}
-                    {hasPspm && <th className="px-2 py-2 font-medium">PSPM</th>}
-                    <th className="px-2 py-2 font-medium">Gabungan</th>
+                    {hasTrial && <th className="px-2 py-2 font-medium">{L.trial}</th>}
+                    {hasPspm && <th className="px-2 py-2 font-medium">{L.pspm}</th>}
+                    <th className="px-2 py-2 font-medium">{L.gred}</th>
                     <th className="pl-2 pr-3.5 py-2 font-medium text-right">PNGS</th>
                   </tr>
                 </thead>

@@ -11,8 +11,11 @@ export default async function Students({ searchParams }: { searchParams: Promise
   const like = `%${q.toUpperCase()}%`;
   const rows = await db()`
     SELECT s.*,
-      (SELECT count(*) FROM submissions WHERE student_id=s.id)::int subs
+      (SELECT count(*) FROM submissions WHERE student_id=s.id)::int subs,
+      r.course AS sem_course, r.pspm_grade AS sem_grade
     FROM students s
+    LEFT JOIN LATERAL (SELECT course, pspm_grade FROM student_results
+      WHERE student_id = s.id AND pspm_grade IS NOT NULL ORDER BY sem DESC LIMIT 1) r ON true
     WHERE (${cls} = '' OR class_code = ${cls}) AND (${sys} = '' OR system = ${sys})
       AND (${q} = '' OR full_name LIKE ${like} OR nickname LIKE ${like} OR matric LIKE ${like})
     ORDER BY class_code, full_name`;
@@ -50,6 +53,7 @@ export default async function Students({ searchParams }: { searchParams: Promise
               </div>
               <div className="hidden sm:flex gap-1">
                 <Badge tone={gradeTone(s.spm_addmath)}>AM {s.spm_addmath || "—"}</Badge>
+                {s.sem_grade && <Badge tone={gradeTone(s.sem_grade)}>{s.sem_course || "PSPM"} {s.sem_grade}</Badge>}
                 {s.dm025 && <Badge tone={gradeTone(s.dm025)}>{BRAND.semGrades[1]} {s.dm025}</Badge>}
               </div>
               <Badge tone={s.system === "SES" ? "blue" : "teal"}>{s.system}</Badge>

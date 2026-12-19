@@ -34,7 +34,7 @@ export const FLAG_RULES = {
   low_asm: { label: "Assessment below 50%", short: "Assessment", pct: 50 },
   low_task: { label: "Task average below 50%", short: "Tasks", pct: 50 },
   missing: { label: "2 or more tasks not submitted", short: "Missing", n: 2 },
-  low_pspm: { label: "Last PSPM grade point below 3.00", short: "PSPM", ng: 3 },
+  low_pspm: { label: "Last semester's course grade point (e.g. SM015 NG) below 3.00", short: "Course NG", ng: 3 },
   low_pngs: { label: "Last PNGS below 3.00", short: "PNGS", pngs: 3 },
   low_spm: { label: "SPM Add Math below C (no credit)", short: "SPM AM" },
   neg_cp: { label: "Class points below 0", short: "CP" },
