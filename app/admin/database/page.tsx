@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Download, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Search } from "lucide-react";
 import { getClasses } from "@/lib/db";
 import { titleCase } from "@/lib/format";
 import { Badge, Empty, PageHeader, Stat, gradeTone } from "@/components/ui";
@@ -38,8 +38,9 @@ export default async function StudentDatabase({ searchParams }: { searchParams: 
     const down = (("desc" in SORTS[k] && (SORTS[k] as any).desc) as boolean) !== (on && dir === "flip");
     return (
       <th className={`px-2 py-2 font-medium whitespace-nowrap ${className}`}>
-        <Link href={qs({ sort: k, dir: on && dir !== "flip" ? "flip" : "" })} className={`inline-flex items-center gap-0.5 ${on ? "text-brand-700" : "hover:text-ink"}`}>
-          {children}{on && (down ? <ArrowDown size={11} /> : <ArrowUp size={11} />)}
+        <Link href={qs({ sort: k, dir: on && dir !== "flip" ? "flip" : "" })} title="Sort (tap again to flip)"
+          className={`inline-flex items-center gap-0.5 cursor-pointer ${on ? "text-brand-700" : "hover:text-ink"}`}>
+          {children}{on ? (down ? <ArrowDown size={11} /> : <ArrowUp size={11} />) : <ArrowUpDown size={10} className="text-slate-300" />}
         </Link>
       </th>
     );
@@ -84,11 +85,11 @@ export default async function StudentDatabase({ searchParams }: { searchParams: 
             <thead className="text-[11px] text-slate-500 text-left border-b border-slate-100">
               <tr>
                 <Th k="name" className="pl-3.5">Student</Th>
-                <th className="px-2 py-2 font-medium whitespace-nowrap">SPM AM</th>
+                <Th k="spm">SPM AM</Th>
                 <Th k="trial">{L.trial}</Th>
                 <Th k="pspm">{L.pspm}</Th>
-                <th className="px-2 py-2 font-medium whitespace-nowrap">{L.gred}</th>
-                <Th k="pngs">PNGS</Th>
+                <Th k="gred">{L.gred}</Th>
+                <Th k="pngs">{L.pngs}</Th>
                 <Th k="asm">Assessment</Th>
                 <Th k="task">Task</Th>
                 <Th k="missing">Submitted</Th>
@@ -104,7 +105,7 @@ export default async function StudentDatabase({ searchParams }: { searchParams: 
       ) : <Empty text="No students match." />}
 
       <p className="text-[11.5px] text-slate-500 mt-3">
-        {L.trial}, {L.pspm}, {L.gred} and PNGS come from each student's {lastSem} results. Assessment and Task are this semester's average % ({BRAND.course}).
+        {L.trial}, {L.pspm}, {L.gred} and {L.pngs} come from each student's {lastSem} results. Assessment and Task are this semester's average % ({BRAND.course}).
         Submitted counts tasks past their deadline; missing means more than 1 day late with nothing sent. Tap a student for the full record.
       </p>
     </>

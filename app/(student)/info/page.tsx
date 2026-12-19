@@ -60,7 +60,7 @@ export default async function MyInfo() {
                         [L.trial, r.trial_mark != null ? `${Number(r.trial_mark)}` : null, r.trial_grade],
                         [L.pspm, f2(r.pspm_ng), r.pspm_grade],
                         [L.gred, r.gabungan, null],
-                        ["PNGS", f2(r.pngs), null],
+                        [L.pngs, f2(r.pngs), null],
                       ] as [string, string | null, string | null][]).map(([k, v, g]) => (
                         <div key={k}>
                           <div className="text-[10.5px] text-slate-500 leading-tight min-h-7">{k}</div>

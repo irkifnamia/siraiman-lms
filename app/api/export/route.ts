@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
     const last = r.find((x) => x.last)?.last ?? null;
     const L = semLabels(last?.sem, last?.course);
     out = [["KELAS", "NAMA PENUH", "NO MATRIK", "NICKNAME", "SISTEM", "SPM ADDMATH", "SPM MATH", BRAND.semGrades[0], BRAND.semGrades[1],
-      `${L.trial} MARK`, `${L.trial} GRADE`, `${L.pspm} GRADE`, `${L.pspm} NG`, L.gred, `${last?.sem ?? "LAST SEM"} PNGS`,
+      `${L.trial} MARK`, `${L.trial} GRADE`, `${L.pspm} GRADE`, `${L.pspm} NG`, L.gred, L.pngs,
       "ASSESSMENT AVG %", "TASK AVG %", "TASKS DUE", "SUBMITTED", "LATE", "MISSING", "CP", "ABSENCE REPORTS", "FLAGS", "NOTES"],
       ...r.map((x) => [x.class_code, x.full_name, x.matric, x.nickname, x.system, x.spm_addmath, x.spm_math, x.dm015, x.dm025,
         x.last?.trial_mark, x.last?.trial_grade, x.last?.pspm_grade, x.last?.pspm_ng, x.last?.gabungan, x.last?.pngs,

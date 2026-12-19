@@ -35,7 +35,7 @@ export const FLAG_RULES = {
   low_task: { label: "Task average below 50%", short: "Tasks", pct: 50 },
   missing: { label: "2 or more tasks not submitted", short: "Missing", n: 2 },
   low_pspm: { label: "Last semester's course grade point (e.g. SM015 NG) below 3.00", short: "Course NG", ng: 3 },
-  low_pngs: { label: "Last PNGS below 3.00", short: "PNGS", pngs: 3 },
+  low_pngs: { label: "Last semester's PNGS (e.g. PNGS 1) below 3.00", short: "PNGS", pngs: 3 },
   low_spm: { label: "SPM Add Math below C (no credit)", short: "SPM AM" },
   neg_cp: { label: "Class points below 0", short: "CP" },
 } as const;
@@ -146,7 +146,23 @@ export function classMeans(rows: any[]) {
   return new Map([...m].map(([k, v]) => [k, r1(v.reduce((a, b) => a + b, 0) / v.length)]));
 }
 
-/** List sorting. */
+/** SPM grade order, weakest 0 (for sorting). */
+const SPM_RANK: Record<string, number> = { "A+": 9, A: 8, "A-": 7, "B+": 6, B: 5, "C+": 4, C: 3, D: 2, E: 1, G: 0, F: 0, TH: 0 };
+export const spmRank = (g: string | null | undefined) => (g && g.trim().toUpperCase() in SPM_RANK ? SPM_RANK[g.trim().toUpperCase()] : null);
+
+/** Matriculation grade points, for ordering a "GRED ALL" line such as "3A 1A-" by its average grade point. */
+const GP: Record<string, number> = { A: 4, "A-": 3.67, "B+": 3.33, B: 3, "B-": 2.67, "C+": 2.33, C: 2, "C-": 1.67, "D+": 1.33, D: 1, E: 0, F: 0 };
+export function gredScore(s: string | null | undefined) {
+  let pts = 0, n = 0;
+  for (const m of String(s ?? "").toUpperCase().matchAll(/(\d*)\s*([A-F][+-]?)/g)) {
+    const k = m[1] ? Number(m[1]) : 1, g = GP[m[2]];
+    if (g === undefined) continue;
+    pts += g * k; n += k;
+  }
+  return n ? pts / n : null;
+}
+
+/** List sorting. Every column of the Student database table has one. */
 export const SORTS = {
   name: { label: "Class & name", get: (r: Rec) => `${r.class_code} ${r.full_name}` },
   flags: { label: "Most flags", get: (r: Rec) => r.flags.length, desc: true },
@@ -156,6 +172,8 @@ export const SORTS = {
   pngs: { label: "PNGS", get: (r: Rec) => r.last?.pngs ?? null },
   pspm: { label: "PSPM", get: (r: Rec) => r.last?.pspm_ng ?? null },
   trial: { label: "Trial", get: (r: Rec) => r.last?.trial_mark ?? null },
+  spm: { label: "SPM Add Math", get: (r: Rec) => spmRank(r.spm_addmath) },
+  gred: { label: "Gred all", get: (r: Rec) => gredScore(r.last?.gabungan) },
   cp: { label: "Class points", get: (r: Rec) => r.cp },
 } as const;
 export type SortKey = keyof typeof SORTS;

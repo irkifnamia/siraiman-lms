@@ -95,7 +95,7 @@ export default async function StudentRecord({ params }: { params: Promise<{ id: 
                     {hasTrial && <th className="px-2 py-2 font-medium">{L.trial}</th>}
                     {hasPspm && <th className="px-2 py-2 font-medium">{L.pspm}</th>}
                     <th className="px-2 py-2 font-medium">{L.gred}</th>
-                    <th className="pl-2 pr-3.5 py-2 font-medium text-right">PNGS</th>
+                    <th className="pl-2 pr-3.5 py-2 font-medium text-right">{L.pngs}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

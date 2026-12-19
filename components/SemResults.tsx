@@ -43,7 +43,7 @@ function Block({ sid, r, isNew = false }: { sid: number; r: SemRow; isNew?: bool
         <F n="pspm_grade" l={`${L.pspm} grade`} d={r.pspm_grade} p="A-" />
         <F n="pspm_ng" l={`${L.pspm} NG`} d={n2(r.pspm_ng)} p="3.67" />
         <F n="gabungan" l={L.gred} d={r.gabungan} p="3A 1A-" />
-        <F n="pngs" l="PNGS" d={n2(r.pngs)} p="3.92" />
+        <F n="pngs" l={L.pngs} d={n2(r.pngs)} p="3.92" />
       </div>
       <div className="flex items-center gap-2">
         <button disabled={pending} className="btn-outline h-8 text-[12px]">{pending && <Loader2 size={13} className="animate-spin" />}{isNew ? "Add" : "Save"}</button>
