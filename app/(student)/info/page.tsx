@@ -2,7 +2,8 @@ import Link from "next/link";
 import { CheckCircle2, ChevronRight, CircleDashed } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { requestsForStudent } from "@/lib/info";
-import { studentById } from "@/lib/queries";
+import { myStatus, studentById } from "@/lib/queries";
+import { MyStatus } from "@/components/MyStatus";
 import { fmtDate, titleCase } from "@/lib/format";
 import { Badge, Card, DueChip, PageHeader, Section, gradeTone } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
@@ -11,9 +12,9 @@ import { semLabels } from "@/lib/semLabels";
 
 export default async function MyInfo() {
   const s = await requireStudent();
-  const [me, rows, results] = await Promise.all([studentById(s.sid), requestsForStudent(s.sid, s.cls!),
+  const [me, rows, results, status] = await Promise.all([studentById(s.sid), requestsForStudent(s.sid, s.cls!),
     db()`SELECT sem, course, trial_mark::float AS trial_mark, trial_grade, pspm_grade, pspm_ng::float AS pspm_ng, gabungan, pngs::float AS pngs
-         FROM student_results WHERE student_id = ${s.sid} ORDER BY sem`]);
+         FROM student_results WHERE student_id = ${s.sid} ORDER BY sem`, myStatus(s.sid)]);
   const f2 = (v: number | null) => (v != null ? Number(v).toFixed(2) : null);
   const todo = rows.filter((r) => r.open && !r.answered_at).length;
 
@@ -48,6 +49,9 @@ export default async function MyInfo() {
               ))}
             </div>
           </div>
+          {(status.last || status.pka || status.zone1 || status.zone2 || status.zone3) && (
+            <div className="px-4 py-3"><MyStatus st={status} title="My status" /></div>
+          )}
           {results.length > 0 && (
             <div className="px-4 py-3">
               <div className="text-[12.5px] text-slate-500 mb-2">Semester results</div>

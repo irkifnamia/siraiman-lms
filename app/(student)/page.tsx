@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ChevronRight, ClipboardCheck, Pin } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
-import { announcementsFor, tasksForStudent } from "@/lib/queries";
+import { announcementsFor, myStatus, tasksForStudent } from "@/lib/queries";
+import { MyStatus } from "@/components/MyStatus";
 import { requestsForStudent } from "@/lib/info";
 import { currentSemester, db } from "@/lib/db";
 import { QuickLinks } from "@/components/QuickLinks";
@@ -20,7 +21,7 @@ export default async function StudentHome() {
   const s = await requireStudent();
   const [tasks, news, sem, infos, links] = await Promise.all([tasksForStudent(s.sid, s.cls!), announcementsFor(s.cls!, 3), currentSemester(), requestsForStudent(s.sid, s.cls!),
     db()`SELECT id, title, url FROM resources WHERE category = 'Websites' AND (class_code IS NULL OR class_code = ${s.cls}) ORDER BY id`]);
-  const [notices, board, reward, lastRound] = await Promise.all([noticesForClass(s.cls!), cpBoard(s.cls!), nextReward(), lastRecordedRound()]);
+  const [notices, board, reward, lastRound, status] = await Promise.all([noticesForClass(s.cls!), cpBoard(s.cls!), nextReward(), lastRecordedRound(), myStatus(s.sid)]);
   const round = reward ? await cpBoard(s.cls!, roundWindow(reward)) : null;
   const arena = await openRoomFor(s.cls!).catch(() => null);
   const arenaLive = arena && arena.status !== "ended" && arena.status !== "closed";
@@ -72,6 +73,9 @@ export default async function StudentHome() {
           <div className="mt-4 rounded-xl bg-white/10 px-3 py-2.5 text-[12.5px]">Nothing due. Check the lesson plan for what's coming next.</div>
         )}
       </section>
+      {(status.last || status.pka || status.zone1 || status.zone2 || status.zone3) && (
+        <Link href="/info" className="card block px-3.5 py-3 mb-5 hover:bg-slate-50"><MyStatus st={status} title="My status" /></Link>
+      )}
       {arenaLive && (
         <Link href="/arena" className="mb-5 flex items-center gap-3 rounded-2xl bg-marigold text-ink p-3.5 active:scale-[.99] transition-transform shadow-sm">
           <span className="grid place-items-center size-10 rounded-xl bg-white/50"><Swords size={20} /></span>

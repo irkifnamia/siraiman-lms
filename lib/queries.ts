@@ -30,3 +30,16 @@ export async function resourcesFor(cls: string | null) {
   if (cls === null) return db()`SELECT * FROM resources ORDER BY category, created_at DESC`;
   return db()`SELECT * FROM resources WHERE class_code IS NULL OR class_code = ${cls} ORDER BY category, created_at DESC`;
 }
+
+/** What a student sees about themselves on Home and My info: last semester's course grade (e.g. SM015) and the lecturer's PKA and zone tags. */
+export async function myStatus(sid: number) {
+  const [s, r] = await Promise.all([
+    db()`SELECT pka, zone1, zone2, zone3 FROM students WHERE id = ${sid}`,
+    db()`SELECT sem, course, pspm_grade, pspm_ng::float AS pspm_ng FROM student_results
+         WHERE student_id = ${sid} AND (pspm_grade IS NOT NULL OR pspm_ng IS NOT NULL) ORDER BY sem DESC LIMIT 1`,
+  ]);
+  const t = (s[0] ?? {}) as { pka?: string | null; zone1?: string | null; zone2?: string | null; zone3?: string | null };
+  const last = (r[0] ?? null) as { sem: string; course: string | null; pspm_grade: string | null; pspm_ng: number | null } | null;
+  return { pka: t.pka ?? null, zone1: t.zone1 ?? null, zone2: t.zone2 ?? null, zone3: t.zone3 ?? null, last };
+}
+export type MyStatus = Awaited<ReturnType<typeof myStatus>>;
