@@ -1,16 +1,14 @@
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, Search } from "lucide-react";
+import { Download, Search } from "lucide-react";
 import { getClasses } from "@/lib/db";
-import { titleCase } from "@/lib/format";
-import { Badge, Empty, PageHeader, Stat, gradeTone } from "@/components/ui";
-import { FLAG_RULES, SORTS, sortRecords, studentRecords, type Flag, type Rec, type SortKey } from "@/lib/studentDb";
+import { Empty, PageHeader, Stat } from "@/components/ui";
+import { DbTable, type ColId, type DbHead, type DbRow } from "@/components/DbTable";
+import { FLAG_RULES, SORTS, sortRecords, studentRecords, type Flag, type SortKey } from "@/lib/studentDb";
 import { BRAND } from "@/lib/brand";
 import { semLabels } from "@/lib/semLabels";
 
 type SP = { class?: string; q?: string; sys?: string; flag?: string; sort?: string; dir?: string; all?: string };
 
-const pctTone = (p: number | null) => (p === null ? "slate" : p >= 65 ? "green" : p >= 50 ? "amber" : "rose");
-const f2 = (v: number | null | undefined) => (v === null || v === undefined ? null : Number(v).toFixed(2));
 
 export default async function StudentDatabase({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -32,19 +30,22 @@ export default async function StudentDatabase({ searchParams }: { searchParams: 
   const lastSem = lastRow?.sem ?? "Last sem";
   const L = semLabels(lastRow?.sem, lastRow?.course);
 
-  /** Sortable column header: first click sorts the usual way, a second click flips it. */
-  const Th = ({ k, children, className = "" }: { k: SortKey; children: React.ReactNode; className?: string }) => {
+  /** Column headers (Student first, then every column the table can show). First click sorts the usual way, a second click flips it. */
+  const head = (id: ColId, k: SortKey, label: string): DbHead => {
     const on = sort === k;
     const down = (("desc" in SORTS[k] && (SORTS[k] as any).desc) as boolean) !== (on && dir === "flip");
-    return (
-      <th className={`px-2 py-2 font-medium whitespace-nowrap ${className}`}>
-        <Link href={qs({ sort: k, dir: on && dir !== "flip" ? "flip" : "" })} title="Sort (tap again to flip)"
-          className={`inline-flex items-center gap-0.5 cursor-pointer ${on ? "text-brand-700" : "hover:text-ink"}`}>
-          {children}{on ? (down ? <ArrowDown size={11} /> : <ArrowUp size={11} />) : <ArrowUpDown size={10} className="text-slate-300" />}
-        </Link>
-      </th>
-    );
+    return { id, label, href: qs({ sort: k, dir: on && dir !== "flip" ? "flip" : "" }), on, down };
   };
+  const heads: DbHead[] = [
+    head("student", "name", "Student"), head("spm", "spm", "SPM AM"), head("trial", "trial", L.trial), head("pspm", "pspm", L.pspm),
+    head("gred", "gred", L.gred), head("pngs", "pngs", L.pngs), head("asm", "asm", "Assessment"), head("task", "task", "Task"),
+    head("submitted", "missing", "Submitted"), head("cp", "cp", "CP"), head("flags", "flags", "Flags"),
+  ];
+  const flagShort = Object.fromEntries((Object.keys(FLAG_RULES) as Flag[]).map((f) => [f, FLAG_RULES[f].short]));
+  const data: DbRow[] = rows.map((r) => ({
+    id: r.id, full_name: r.full_name, nickname: r.nickname, matric: r.matric, class_code: r.class_code, system: r.system, active: r.active,
+    spm_addmath: r.spm_addmath, last: r.last, asmAvg: r.asmAvg, taskAvg: r.taskAvg, due: r.due, done: r.done, missing: r.missing, cp: r.cp, flags: r.flags,
+  }));
 
   return (
     <>
@@ -79,65 +80,12 @@ export default async function StudentDatabase({ searchParams }: { searchParams: 
         ))}
       </div>
 
-      {rows.length ? (
-        <div className="card overflow-x-auto">
-          <table className="w-full text-[12.5px]">
-            <thead className="text-[11px] text-slate-500 text-left border-b border-slate-100">
-              <tr>
-                <Th k="name" className="pl-3.5">Student</Th>
-                <Th k="spm">SPM AM</Th>
-                <Th k="trial">{L.trial}</Th>
-                <Th k="pspm">{L.pspm}</Th>
-                <Th k="gred">{L.gred}</Th>
-                <Th k="pngs">{L.pngs}</Th>
-                <Th k="asm">Assessment</Th>
-                <Th k="task">Task</Th>
-                <Th k="missing">Submitted</Th>
-                <Th k="cp">CP</Th>
-                <Th k="flags" className="pr-3.5">Flags</Th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {rows.map((r) => <Row key={r.id} r={r} />)}
-            </tbody>
-          </table>
-        </div>
-      ) : <Empty text="No students match." />}
+      {rows.length ? <DbTable rows={data} heads={heads} flagShort={flagShort} /> : <Empty text="No students match." />}
 
       <p className="text-[11.5px] text-slate-500 mt-3">
         {L.trial}, {L.pspm}, {L.gred} and {L.pngs} come from each student's {lastSem} results. Assessment and Task are this semester's average % ({BRAND.course}).
         Submitted counts tasks past their deadline; missing means more than 1 day late with nothing sent. Tap a student for the full record.
       </p>
     </>
-  );
-}
-
-function Row({ r }: { r: Rec }) {
-  const L = r.last;
-  const cell = "px-2 py-2 whitespace-nowrap";
-  const href = `/admin/database/${r.id}`;
-  return (
-    <tr className={`hover:bg-slate-50 ${r.active ? "" : "opacity-50"}`}>
-      <td className="pl-3.5 pr-2 py-2 min-w-48">
-        <Link href={href} className="block">
-          <div className="text-[13px] font-medium text-ink truncate max-w-64">{titleCase(r.full_name)}</div>
-          <div className="text-[11px] text-slate-500">{r.nickname} · {r.matric} · {r.class_code} · {r.system}</div>
-        </Link>
-      </td>
-      <td className={cell}><Badge tone={gradeTone(r.spm_addmath)}>{r.spm_addmath || "—"}</Badge></td>
-      <td className={`${cell} num`}>{L?.trial_mark != null ? <>{Number(L.trial_mark)} <span className="text-slate-400">{L.trial_grade}</span></> : <span className="text-slate-300">—</span>}</td>
-      <td className={cell}>{L?.pspm_grade || L?.pspm_ng != null ? <span className="num">{L?.pspm_grade} <span className="text-slate-400">{f2(L?.pspm_ng)}</span></span> : <span className="text-slate-300">—</span>}</td>
-      <td className={cell}>{L?.gabungan || <span className="text-slate-300">—</span>}</td>
-      <td className={`${cell} num font-semibold`}>{f2(L?.pngs) ?? <span className="text-slate-300 font-normal">—</span>}</td>
-      <td className={cell}>{r.asmAvg !== null ? <Badge tone={pctTone(r.asmAvg)}>{Math.round(r.asmAvg)}%</Badge> : <span className="text-slate-300">—</span>}</td>
-      <td className={cell}>{r.taskAvg !== null ? <Badge tone={pctTone(r.taskAvg)}>{Math.round(r.taskAvg)}%</Badge> : <span className="text-slate-300">—</span>}</td>
-      <td className={`${cell} num`}>{r.due ? <>{r.done}/{r.due}{r.missing > 0 && <span className="text-rose-600"> · {r.missing} missing</span>}</> : <span className="text-slate-300">—</span>}</td>
-      <td className={`${cell} num ${r.cp < 0 ? "text-rose-600" : ""}`}>{r.cp}</td>
-      <td className="pl-2 pr-3.5 py-2">
-        <div className="flex flex-wrap gap-1 max-w-56">
-          {r.flags.length ? r.flags.map((f) => <Badge key={f} tone="rose">{FLAG_RULES[f].short}</Badge>) : <span className="text-slate-300">—</span>}
-        </div>
-      </td>
-    </tr>
   );
 }
