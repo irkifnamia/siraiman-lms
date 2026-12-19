@@ -2,6 +2,7 @@ import { db } from "./db";
 import { BRAND } from "./brand";
 import { SEED_CHAPTER, SEED_PUZZLES, SEED_QUESTIONS } from "./arenaSeed";
 import { SEED_PUZZLES_V1_STEPS } from "./arenaSeedV1";
+import { levelPick } from "./levels";
 
 /**
  * Class Clash (live quiz). The lecturer's projector screen and students' phones both poll
@@ -66,6 +67,10 @@ export function ensureArena() {
     await q`ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS last_pull INT NOT NULL DEFAULT 0`;
     await q`ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS duel JSONB`; // Tarik Tali tie-breaker
     await q`ALTER TABLE arena_players ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ NOT NULL DEFAULT now()`;
+    // Difficulty: every quiz question and bridge is easy / medium / hard; a game can be set to a level.
+    await q`ALTER TABLE arena_questions ADD COLUMN IF NOT EXISTS level TEXT NOT NULL DEFAULT 'medium'`;
+    await q`ALTER TABLE arena_puzzles ADD COLUMN IF NOT EXISTS level TEXT NOT NULL DEFAULT 'medium'`;
+    await q`ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS level TEXT`; // the setup's level pick (null = mix)
     await q`CREATE TABLE IF NOT EXISTS arena_teams (
       id SERIAL PRIMARY KEY,
       room_id INT NOT NULL REFERENCES arena_rooms(id) ON DELETE CASCADE,
@@ -130,6 +135,10 @@ async function upgradeBridgesV2() {
 export const STATUSES = ["pending", "approved", "draft", "rejected"] as const;
 export type Status = (typeof STATUSES)[number];
 
+export * from "./levels";
+/** The levels a room's game uses (a room saved before levels existed uses all of them). */
+export const roomLevels = (r: { level?: string | null }) => [...levelPick(r.level ?? "mix").levels] as string[];
+
 
 export const LETTERS = ["A", "B", "C", "D"];
 /** Seconds of grace after the timer, for slow classroom Wi-Fi. */
@@ -137,7 +146,7 @@ export const GRACE = 1.5;
 /** Correct answer: 500 points, plus up to 500 more for speed. */
 export const score = (ms: number, limit: number) => 500 + Math.round(500 * Math.max(0, 1 - ms / (limit * 1000)));
 
-export type Room = { id: number; class_code: string; title: string; status: "lobby" | "question" | "reveal" | "duel" | "ended" | "closed"; mode: "quiz" | "bridge" | "tug" | "showdown"; target: number; teams: number; rope: number; last_pull: number; duel: any; q_ids: number[]; q_index: number; q_started_at: string | null; cp_given: boolean };
+export type Room = { id: number; class_code: string; title: string; status: "lobby" | "question" | "reveal" | "duel" | "ended" | "closed"; mode: "quiz" | "bridge" | "tug" | "showdown"; level: string | null; target: number; teams: number; rope: number; last_pull: number; duel: any; q_ids: number[]; q_index: number; q_started_at: string | null; cp_given: boolean };
 
 export async function getRoom(id: number): Promise<Room | null> {
   await ensureArena();

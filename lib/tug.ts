@@ -1,5 +1,5 @@
 import { db } from "./db";
-import type { Room } from "./arena";
+import { roomLevels, type Room } from "./arena";
 
 /**
  * Tarik Tali (tug of war), a Class Clash mode. The class is split into two teams; everyone answers the
@@ -148,10 +148,13 @@ export async function duelQuestion(room: Room) {
   const d = room.duel as Duel;
   if (room.status !== "duel" || !d.a || !d.b || d.phase === "question") return "Choose both champions first.";
   const chapterOnly = room.title !== "Mixed chapters";
-  const pick = async (skipGame: boolean) => (await db()`SELECT id FROM arena_questions WHERE status = 'approved'
+  // Same chapter and level as the game; if those run out, any level of that chapter.
+  const lv = roomLevels(room);
+  const pick = async (skipGame: boolean, sameLevel = true) => (await db()`SELECT id FROM arena_questions WHERE status = 'approved'
       AND (NOT ${chapterOnly}::boolean OR chapter = ${room.title}) AND NOT (id = ANY(${d.used}::int[]))
+      AND (NOT ${sameLevel}::boolean OR level = ANY(${lv}::text[]))
       AND (NOT ${skipGame}::boolean OR NOT (id = ANY(${room.q_ids}::int[]))) ORDER BY random() LIMIT 1`)[0]?.id as number | undefined;
-  const qid = (await pick(true)) ?? (await pick(false));
+  const qid = (await pick(true)) ?? (await pick(false)) ?? (await pick(true, false)) ?? (await pick(false, false));
   if (!qid) return "No more questions left for the duel. End the game as a draw.";
   await saveDuel(room.id, { ...d, phase: "question", qid, startedAt: new Date().toISOString(), round: d.round + 1, used: [...d.used, qid], result: null });
 }

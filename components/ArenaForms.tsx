@@ -1,24 +1,31 @@
 "use client";
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
-import { FileText, Loader2, Play, Plus, Save, X } from "lucide-react";
+import { useActionState, useEffect, useState, type ReactNode } from "react";
+import { ChevronDown, FileText, Loader2, Play, Plus, Save, X } from "lucide-react";
 import { safe } from "@/lib/safeAction";
 import { keep } from "@/lib/keepForm";
 import { createRoom, savePuzzle, saveQuestion } from "@/app/actions/arena";
 import { MathText } from "@/components/MathText";
+import { LEVEL_LABEL, LEVEL_PICKS, LEVELS, type Level } from "@/lib/levels";
 
 const L = ["A", "B", "C", "D"];
 
-/** Lecturer: pick a class and chapter, then open the projector screen. */
-type Counts = Record<string, number>;
+/** Lecturer: pick a class, chapter and level, then open the projector screen. */
+export type Counts = { chapter: string; level: string; n: number }[];
 export function ArenaStart({ classes, quiz, bridge }: { classes: string[]; quiz: Counts; bridge: Counts }) {
   const [state, action, pending] = useActionState(safe(createRoom), null as any);
   const [mode, setMode] = useState<"quiz" | "bridge" | "tug">("quiz");
   const [chapter, setChapter] = useState("");
-  const counts = mode === "bridge" ? bridge : quiz;
-  const chapters = Object.keys(counts);
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const avail = chapter ? counts[chapter] || 0 : total;
+  const [level, setLevel] = useState<string>("mix");
+  const rows = mode === "bridge" ? bridge : quiz;
+  const levels = (LEVEL_PICKS.find((p) => p.key === level) ?? LEVEL_PICKS[0]).levels as readonly string[];
+  const sum = (f: (r: Counts[number]) => boolean) => rows.filter(f).reduce((a, r) => a + r.n, 0);
+  const chapters = [...new Set(rows.map((r) => r.chapter))];
+  // Counts follow the other choice: chapters show how many at the chosen level, levels how many in the chosen chapter.
+  const inLevel = (r: Counts[number]) => levels.includes(r.level);
+  const total = sum(inLevel);
+  const avail = sum((r) => inLevel(r) && (!chapter || r.chapter === chapter));
+  const unit = mode === "bridge" ? " bridges" : "";
   const tile = (on: boolean) => `flex-1 rounded-xl border-2 p-3 text-left transition-colors ${on ? "border-brand-600 bg-brand-50" : "border-slate-200 bg-white"}`;
   return (
     <form onSubmit={keep(action)} className="card p-4 space-y-3">
@@ -37,13 +44,17 @@ export function ArenaStart({ classes, quiz, bridge }: { classes: string[]; quiz:
           <div className="text-[11.5px] text-slate-500">Teams race · steps split across phones</div>
         </button>
       </div>
-      <div className="grid sm:grid-cols-3 gap-3">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <label className="block"><span className="label">Class</span>
           <select name="class_code" className="input" defaultValue={classes[0]}>{classes.map((c) => <option key={c}>{c}</option>)}</select></label>
         <label className="block"><span className="label">Chapter</span>
           <select name="chapter" className="input" value={chapter} onChange={(e) => setChapter(e.target.value)}>
-            <option value="">All chapters ({total}{mode === "bridge" ? " bridges" : ""})</option>
-            {chapters.map((c) => <option key={c} value={c}>{c} ({counts[c] || 0})</option>)}
+            <option value="">All chapters ({total}{unit})</option>
+            {chapters.map((c) => <option key={c} value={c}>{c} ({sum((r) => inLevel(r) && r.chapter === c)})</option>)}
+          </select></label>
+        <label className="block"><span className="label">Level</span>
+          <select name="level" className="input" value={level} onChange={(e) => setLevel(e.target.value)}>
+            {LEVEL_PICKS.map((p) => <option key={p.key} value={p.key}>{p.label} ({sum((r) => (p.levels as readonly string[]).includes(r.level) && (!chapter || r.chapter === chapter))})</option>)}
           </select></label>
         {mode !== "bridge" ? (
           <label className="block"><span className="label">Questions</span>
@@ -66,7 +77,39 @@ export function ArenaStart({ classes, quiz, bridge }: { classes: string[]; quiz:
   );
 }
 
-type Q = { id: number; chapter: string; question: string; options: string[]; answer: number; time_limit: number };
+/** Easy / Medium / Hard buttons for the add and edit forms (posts as "level"). */
+function LevelPicker({ value }: { value?: string }) {
+  const [lv, setLv] = useState<Level>((LEVELS as readonly string[]).includes(value ?? "") ? (value as Level) : "medium");
+  const tone: Record<Level, string> = { easy: "border-sky-400 bg-sky-50 text-sky-700", medium: "border-violet-400 bg-violet-50 text-violet-700", hard: "border-rose-400 bg-rose-50 text-rose-700" };
+  return (
+    <div className="block"><span className="label">Level</span>
+      <input type="hidden" name="level" value={lv} />
+      <div className="flex gap-1.5">
+        {LEVELS.map((l) => (
+          <button key={l} type="button" onClick={() => setLv(l)} aria-pressed={lv === l}
+            className={`flex-1 h-10 rounded-lg border text-[13px] font-semibold ${lv === l ? tone[l] : "border-slate-200 text-slate-500 bg-white"}`}>{LEVEL_LABEL[l]}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A card whose body opens and closes with a tap on its title (closed unless `open`). */
+export function Collapsible({ title, open = false, children }: { title: string; open?: boolean; children: ReactNode }) {
+  const [on, setOn] = useState(open);
+  return (
+    <div className="card">
+      <button type="button" onClick={() => setOn((x) => !x)} aria-expanded={on}
+        className="w-full flex items-center gap-2 px-4 h-12 text-left text-[14px] font-semibold text-ink">
+        <Plus size={16} className="text-brand-600" /> <span className="flex-1">{title}</span>
+        <ChevronDown size={17} className={`text-slate-400 transition-transform ${on ? "rotate-180" : ""}`} />
+      </button>
+      {on && <div className="border-t border-slate-100">{children}</div>}
+    </div>
+  );
+}
+
+type Q = { id: number; chapter: string; question: string; options: string[]; answer: number; time_limit: number; level?: string };
 
 /** Lecturer: add or edit one multiple-choice question, with a live preview of the math. */
 export function QuestionForm({ q, chapters }: { q?: Q; chapters: string[] }) {
@@ -77,7 +120,7 @@ export function QuestionForm({ q, chapters }: { q?: Q; chapters: string[] }) {
   // After adding a new question, clear the form for the next one (keep the chapter).
   useEffect(() => { if (state?.saved) { setText(""); setOpts(["", "", "", ""]); setAns(0); } }, [state?.at, state?.saved]);
   return (
-    <form onSubmit={keep(action)} className="card p-4 space-y-3">
+    <form onSubmit={keep(action)} className="p-4 space-y-3">
       {q && <input type="hidden" name="id" value={q.id} />}
       <div className="grid sm:grid-cols-[1fr_8rem] gap-3">
         <label className="block"><span className="label">Chapter</span>
@@ -86,6 +129,7 @@ export function QuestionForm({ q, chapters }: { q?: Q; chapters: string[] }) {
         <label className="block"><span className="label">Time (seconds)</span>
           <select name="time_limit" defaultValue={q?.time_limit ?? 20} className="input">{[10, 15, 20, 30, 45, 60, 90].map((t) => <option key={t}>{t}</option>)}</select></label>
       </div>
+      <LevelPicker value={q?.level} />
       <label className="block"><span className="label">Question · use $...$ for math, e.g. {"$\\int x^2\\,dx$"}</span>
         <textarea name="question" rows={3} required value={text} onChange={(e) => setText(e.target.value)} className="input h-auto py-2" placeholder="Find $\int_0^1 2x\,dx$." /></label>
       <div className="grid sm:grid-cols-2 gap-2">
@@ -119,7 +163,7 @@ export function QuestionForm({ q, chapters }: { q?: Q; chapters: string[] }) {
   );
 }
 
-type P = { id: number; chapter: string; problem: string; steps: string[]; wrongs: string[] };
+type P = { id: number; chapter: string; problem: string; steps: string[]; wrongs: string[]; level?: string };
 
 /** Lecturer: add or edit a Bridge Builder bridge, with a preview of the cards. */
 export function PuzzleForm({ p, chapters }: { p?: P; chapters: string[] }) {
@@ -130,11 +174,14 @@ export function PuzzleForm({ p, chapters }: { p?: P; chapters: string[] }) {
   useEffect(() => { if (state?.saved) { setProblem(""); setSteps(""); setWrongs(""); } }, [state?.at, state?.saved]);
   const ls = (x: string) => x.split("\n").map((y) => y.trim()).filter(Boolean);
   return (
-    <form onSubmit={keep(action)} className="card p-4 space-y-3">
+    <form onSubmit={keep(action)} className="p-4 space-y-3">
       {p && <input type="hidden" name="id" value={p.id} />}
-      <label className="block"><span className="label">Chapter</span>
-        <input name="chapter" list="bridge-chapters" defaultValue={p?.chapter ?? ""} required placeholder="e.g. 2. Integration" className="input" />
-        <datalist id="bridge-chapters">{chapters.map((c) => <option key={c} value={c} />)}</datalist></label>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <label className="block"><span className="label">Chapter</span>
+          <input name="chapter" list="bridge-chapters" defaultValue={p?.chapter ?? ""} required placeholder="e.g. 2. Integration" className="input" />
+          <datalist id="bridge-chapters">{chapters.map((c) => <option key={c} value={c} />)}</datalist></label>
+        <LevelPicker value={p?.level} />
+      </div>
       <label className="block"><span className="label">Problem · use $...$ for math</span>
         <textarea name="problem" rows={2} required value={problem} onChange={(e) => setProblem(e.target.value)} className="input h-auto py-2" placeholder="Find $\int x(x^2+3)^4\,dx$." /></label>
       <div className="grid md:grid-cols-2 gap-3">

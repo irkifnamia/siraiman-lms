@@ -365,6 +365,11 @@ ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS rope INT NOT NULL DEFAULT 0;   
 ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS last_pull INT NOT NULL DEFAULT 0;
 ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS duel JSONB; -- Tarik Tali champion duel (status 'duel'); duel answers use q_index 1000+round, 0 points
 
+-- Difficulty levels (also created by lib/arena.ts on first use).
+ALTER TABLE arena_questions ADD COLUMN IF NOT EXISTS level TEXT NOT NULL DEFAULT 'medium'; -- easy / medium / hard
+ALTER TABLE arena_puzzles ADD COLUMN IF NOT EXISTS level TEXT NOT NULL DEFAULT 'medium';
+ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS level TEXT; -- setup pick: mix / easy / medium / hard / easy-medium / medium-hard
+
 -- Marking scheme (lecturer only) and Mark with Claude drafts
 ALTER TABLE assignments ADD COLUMN IF NOT EXISTS scheme_url TEXT;  -- drive:<id> or link; used by the Scheme button and Mark with Claude
 ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_status TEXT;   -- null / draft (Claude's mark, not yet checked) / checked / error

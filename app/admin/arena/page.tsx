@@ -2,14 +2,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Check, FileText, Pencil, Projector, Trash2, X } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
-import { ensureArena, LETTERS } from "@/lib/arena";
+import { ensureArena, LETTERS, LEVEL_LABEL, LEVEL_TONE, LEVELS, asLevel, levelPick } from "@/lib/arena";
 import { CHAPTERS } from "@/lib/course";
 import { BRAND } from "@/lib/brand";
 import { Empty, PageHeader } from "@/components/ui";
-import { ArenaStart, PuzzleForm, QuestionForm } from "@/components/ArenaForms";
+import { ArenaStart, Collapsible, PuzzleForm, QuestionForm } from "@/components/ArenaForms";
 import { MathText } from "@/components/MathText";
 import { ConfirmButton } from "@/components/Confirm";
-import { approveAll, deletePuzzle, deleteQuestion, setStatus } from "@/app/actions/arena";
+import { approveAll, deletePuzzle, deleteQuestion, setLevel, setStatus } from "@/app/actions/arena";
 
 const ST: Record<string, { label: string; tone: string }> = {
   pending: { label: "Waiting review", tone: "bg-amber-100 text-amber-800" },
@@ -18,7 +18,7 @@ const ST: Record<string, { label: string; tone: string }> = {
   rejected: { label: "Rejected", tone: "bg-rose-100 text-rose-700" },
 };
 
-type SP = { tab?: string; edit?: string; ch?: string; st?: string };
+type SP = { tab?: string; edit?: string; ch?: string; st?: string; lv?: string };
 
 export default async function ArenaAdmin({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -26,16 +26,21 @@ export default async function ArenaAdmin({ searchParams }: { searchParams: Promi
   const tab = sp.tab === "bank" || sp.tab === "bridges" ? sp.tab : "play";
   const [classes, questions, puzzles, rooms] = await Promise.all([
     getClasses(),
-    db()`SELECT id, chapter, question, options, answer, time_limit, status, source FROM arena_questions ORDER BY chapter, id`,
-    db()`SELECT id, chapter, problem, steps, wrongs, status, source FROM arena_puzzles ORDER BY chapter, id`,
-    db()`SELECT r.id, r.class_code, r.title, r.status, r.cp_given, r.created_at, r.mode, r.target, cardinality(r.q_ids) AS n,
+    db()`SELECT id, chapter, question, options, answer, time_limit, status, source, level FROM arena_questions ORDER BY chapter, id`,
+    db()`SELECT id, chapter, problem, steps, wrongs, status, source, level FROM arena_puzzles ORDER BY chapter, id`,
+    db()`SELECT r.id, r.class_code, r.title, r.status, r.cp_given, r.created_at, r.mode, r.target, r.level, cardinality(r.q_ids) AS n,
       (SELECT count(*) FROM arena_players p WHERE p.room_id = r.id)::int AS players
       FROM arena_rooms r ORDER BY r.id DESC LIMIT 8`,
   ]);
+  /** Approved items per chapter and level, for the game setup's counts. */
   const approvedCounts = (rows: any[]) => {
-    const c: Record<string, number> = {};
-    for (const r of rows) if (r.status === "approved") c[r.chapter] = (c[r.chapter] || 0) + 1;
-    return c;
+    const c = new Map<string, { chapter: string; level: string; n: number }>();
+    for (const r of rows) if (r.status === "approved") {
+      const k = `${r.chapter}|${r.level}`;
+      const x = c.get(k) ?? { chapter: r.chapter, level: asLevel(r.level), n: 0 };
+      x.n++; c.set(k, x);
+    }
+    return [...c.values()];
   };
   const pendingQ = (questions as any[]).filter((q) => q.status === "pending").length;
   const pendingB = (puzzles as any[]).filter((q) => q.status === "pending").length;
@@ -70,7 +75,7 @@ export default async function ArenaAdmin({ searchParams }: { searchParams: Promi
                     <Projector size={17} className="text-brand-600 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="text-[13.5px] font-medium truncate">{r.mode === "bridge" ? "🌉 Bridge Builder" : r.mode === "tug" ? "🪢 Tarik Tali" : r.mode === "showdown" ? "⚔️ Reward Showdown" : "⚡ Quiz"} · {r.class_code} · {r.title}</div>
-                      <div className="text-[11.5px] text-slate-500">{r.mode === "bridge" ? `First to ${r.target} bridges` : r.mode === "showdown" ? `Tie-break · ${r.n} question${r.n === 1 ? "" : "s"}` : `${r.n} questions`} · {r.players} players · {new Date(r.created_at).toLocaleDateString("en-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short" })}{r.cp_given ? " · CP given" : ""}</div>
+                      <div className="text-[11.5px] text-slate-500">{r.mode === "bridge" ? `First to ${r.target} bridges` : r.mode === "showdown" ? `Tie-break · ${r.n} question${r.n === 1 ? "" : "s"}` : `${r.n} questions`} · {r.level && r.level !== "mix" ? `${levelPick(r.level).label} · ` : ""}{r.players} players · {new Date(r.created_at).toLocaleDateString("en-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short" })}{r.cp_given ? " · CP given" : ""}</div>
                     </div>
                     <span className={`chip ${r.status === "closed" || r.status === "ended" ? "bg-slate-100 text-slate-500" : "bg-emerald-100 text-emerald-700"}`}>{statusLabel[r.status] ?? r.status}</span>
                   </Link>
@@ -83,7 +88,7 @@ export default async function ArenaAdmin({ searchParams }: { searchParams: Promi
 
       {tab === "bank" && (
         <Bank kind="quiz" rows={questions as any[]} sp={sp} chip={chip}
-          form={(editing, suggest) => <QuestionForm key={editing?.id ?? "new"} q={editing} chapters={suggest} />}
+          form={(editing, suggest) => <Collapsible key={editing?.id ?? "new"} title={editing ? "Edit question" : "Add / draft question"} open={!!editing}><QuestionForm q={editing} chapters={suggest} /></Collapsible>}
           render={(q) => (<>
             <MathText text={q.question} />
             <ul className="mt-1.5 grid sm:grid-cols-2 gap-x-4 gap-y-0.5 text-[12.5px] text-slate-600">
@@ -95,7 +100,7 @@ export default async function ArenaAdmin({ searchParams }: { searchParams: Promi
 
       {tab === "bridges" && (
         <Bank kind="bridge" rows={puzzles as any[]} sp={sp} chip={chip}
-          form={(editing, suggest) => <PuzzleForm key={editing?.id ?? "new"} p={editing} chapters={suggest} />}
+          form={(editing, suggest) => <Collapsible key={editing?.id ?? "new"} title={editing ? "Edit bridge" : "Add / draft bridge"} open={!!editing}><PuzzleForm p={editing} chapters={suggest} /></Collapsible>}
           render={(p) => (<>
             <MathText text={p.problem} />
             <ol className="mt-1.5 space-y-0.5 text-[12.5px] text-emerald-800">
@@ -122,15 +127,22 @@ function Bank({ kind, rows, sp, chip, form, render, meta, onDelete }: {
   const suggest = [...new Set([...(BRAND.course === "DM025" ? CHAPTERS.map((c) => `${c.chap}. ${c.name}`) : []), ...used])];
   const editing = sp.edit ? rows.find((r) => r.id === Number(sp.edit)) : undefined;
   const ch = sp.ch ?? "";
+  const lv = LEVELS.includes(sp.lv as any) ? sp.lv! : "";
   const pending = rows.filter((r) => r.status === "pending").length;
   const st = sp.st ?? (pending ? "pending" : "all");
-  const shown = rows.filter((r) => (!ch || r.chapter === ch) && (st === "all" || r.status === st));
+  const shown = rows.filter((r) => (!ch || r.chapter === ch) && (!lv || r.level === lv) && (st === "all" || r.status === st));
   const q = (o: Record<string, string>) => {
-    const p = new URLSearchParams({ tab, ...(ch ? { ch } : {}), ...(st ? { st } : {}), ...o });
+    const p = new URLSearchParams({ tab, ...(ch ? { ch } : {}), ...(lv ? { lv } : {}), ...(st ? { st } : {}), ...o });
     for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
     return `?${p}`;
   };
-  const count = (s: string) => rows.filter((r) => (!ch || r.chapter === ch) && (s === "all" || r.status === s)).length;
+  const count = (s: string) => rows.filter((r) => (!ch || r.chapter === ch) && (!lv || r.level === lv) && (s === "all" || r.status === s)).length;
+  const lvCount = (l: string) => rows.filter((r) => (!ch || r.chapter === ch) && (st === "all" || r.status === st) && (!l || r.level === l)).length;
+  const LvBtn = ({ id, to, on }: { id: number; to: string; on: boolean }) => (
+    <form action={setLevel}><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={id} /><input type="hidden" name="level" value={to} />
+      <button disabled={on} title={on ? "Current level" : `Set level to ${LEVEL_LABEL[to as keyof typeof LEVEL_LABEL]}`}
+        className={`h-7 px-2 text-[11.5px] font-semibold ${on ? LEVEL_TONE[to as keyof typeof LEVEL_TONE] : "text-slate-400 hover:text-slate-600"}`}>{LEVEL_LABEL[to as keyof typeof LEVEL_LABEL]}</button></form>
+  );
   const Btn = ({ id, to, children, cls }: { id: number; to: string; children: ReactNode; cls: string }) => (
     <form action={setStatus}><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value={to} />
       <button className={`h-7 px-2.5 rounded-lg text-[12px] font-semibold inline-flex items-center gap-1 ${cls}`}>{children}</button></form>
@@ -144,6 +156,10 @@ function Bank({ kind, rows, sp, chip, form, render, meta, onDelete }: {
           {used.map((c) => <Link key={c} href={q({ ch: c })} className={chip(ch === c)}>{c}</Link>)}
         </div>
       )}
+      <div className="flex flex-wrap gap-1.5">
+        <Link href={q({ lv: "" })} className={chip(!lv)}>All levels · {lvCount("")}</Link>
+        {LEVELS.map((l) => <Link key={l} href={q({ lv: l })} className={chip(lv === l)}>{LEVEL_LABEL[l]} · {lvCount(l)}</Link>)}
+      </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {["pending", "approved", "draft", "rejected", "all"].map((s) => (
           <Link key={s} href={q({ st: s })} className={chip(st === s)}>{s === "all" ? "All" : ST[s].label} · {count(s)}</Link>
@@ -162,6 +178,7 @@ function Bank({ kind, rows, sp, chip, form, render, meta, onDelete }: {
                 <div className="min-w-0 flex-1 text-[13.5px]">
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400 mb-1">
                     <span className={`chip ${ST[r.status]?.tone}`}>{ST[r.status]?.label ?? r.status}</span>
+                    <span className={`chip ${LEVEL_TONE[asLevel(r.level)]}`}>{LEVEL_LABEL[asLevel(r.level)]}</span>
                     {r.chapter} · {meta(r)}{r.source === "claude" ? " · drafted by Claude" : ""}
                   </div>
                   {render(r)}
@@ -169,6 +186,9 @@ function Bank({ kind, rows, sp, chip, form, render, meta, onDelete }: {
                     {r.status !== "approved" && <Btn id={r.id} to="approved" cls="bg-emerald-600 text-white"><Check size={13} /> Approve</Btn>}
                     {r.status !== "draft" && <Btn id={r.id} to="draft" cls="border border-slate-200 text-slate-600"><FileText size={13} /> Draft</Btn>}
                     {r.status !== "rejected" && <Btn id={r.id} to="rejected" cls="border border-rose-200 text-rose-600"><X size={13} /> Reject</Btn>}
+                    <div className="inline-flex items-center rounded-lg border border-slate-200 overflow-hidden" aria-label="Level">
+                      {LEVELS.map((l) => <LvBtn key={l} id={r.id} to={l} on={asLevel(r.level) === l} />)}
+                    </div>
                   </div>
                 </div>
                 <div className="flex shrink-0">
