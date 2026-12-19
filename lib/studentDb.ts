@@ -2,6 +2,7 @@ import { db } from "./db";
 import { markedRows } from "./analysis";
 import { cpBoard } from "./cp";
 import { isPoints, r1 } from "./stats";
+import { tagRank } from "./tags";
 
 /**
  * Student database (admin): every student's academic record in one place, to plan intervention.
@@ -18,6 +19,7 @@ export type SemRow = {
 export type Rec = {
   id: number; matric: string; full_name: string; nickname: string | null; class_code: string | null; system: string | null; active: boolean;
   spm_addmath: string | null; spm_math: string | null; dm015: string | null; dm025: string | null; notes: string | null;
+  pka: string | null; zone1: string | null; zone2: string | null; zone3: string | null;
   sems: SemRow[];
   /** Latest semester line (highest SEM number), for the list columns. */
   last: SemRow | null;
@@ -110,7 +112,7 @@ async function taskCounts() {
 /** Every student's record for the list page (all active students, plus inactive when asked). */
 export async function studentRecords({ withInactive = false } = {}): Promise<Rec[]> {
   const [students, asm, tasks, counts, cp, sems, abs] = await Promise.all([
-    db()`SELECT id, matric, full_name, nickname, class_code, system, active, spm_addmath, spm_math, dm015, dm025, notes
+    db()`SELECT id, matric, full_name, nickname, class_code, system, active, spm_addmath, spm_math, dm015, dm025, notes, pka, zone1, zone2, zone3
          FROM students WHERE active OR ${withInactive} ORDER BY class_code, full_name`,
     markedRows(false, "assessment"),
     markedRows(false, "task"),
@@ -174,6 +176,10 @@ export const SORTS = {
   trial: { label: "Trial", get: (r: Rec) => r.last?.trial_mark ?? null },
   spm: { label: "SPM Add Math", get: (r: Rec) => spmRank(r.spm_addmath) },
   gred: { label: "Gred all", get: (r: Rec) => gredScore(r.last?.gabungan) },
+  pka: { label: "PKA", get: (r: Rec) => tagRank("pka", r.pka) },
+  zone1: { label: "Zone 1.0", get: (r: Rec) => tagRank("zone1", r.zone1) },
+  zone2: { label: "Zone 2.0", get: (r: Rec) => tagRank("zone2", r.zone2) },
+  zone3: { label: "Zone 3.0", get: (r: Rec) => tagRank("zone3", r.zone3) },
   cp: { label: "Class points", get: (r: Rec) => r.cp },
 } as const;
 export type SortKey = keyof typeof SORTS;

@@ -7,6 +7,7 @@ import { gradeOf } from "@/lib/stats";
 import { driveConnected, folderIdFrom, uploadToDrive } from "@/lib/drive";
 import { fromLocalInput } from "@/lib/format";
 import { BRAND } from "@/lib/brand";
+import { TAGS } from "@/lib/tags";
 
 const str = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
@@ -694,4 +695,22 @@ export async function saveStudentNotes(_: any, fd: FormData) {
   revalidatePath("/admin/database");
   revalidatePath(`/admin/students/${sid}`);
   return { ok: "Saved.", at: Date.now() };
+}
+
+/* ---------- Student database: PKA and zone tags (dropdowns on the table and record page) ---------- */
+export async function saveStudentTag(sid: number, field: string, value: string) {
+  await requireAdmin();
+  if (!(field in TAGS)) return { error: "Unknown field." };
+  const v = value.trim() || null;
+  if (v !== null && !TAGS[field as keyof typeof TAGS].options.includes(v)) return { error: "Not one of the choices." };
+  const id = Number(sid);
+  if (!Number.isInteger(id)) return { error: "Student not found." };
+  // field is checked against the fixed list above, so only these four column names can reach the query.
+  if (field === "pka") await db()`UPDATE students SET pka = ${v} WHERE id = ${id}`;
+  else if (field === "zone1") await db()`UPDATE students SET zone1 = ${v} WHERE id = ${id}`;
+  else if (field === "zone2") await db()`UPDATE students SET zone2 = ${v} WHERE id = ${id}`;
+  else if (field === "zone3") await db()`UPDATE students SET zone3 = ${v} WHERE id = ${id}`;
+  revalidatePath("/admin/database");
+  revalidatePath(`/admin/database/${id}`);
+  return { ok: true };
 }

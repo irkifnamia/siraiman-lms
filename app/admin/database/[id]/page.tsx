@@ -10,6 +10,8 @@ import { NOTE_STATUS, dayRange, notesForStudent } from "@/lib/absenceNotes";
 import { FLAG_RULES, classMeans, studentRecords } from "@/lib/studentDb";
 import { fmtPoints, gradeOf } from "@/lib/stats";
 import { NotesForm } from "@/components/NotesForm";
+import { TagSelect } from "@/components/TagSelect";
+import { TAGS, TAG_FIELDS } from "@/lib/tags";
 import { startPreview } from "@/app/actions/admin";
 import { BRAND } from "@/lib/brand";
 import { semLabels } from "@/lib/semLabels";
@@ -73,6 +75,16 @@ export default async function StudentRecord({ params }: { params: Promise<{ id: 
       </div>
 
       <div className="grid md:grid-cols-2 gap-x-5">
+        <div className="md:col-span-2">
+          <Section title="Intervention">
+            <Card className="p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {TAG_FIELDS.map((f) => (
+                <label key={f} className="block"><span className="label">{TAGS[f].label}</span><TagSelect sid={id} field={f} value={r[f]} /></label>
+              ))}
+            </Card>
+          </Section>
+        </div>
+
         <Section title="Academic background">
           <Card className="p-4">
             <div className="grid grid-cols-4 gap-2 text-center">

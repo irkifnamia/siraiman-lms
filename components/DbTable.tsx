@@ -4,18 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3 } from "lucide-react";
 import { Badge, gradeTone } from "@/components/ui";
 import { titleCase } from "@/lib/format";
+import { TagSelect } from "@/components/TagSelect";
 
 /** One student row for the Student database table (plain data from lib/studentDb.ts). */
 export type DbRow = {
   id: number; full_name: string; nickname: string | null; matric: string; class_code: string | null; system: string | null; active: boolean;
-  spm_addmath: string | null;
+  spm_addmath: string | null; pka: string | null; zone1: string | null; zone2: string | null; zone3: string | null;
   last: { trial_mark?: number | null; trial_grade?: string | null; pspm_grade?: string | null; pspm_ng?: number | null; gabungan?: string | null; pngs?: number | null } | null;
   asmAvg: number | null; taskAvg: number | null; due: number; done: number; missing: number; cp: number; flags: string[];
 };
 /** A sortable column header: href sorts by it (server-side), on/down show the current order. */
 export type DbHead = { id: ColId; label: string; href: string; on: boolean; down: boolean };
 
-export const COLS = ["spm", "trial", "pspm", "gred", "pngs", "asm", "task", "submitted", "cp", "flags"] as const;
+export const COLS = ["pka", "zone1", "zone2", "zone3", "spm", "trial", "pspm", "gred", "pngs", "asm", "task", "submitted", "cp", "flags"] as const;
 export type ColId = (typeof COLS)[number] | "student";
 const KEY = "lms-db-hidden-cols";
 
@@ -42,6 +43,7 @@ export function DbTable({ rows, heads, flagShort }: { rows: DbRow[]; heads: DbHe
   const cell = (id: ColId, r: DbRow) => {
     const L = r.last;
     switch (id) {
+      case "pka": case "zone1": case "zone2": case "zone3": return <TagSelect sid={r.id} field={id} value={r[id]} compact />;
       case "spm": return <Badge tone={gradeTone(r.spm_addmath)}>{r.spm_addmath || "—"}</Badge>;
       case "trial": return L?.trial_mark != null ? <span className="num">{Number(L.trial_mark)} <span className="text-slate-400">{L.trial_grade}</span></span> : dash;
       case "pspm": return L?.pspm_grade || L?.pspm_ng != null ? <span className="num">{L?.pspm_grade} <span className="text-slate-400">{f2(L?.pspm_ng)}</span></span> : dash;

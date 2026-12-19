@@ -6,6 +6,7 @@ import { DbTable, type ColId, type DbHead, type DbRow } from "@/components/DbTab
 import { FLAG_RULES, SORTS, sortRecords, studentRecords, type Flag, type SortKey } from "@/lib/studentDb";
 import { BRAND } from "@/lib/brand";
 import { semLabels } from "@/lib/semLabels";
+import { TAGS } from "@/lib/tags";
 
 type SP = { class?: string; q?: string; sys?: string; flag?: string; sort?: string; dir?: string; all?: string };
 
@@ -37,14 +38,16 @@ export default async function StudentDatabase({ searchParams }: { searchParams: 
     return { id, label, href: qs({ sort: k, dir: on && dir !== "flip" ? "flip" : "" }), on, down };
   };
   const heads: DbHead[] = [
-    head("student", "name", "Student"), head("spm", "spm", "SPM AM"), head("trial", "trial", L.trial), head("pspm", "pspm", L.pspm),
+    head("student", "name", "Student"),
+    head("pka", "pka", TAGS.pka.label), head("zone1", "zone1", TAGS.zone1.label), head("zone2", "zone2", TAGS.zone2.label), head("zone3", "zone3", TAGS.zone3.label),
+    head("spm", "spm", "SPM AM"), head("trial", "trial", L.trial), head("pspm", "pspm", L.pspm),
     head("gred", "gred", L.gred), head("pngs", "pngs", L.pngs), head("asm", "asm", "Assessment"), head("task", "task", "Task"),
     head("submitted", "missing", "Submitted"), head("cp", "cp", "CP"), head("flags", "flags", "Flags"),
   ];
   const flagShort = Object.fromEntries((Object.keys(FLAG_RULES) as Flag[]).map((f) => [f, FLAG_RULES[f].short]));
   const data: DbRow[] = rows.map((r) => ({
     id: r.id, full_name: r.full_name, nickname: r.nickname, matric: r.matric, class_code: r.class_code, system: r.system, active: r.active,
-    spm_addmath: r.spm_addmath, last: r.last, asmAvg: r.asmAvg, taskAvg: r.taskAvg, due: r.due, done: r.done, missing: r.missing, cp: r.cp, flags: r.flags,
+    spm_addmath: r.spm_addmath, pka: r.pka, zone1: r.zone1, zone2: r.zone2, zone3: r.zone3, last: r.last, asmAvg: r.asmAvg, taskAvg: r.taskAvg, due: r.due, done: r.done, missing: r.missing, cp: r.cp, flags: r.flags,
   }));
 
   return (

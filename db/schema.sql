@@ -34,6 +34,11 @@ CREATE TABLE IF NOT EXISTS students (
   last_login TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Intervention tags set by the lecturer on the Student database (options in lib/tags.ts).
+ALTER TABLE students ADD COLUMN IF NOT EXISTS pka TEXT;    -- Booster / Aim A / CoMath
+ALTER TABLE students ADD COLUMN IF NOT EXISTS zone1 TEXT;  -- Zone 1.0: Blue / Green / Yellow / Red
+ALTER TABLE students ADD COLUMN IF NOT EXISTS zone2 TEXT;  -- Zone 2.0
+ALTER TABLE students ADD COLUMN IF NOT EXISTS zone3 TEXT;  -- Zone 3.0
 
 CREATE TABLE IF NOT EXISTS announcements (
   id SERIAL PRIMARY KEY,
