@@ -11,7 +11,9 @@ import { db } from "@/lib/db";
 export default async function MyInfo() {
   const s = await requireStudent();
   const [me, rows, results] = await Promise.all([studentById(s.sid), requestsForStudent(s.sid, s.cls!),
-    db()`SELECT sem, pngs::float AS pngs, gabungan FROM student_results WHERE student_id = ${s.sid} ORDER BY sem`]);
+    db()`SELECT sem, course, trial_mark::float AS trial_mark, trial_grade, pspm_grade, pspm_ng::float AS pspm_ng, gabungan, pngs::float AS pngs
+         FROM student_results WHERE student_id = ${s.sid} ORDER BY sem`]);
+  const f2 = (v: number | null) => (v != null ? Number(v).toFixed(2) : null);
   const todo = rows.filter((r) => r.open && !r.answered_at).length;
 
   const basic: [string, string | null][] = [
@@ -50,15 +52,21 @@ export default async function MyInfo() {
               <div className="text-[12.5px] text-slate-500 mb-2">Semester results</div>
               <div className="space-y-2">
                 {results.map((r: any) => (
-                  <div key={r.sem} className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2">
-                    <div className="w-14 shrink-0 text-[12px] font-semibold text-brand-700">{r.sem}</div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[10.5px] text-slate-500">Gabungan PSPM</div>
-                      <div className="text-[13.5px] font-semibold text-ink">{r.gabungan || "—"}</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-[10.5px] text-slate-500">PNGS</div>
-                      <div className="text-[15px] font-bold text-ink num">{r.pngs != null ? Number(r.pngs).toFixed(2) : "—"}</div>
+                  <div key={r.sem} className="rounded-xl bg-slate-50 px-3 py-2.5">
+                    <div className="text-[12px] font-semibold text-brand-700 mb-1.5">{r.sem}{r.course && ` · ${r.course}`}</div>
+                    <div className="grid grid-cols-4 gap-2 text-center">
+                      {([
+                        ["Trial", r.trial_mark != null ? `${Number(r.trial_mark)}` : null, r.trial_grade],
+                        ["PSPM", f2(r.pspm_ng), r.pspm_grade],
+                        ["Gabungan PSPM", r.gabungan, null],
+                        ["PNGS", f2(r.pngs), null],
+                      ] as [string, string | null, string | null][]).map(([k, v, g]) => (
+                        <div key={k}>
+                          <div className="text-[10.5px] text-slate-500 leading-tight min-h-7">{k}</div>
+                          <div className="text-[13.5px] font-bold text-ink num">{v ?? "—"}</div>
+                          {g && <div className="mt-0.5"><Badge tone={gradeTone(g)}>{g}</Badge></div>}
+                        </div>
+                      ))}
                     </div>
                   </div>
                 ))}

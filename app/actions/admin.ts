@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, setSetting } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { gradeOf } from "@/lib/stats";
 import { driveConnected, folderIdFrom, uploadToDrive } from "@/lib/drive";
 import { fromLocalInput } from "@/lib/format";
 import { BRAND } from "@/lib/brand";
@@ -329,21 +330,28 @@ export async function deleteInfoRequest(fd: FormData) {
   redirect("/admin/info");
 }
 
-/* ---------- Semester results (PNGS, Gabungan PSPM) on the student's My info ---------- */
-/** Save one semester's official results for a student. Blank PNGS and Gabungan removes that semester. */
+/* ---------- Semester results (past semesters: Trial, PSPM, Gabungan PSPM, PNGS) on the student's My info ---------- */
+/** Save one past semester's official results for a student. All fields blank removes that semester. */
 export async function saveStudentResult(_: any, fd: FormData) {
   await requireAdmin();
   const sid = num(fd, "sid")!;
   const orig = str(fd, "orig");
-  const sem = str(fd, "sem")?.toUpperCase().replace(/\s+/g, " ") ?? null;
-  const pngsRaw = str(fd, "pngs");
-  const gab = str(fd, "gabungan")?.toUpperCase().replace(/\s+/g, " ") ?? null;
+  const up = (k: string) => str(fd, k)?.toUpperCase().replace(/\s+/g, " ") ?? null;
+  const sem = up("sem"), course = up("course"), gab = up("gabungan"), pspmGrade = up("pspm_grade");
+  const pngs = str(fd, "pngs"), ng = str(fd, "pspm_ng"), trial = str(fd, "trial_mark");
   if (!sem) return { error: "Name the semester, e.g. SEM 1." };
-  if (pngsRaw !== null && (!/^\d(\.\d{1,2})?$/.test(pngsRaw) || Number(pngsRaw) > 4)) return { error: "PNGS must be a number from 0 to 4.00." };
+  const gp = /^\d(\.\d{1,2})?$/;
+  if (pngs !== null && (!gp.test(pngs) || Number(pngs) > 4)) return { error: "PNGS must be a number from 0 to 4.00." };
+  if (ng !== null && (!gp.test(ng) || Number(ng) > 4)) return { error: "PSPM NG must be a number from 0 to 4.00." };
+  if (trial !== null && (!/^\d+(\.\d+)?$/.test(trial) || Number(trial) > 100)) return { error: "Trial mark must be a number from 0 to 100." };
+  if (pspmGrade !== null && !/^([A-D][+-]?|E|F)$/.test(pspmGrade)) return { error: `“${pspmGrade}” is not a grade (A, A-, B+ … F).` };
+  const trialGrade = trial !== null ? gradeOf(Number(trial)) : null;
   if (orig && orig !== sem) await db()`DELETE FROM student_results WHERE student_id = ${sid} AND sem = ${orig}`;
-  if (pngsRaw === null && !gab) await db()`DELETE FROM student_results WHERE student_id = ${sid} AND sem = ${sem}`;
-  else await db()`INSERT INTO student_results(student_id, sem, pngs, gabungan, updated_at) VALUES (${sid}, ${sem}, ${pngsRaw}::numeric, ${gab}, now())
-    ON CONFLICT (student_id, sem) DO UPDATE SET pngs = EXCLUDED.pngs, gabungan = EXCLUDED.gabungan, updated_at = now()`;
+  if ([course, trial, pspmGrade, ng, gab, pngs].every((v) => v === null)) await db()`DELETE FROM student_results WHERE student_id = ${sid} AND sem = ${sem}`;
+  else await db()`INSERT INTO student_results(student_id, sem, course, trial_mark, trial_grade, pspm_grade, pspm_ng, pngs, gabungan, updated_at)
+    VALUES (${sid}, ${sem}, ${course}, ${trial}::numeric, ${trialGrade}, ${pspmGrade}, ${ng}::numeric, ${pngs}::numeric, ${gab}, now())
+    ON CONFLICT (student_id, sem) DO UPDATE SET course = EXCLUDED.course, trial_mark = EXCLUDED.trial_mark, trial_grade = EXCLUDED.trial_grade,
+      pspm_grade = EXCLUDED.pspm_grade, pspm_ng = EXCLUDED.pspm_ng, pngs = EXCLUDED.pngs, gabungan = EXCLUDED.gabungan, updated_at = now()`;
   revalidatePath(`/admin/students/${sid}`);
   revalidatePath("/info");
   return { ok: "Saved.", at: Date.now() };

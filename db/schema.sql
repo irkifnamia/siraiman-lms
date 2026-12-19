@@ -240,7 +240,8 @@ ALTER TABLE assessment_marks ADD COLUMN IF NOT EXISTS sub_status TEXT; -- top5 /
 ALTER TABLE assessments ADD COLUMN IF NOT EXISTS scale TEXT NOT NULL DEFAULT 'mark'; -- mark / points
 ALTER TABLE assessment_marks ADD COLUMN IF NOT EXISTS label TEXT;                     -- points: grade shown with the value
 
--- Official semester results shown on the student's My info page (not in Assessments or leaderboards).
+-- Official results of past semesters, shown on the student's My info page (not in Assessments or leaderboards).
+-- Assessments are only for the current semester; a finished semester's Trial and PSPM move here.
 CREATE TABLE IF NOT EXISTS student_results (
   id SERIAL PRIMARY KEY,
   student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
@@ -250,6 +251,11 @@ CREATE TABLE IF NOT EXISTS student_results (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (student_id, sem)
 );
+ALTER TABLE student_results ADD COLUMN IF NOT EXISTS course TEXT;          -- this subject's course that semester, e.g. SM015
+ALTER TABLE student_results ADD COLUMN IF NOT EXISTS trial_mark NUMERIC;   -- Trial exam mark /100
+ALTER TABLE student_results ADD COLUMN IF NOT EXISTS trial_grade TEXT;     -- Trial grade (from the mark, matriculation bands)
+ALTER TABLE student_results ADD COLUMN IF NOT EXISTS pspm_grade TEXT;      -- PSPM grade for the course
+ALTER TABLE student_results ADD COLUMN IF NOT EXISTS pspm_ng NUMERIC;      -- PSPM grade point (NG) 0-4
 
 -- Reward days: top CP student in each class. winners = snapshot taken when the lecturer records them:
 -- { "<class>": { names: [...], ids: [...], total, tied?: [names before the Showdown], settled?: { room, at } } }.

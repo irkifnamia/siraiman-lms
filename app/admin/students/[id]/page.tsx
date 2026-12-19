@@ -34,7 +34,8 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
     db()`SELECT a.id, a.title, a.kind, a.held_on, a.max_mark, a.scale, m.mark, m.label FROM assessments a
          LEFT JOIN assessment_marks m ON m.assessment_id = a.id AND m.student_id = ${s.id}
          WHERE a.class_code IS NULL OR a.class_code = ${s.class_code} ORDER BY a.held_on NULLS LAST, a.id`,
-    db()`SELECT sem, pngs::float AS pngs, gabungan FROM student_results WHERE student_id = ${s.id} ORDER BY sem`,
+    db()`SELECT sem, course, trial_mark::float AS trial_mark, trial_grade, pspm_grade, pspm_ng::float AS pspm_ng, gabungan, pngs::float AS pngs
+         FROM student_results WHERE student_id = ${s.id} ORDER BY sem`,
   ]);
   const tasks = all.filter((t) => t.category !== "assessment");
   const assess: any[] = [
@@ -97,7 +98,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
 
         <Section title="Semester results">
           <SemResults sid={s.id} rows={results as any} />
-          <p className="text-[11.5px] text-slate-500 mt-2">Official results (PNGS and Gabungan PSPM). The student sees them on My info. They are not in Assessments or any leaderboard.</p>
+          <p className="text-[11.5px] text-slate-500 mt-2">Past semesters' official results: Trial, PSPM, Gabungan PSPM and PNGS. The student sees them on My info. Assessments and leaderboards are only for the current semester.</p>
         </Section>
 
         <Section title="Tasks">

@@ -92,7 +92,7 @@ export function StudentGuide() {
       <Item title="Absence and my info">
         <ul>
           <li><b>Absence</b>: tell {T} you'll miss (or missed) class, with the reason and any document.</li>
-          <li><b>My info</b>: your record (including your official semester results: Gabungan PSPM and PNGS), plus any form {T} asks you to fill in.</li>
+          <li><b>My info</b>: your record (including your results from past semesters: Trial, PSPM, Gabungan PSPM and PNGS), plus any form {T} asks you to fill in.</li>
         </ul>
       </Item>
     </div>
@@ -146,7 +146,7 @@ export function LecturerGuide() {
           <li>To turn it on, add <code>ANTHROPIC_API_KEY</code> (from console.anthropic.com) in the app's Vercel settings → Environment Variables, then redeploy. Each submission uses a small amount of your Anthropic credit. Optional <code>ANTHROPIC_MODEL</code> (default <code>claude-opus-5-5</code>).</li>
           <li><b>Assessments</b> (AMAT, UPS, PSPM…): tap <b>New</b> and choose how it runs. <b>1. In the app</b> works exactly like a task (question paper, due date, submissions, marking scheme, marking, return, and the same CP rules); students find it under <b>Tasks → Assessments</b>. <b>2. Outside the app · marks only</b>: key in or paste the marks so they count on the leaderboard, and set each student's submission (First 5 / Late / Not submitted) for CP. You can move a task into Assessments (or back) with the Category switch when you edit it.</li>
           <li><b>Points results</b> (e.g. PSPM, which gives a grade and NG, not a mark): when you make a marks-only assessment, set <b>Result</b> to <i>Points with a grade</i> (highest points 4). Each student gets a grade and points (paste <i>matric, grade, points</i>), shown as e.g. <i>A- · 3.67</i>. Pick it in <b>Analysis</b> to rank by points; it stays out of the overall average %, which only uses marks.</li>
-          <li><b>Semester results</b> (Gabungan PSPM and PNGS): on each student's page under <b>Semester results</b>, one line per semester. The student sees them on <b>My info</b>. They are not in Assessments or any leaderboard.</li>
+          <li><b>Assessments are for the current semester only.</b> When a semester ends, its results (Trial mark, PSPM grade and NG, Gabungan PSPM, PNGS) go on each student's page under <b>Semester results</b>, one block per semester; the Trial grade is worked out from the mark. The student sees them on <b>My info</b>. They are not in Assessments or any leaderboard.</li>
           <li><b>Gradebook</b>: class × item marks, with an Assessments / Tasks switch (assessments include both modes).</li>
           <li><b>Analysis</b>: pick <b>Assessment</b>, <b>Task</b> or <b>Class points</b> at the top. Assessment and Task show the average % leaderboard, grade spread and the hardest items; <b>Visible only</b> counts just the marks students can see. Class points shows the CP leaderboard split into Tasks, Assess., Class and Added.</li>
         </ul>
