@@ -1,4 +1,4 @@
-import { REACH_SQL } from "./target";
+import { REACH_SQL, reaches } from "./target";
 import { db } from "./db";
 import { markedRows } from "./analysis";
 import { cpBoard } from "./cp";
@@ -30,7 +30,80 @@ export type Rec = {
   cp: number; cpRank: number | null; cpOf: number | null;
   absences: number;
   flags: Flag[];
+  /** One cell per task / assessment column, keyed by Item.key ("t12" = task or in-app assessment, "a3" = marks-only assessment). */
+  cells: Record<string, Cell>;
 };
+
+/** A task or assessment shown as its own column on the Student database. */
+export type Item = {
+  key: string; group: "assessment" | "task"; title: string; kind: string; max: number; scale: "mark" | "points";
+  on: string | null; published: boolean;
+};
+/**
+ * One student's result for one item:
+ * mark (marked, with %), points (grade point item, e.g. "A- · 3.67"), sent (submitted, not marked yet),
+ * missing (submission closed, nothing sent), open (deadline not reached or still in the late window),
+ * pending (marks-only assessment with no mark yet), na (the item is not for this student: other class, or zone/PKA filters).
+ */
+export type Cell =
+  | { k: "mark"; mark: number; max: number; pct: number }
+  | { k: "points"; value: number | null; label: string | null }
+  | { k: "sent" } | { k: "missing" } | { k: "open" } | { k: "pending" } | { k: "na" };
+
+/** Sort value of a cell: % (or points) ascending; missing sorts below every mark; the rest go last. */
+export function cellValue(c: Cell | undefined): number | null {
+  if (!c) return null;
+  if (c.k === "mark") return c.pct;
+  if (c.k === "points") return c.value;
+  if (c.k === "missing") return -1;
+  return null;
+}
+
+/** All task and assessment columns, plus each student's cell for every one. */
+export async function itemCells(students: any[]) {
+  const [apps, subs, keyins, marks] = await Promise.all([
+    db()`SELECT * FROM assignments WHERE published AND category IN ('task', 'assessment') ORDER BY due_at NULLS LAST, id`,
+    db()`SELECT sb.assignment_id, sb.student_id, sb.mark::float AS mark, sb.submitted_at, sb.status FROM submissions sb
+         JOIN assignments a ON a.id = sb.assignment_id WHERE a.published`,
+    db()`SELECT id, title, kind, class_code, max_mark::float AS max_mark, scale, published, held_on, created_at FROM assessments ORDER BY held_on NULLS LAST, id`,
+    db()`SELECT assessment_id, student_id, mark::float AS mark, label FROM assessment_marks`,
+  ]);
+  const items: Item[] = [
+    ...(keyins as any[]).map((a) => ({ key: `a${a.id}`, group: "assessment" as const, title: a.title, kind: a.kind, max: Number(a.max_mark),
+      scale: (a.scale === "points" ? "points" : "mark") as "mark" | "points", on: (a.held_on ?? a.created_at)?.toISOString?.() ?? null, published: a.published })),
+    ...(apps as any[]).map((a) => ({ key: `t${a.id}`, group: (a.category === "assessment" ? "assessment" : "task") as "assessment" | "task", title: a.title, kind: a.kind,
+      max: Number(a.max_mark), scale: "mark" as const, on: (a.due_at ?? a.created_at)?.toISOString?.() ?? null, published: true })),
+  ].sort((x, y) => (x.group === y.group ? 0 : x.group === "assessment" ? -1 : 1) || String(x.on).localeCompare(String(y.on)) || x.key.localeCompare(y.key));
+
+  const sub = new Map((subs as any[]).map((r) => [`${r.assignment_id}|${r.student_id}`, r]));
+  const mk = new Map((marks as any[]).map((r) => [`${r.assessment_id}|${r.student_id}`, r]));
+  const now = Date.now();
+  const cells = new Map<number, Record<string, Cell>>();
+  for (const s of students) {
+    const row: Record<string, Cell> = {};
+    for (const a of apps as any[]) {
+      const key = `t${a.id}`;
+      if (!reaches(a, s)) { row[key] = { k: "na" }; continue; }
+      const sb = sub.get(`${a.id}|${s.id}`);
+      if (sb && sb.mark !== null) row[key] = { k: "mark", mark: sb.mark, max: Number(a.max_mark), pct: r1((100 * sb.mark) / Number(a.max_mark))! };
+      else if (sb) row[key] = { k: "sent" };
+      else {
+        const close = a.due_at ? new Date(a.due_at).getTime() + (Number(a.cp_rules) === 2 ? 30 * 60e3 : 24 * 3600e3) : null;
+        row[key] = close !== null && close < now ? { k: "missing" } : { k: "open" };
+      }
+    }
+    for (const a of keyins as any[]) {
+      const key = `a${a.id}`;
+      if (a.class_code && a.class_code !== s.class_code) { row[key] = { k: "na" }; continue; }
+      const m = mk.get(`${a.id}|${s.id}`);
+      if (!m || (m.mark === null && !m.label)) row[key] = { k: "pending" };
+      else if (a.scale === "points") row[key] = { k: "points", value: m.mark, label: m.label };
+      else row[key] = { k: "mark", mark: m.mark, max: Number(a.max_mark), pct: r1((100 * m.mark) / Number(a.max_mark))! };
+    }
+    cells.set(s.id, row);
+  }
+  return { items, cells };
+}
 
 /** Flag rules. Change the numbers here to make a flag stricter or looser (the Guide lists them). */
 export const FLAG_RULES = {
@@ -111,7 +184,12 @@ async function taskCounts() {
 }
 
 /** Every student's record for the list page (all active students, plus inactive when asked). */
-export async function studentRecords({ withInactive = false } = {}): Promise<Rec[]> {
+export async function studentRecords(opts: { withInactive?: boolean } = {}): Promise<Rec[]> {
+  return (await studentDatabase(opts)).recs;
+}
+
+/** Records plus the task and assessment columns (Student database page and CSV). */
+export async function studentDatabase({ withInactive = false } = {}): Promise<{ recs: Rec[]; items: Item[] }> {
   const [students, asm, tasks, counts, cp, sems, abs] = await Promise.all([
     db()`SELECT id, matric, full_name, nickname, class_code, system, active, spm_addmath, spm_math, dm015, dm025, notes, pka, zone1, zone2, zone3
          FROM students WHERE active OR ${withInactive} ORDER BY class_code, full_name`,
@@ -122,10 +200,11 @@ export async function studentRecords({ withInactive = false } = {}): Promise<Rec
     semRows(),
     db()`SELECT student_id, count(*)::int AS n FROM absence_notes WHERE status <> 'rejected' GROUP BY 1`,
   ]);
+  const { items, cells } = await itemCells(students as any[]);
   const aAvg = avgBy(asm), tAvg = avgBy(tasks);
   const cpBy = new Map((cp as any[]).map((r) => [r.id, r]));
   const absBy = new Map((abs as any[]).map((r) => [r.student_id, r.n]));
-  return (students as any[]).map((s) => {
+  const recs = (students as any[]).map((s) => {
     const c = counts.get(s.id), p = cpBy.get(s.id), sr = sems.get(s.id) ?? [];
     const base = {
       ...s, sems: sr, last: lastSem(sr),
@@ -133,10 +212,11 @@ export async function studentRecords({ withInactive = false } = {}): Promise<Rec
       taskAvg: tAvg.get(s.id)?.avg ?? null, taskN: tAvg.get(s.id)?.n ?? 0,
       due: c?.due ?? 0, done: c?.done ?? 0, late: c?.late ?? 0, missing: c?.missing ?? 0,
       cp: Number(p?.total ?? 0), cpRank: p ? Number(p.rank) : null, cpOf: p ? Number(p.of) : null,
-      absences: absBy.get(s.id) ?? 0,
+      absences: absBy.get(s.id) ?? 0, cells: cells.get(s.id) ?? {},
     };
     return { ...base, flags: flagsOf(base) };
   });
+  return { recs, items };
 }
 
 /** Class average % per item (for "you vs class" on the record page). Key: item ("t12" / "a3") + class. */
@@ -184,10 +264,14 @@ export const SORTS = {
   cp: { label: "Class points", get: (r: Rec) => r.cp },
 } as const;
 export type SortKey = keyof typeof SORTS;
+/** A sort can also be one item column: "i:t12" / "i:a3". */
+export const isItemSort = (k: string) => /^i:[ta]\d+$/.test(k);
 
 /** Sort records; `desc` flips the default direction. Empty values always go last. */
-export function sortRecords(rows: Rec[], key: SortKey, flip = false) {
-  const s = SORTS[key] ?? SORTS.name;
+export function sortRecords(rows: Rec[], key: SortKey | string, flip = false) {
+  const s: { get: (r: Rec) => any; desc?: boolean } = isItemSort(key)
+    ? { get: (r: Rec) => cellValue(r.cells[key.slice(2)]) }
+    : (SORTS as any)[key] ?? SORTS.name;
   const down = ("desc" in s && s.desc) !== flip;
   return [...rows].sort((a, b) => {
     const x = s.get(a), y = s.get(b);

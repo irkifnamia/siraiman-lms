@@ -6,7 +6,7 @@ import { itemsOf, leaderboard, markedRows } from "@/lib/analysis";
 import { asCategory } from "@/lib/work";
 import { fmtPoints, gradeOf, isPoints, r1 } from "@/lib/stats";
 import { BRAND } from "@/lib/brand";
-import { FLAG_RULES, studentRecords } from "@/lib/studentDb";
+import { FLAG_RULES, studentDatabase, type Cell } from "@/lib/studentDb";
 import { semLabels } from "@/lib/semLabels";
 
 const esc = (v: any) => {
@@ -77,15 +77,20 @@ export async function GET(req: NextRequest) {
       ...targets.map((t) => { const a = by.get(t.id); return [t.class_code, t.matric, t.nickname, t.full_name, ...r.fields.map((f: any) => a?.answers?.[f.id] ?? ""), a ? new Date(a.updated_at).toISOString() : "not answered"]; })];
     name = `info_${r.id}_${r.title.replace(/[^\w]+/g, "_").slice(0, 30)}`;
   } else if (type === "database") {
-    const r = (await studentRecords()).filter((x) => !cls || x.class_code === cls);
+    const sdb = await studentDatabase();
+    const r = sdb.recs.filter((x) => !cls || x.class_code === cls);
+    const cellText = (c: Cell | undefined) => !c ? "" : c.k === "mark" ? c.mark : c.k === "points" ? [c.label, c.value].filter((v) => v != null).join(" ")
+      : ({ sent: "SENT", missing: "MISSING", open: "OPEN", pending: "PENDING", na: "N/A" } as Record<string, string>)[c.k];
     const last = r.find((x) => x.last)?.last ?? null;
     const L = semLabels(last?.sem, last?.course);
     out = [["KELAS", "NAMA PENUH", "NO MATRIK", "NICKNAME", "SISTEM", "PKA", "ZONE 1.0", "ZONE 2.0", "ZONE 3.0", "SPM ADDMATH", "SPM MATH", BRAND.semGrades[0], BRAND.semGrades[1],
       `${L.trial} MARK`, `${L.trial} GRADE`, `${L.pspm} GRADE`, `${L.pspm} NG`, L.gred, L.pngs,
-      "ASSESSMENT AVG %", "TASK AVG %", "TASKS DUE", "SUBMITTED", "LATE", "MISSING", "CP", "ABSENCE REPORTS", "FLAGS", "NOTES"],
+      "ASSESSMENT AVG %", "TASK AVG %", "TASKS DUE", "SUBMITTED", "LATE", "MISSING", "CP", "ABSENCE REPORTS", "FLAGS", "NOTES",
+      ...sdb.items.map((it) => `${it.group === "assessment" ? "ASSESSMENT" : "TASK"}: ${it.title} (${it.scale === "points" ? "points" : `/${it.max}`})`)],
       ...r.map((x) => [x.class_code, x.full_name, x.matric, x.nickname, x.system, x.pka, x.zone1, x.zone2, x.zone3, x.spm_addmath, x.spm_math, x.dm015, x.dm025,
         x.last?.trial_mark, x.last?.trial_grade, x.last?.pspm_grade, x.last?.pspm_ng, x.last?.gabungan, x.last?.pngs,
-        x.asmAvg, x.taskAvg, x.due, x.done, x.late, x.missing, x.cp, x.absences, x.flags.map((f) => FLAG_RULES[f].label).join("; "), x.notes])];
+        x.asmAvg, x.taskAvg, x.due, x.done, x.late, x.missing, x.cp, x.absences, x.flags.map((f) => FLAG_RULES[f].label).join("; "), x.notes,
+        ...sdb.items.map((it) => cellText(x.cells[it.key]))])];
     name = `student_database${cls ? "_" + cls : ""}`;
   } else return new NextResponse("Unknown export", { status: 400 });
 

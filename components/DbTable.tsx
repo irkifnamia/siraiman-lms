@@ -12,9 +12,11 @@ export type DbRow = {
   spm_addmath: string | null; pka: string | null; zone1: string | null; zone2: string | null; zone3: string | null;
   last: { trial_mark?: number | null; trial_grade?: string | null; pspm_grade?: string | null; pspm_ng?: number | null; gabungan?: string | null; pngs?: number | null } | null;
   asmAvg: number | null; taskAvg: number | null; due: number; done: number; missing: number; cp: number; flags: string[];
+  /** Per task / assessment column (key "t12" / "a3"), see Cell in lib/studentDb.ts. */
+  cells: Record<string, any>;
 };
 /** A sortable column header: href sorts by it (server-side), on/down show the current order. */
-export type DbHead = { id: ColId; label: string; href: string; on: boolean; down: boolean };
+export type DbHead = { id: string; label: string; href: string; on: boolean; down: boolean; group?: "info" | "assessment" | "task"; sub?: string; full?: string };
 
 export const COLS = ["pka", "zone1", "zone2", "zone3", "spm", "trial", "pspm", "gred", "pngs", "asm", "task", "submitted", "cp", "flags"] as const;
 export type ColId = (typeof COLS)[number] | "student";
@@ -37,13 +39,33 @@ export function DbTable({ rows, heads, flagShort }: { rows: DbRow[]; heads: DbHe
   }, []);
   const save = (h: string[]) => { setHidden(h); try { localStorage.setItem(KEY, JSON.stringify(h)); } catch { /* ignore */ } };
   const toggle = (id: string) => save(hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id]);
+  const setGroup = (g: string, hide: boolean) => {
+    const ids = heads.filter((h) => (h.group ?? "info") === g).map((h) => h.id);
+    save(hide ? [...new Set([...hidden, ...ids])] : hidden.filter((x) => !ids.includes(x)));
+  };
+  const GROUPS: [string, string][] = [["info", "Record"], ["assessment", "Assessments"], ["task", "Tasks"]];
   const shown = heads.filter((h) => h.id === "student" || !hidden.includes(h.id));
   const scroll = (dx: number) => box.current?.scrollBy({ left: dx, behavior: "smooth" });
 
-  const cell = (id: ColId, r: DbRow) => {
+  const item = (c: any) => {
+    if (!c) return dash;
+    switch (c.k) {
+      case "mark": return <span className="inline-flex items-center gap-1"><Badge tone={pctTone(c.pct)}>{Math.round(c.pct)}%</Badge>{c.max !== 100 && <span className="text-[11px] text-slate-400 num">{c.mark}/{c.max}</span>}</span>;
+      case "points": return <span className="num">{c.label} <span className="text-slate-400">{f2(c.value)}</span></span>;
+      case "sent": return <Badge tone="blue">Sent</Badge>;
+      case "missing": return <Badge tone="rose">Missing</Badge>;
+      case "open": return <span className="text-[11.5px] text-slate-400">Open</span>;
+      case "pending": return <span className="text-[11.5px] text-amber-700">– Pending</span>;
+      case "na": return <span className="text-[11px] text-slate-300" title="Not for this student (other class, or zone/PKA filter)">N/A</span>;
+      default: return dash;
+    }
+  };
+
+  const cell = (id: string, r: DbRow) => {
     const L = r.last;
+    if (/^[ta]\d+$/.test(id)) return item(r.cells?.[id]);
     switch (id) {
-      case "pka": case "zone1": case "zone2": case "zone3": return <TagSelect sid={r.id} field={id} value={r[id]} compact />;
+      case "pka": case "zone1": case "zone2": case "zone3": return <TagSelect sid={r.id} field={id} value={r[id as "pka"]} compact />;
       case "spm": return <Badge tone={gradeTone(r.spm_addmath)}>{r.spm_addmath || "—"}</Badge>;
       case "trial": return L?.trial_mark != null ? <span className="num">{Number(L.trial_mark)} <span className="text-slate-400">{L.trial_grade}</span></span> : dash;
       case "pspm": return L?.pspm_grade || L?.pspm_ng != null ? <span className="num">{L?.pspm_grade} <span className="text-slate-400">{f2(L?.pspm_ng)}</span></span> : dash;
@@ -67,12 +89,26 @@ export function DbTable({ rows, heads, flagShort }: { rows: DbRow[]; heads: DbHe
             <Columns3 size={14} /> Columns{hidden.length ? ` · ${hidden.length} hidden` : ""}
           </button>
           {open && (
-            <div className="absolute left-0 top-9 z-40 w-56 card shadow-lg p-2">
-              {heads.filter((h) => h.id !== "student").map((h) => (
-                <label key={h.id} className="flex items-center gap-2 px-1.5 py-1 text-[12.5px] rounded hover:bg-slate-50 cursor-pointer">
-                  <input type="checkbox" checked={!hidden.includes(h.id)} onChange={() => toggle(h.id)} /> {h.label}
-                </label>
-              ))}
+            <div className="absolute left-0 top-9 z-40 w-64 card shadow-lg p-2 max-h-[70vh] overflow-y-auto">
+              {GROUPS.map(([g, gl]) => {
+                const hs = heads.filter((h) => h.id !== "student" && (h.group ?? "info") === g);
+                if (!hs.length) return null;
+                return (
+                  <div key={g} className="mb-1.5">
+                    <div className="flex items-center gap-1 px-1.5 pt-1 pb-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                      <span className="flex-1">{gl}</span>
+                      <button type="button" onClick={() => setGroup(g, false)} className="normal-case font-medium text-brand-700 hover:underline">All</button>
+                      <span>·</span>
+                      <button type="button" onClick={() => setGroup(g, true)} className="normal-case font-medium text-brand-700 hover:underline">None</button>
+                    </div>
+                    {hs.map((h) => (
+                      <label key={h.id} className="flex items-center gap-2 px-1.5 py-1 text-[12.5px] rounded hover:bg-slate-50 cursor-pointer" title={h.full ?? h.label}>
+                        <input type="checkbox" checked={!hidden.includes(h.id)} onChange={() => toggle(h.id)} /> <span className="truncate">{h.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                );
+              })}
               <div className="flex gap-1.5 mt-1.5 pt-1.5 border-t border-slate-100">
                 <button type="button" onClick={() => save([])} className="btn-outline h-7 text-[11.5px] px-2 flex-1">Show all</button>
                 <button type="button" onClick={() => setOpen(false)} className="btn-primary h-7 text-[11.5px] px-2 flex-1">Done</button>
@@ -95,8 +131,12 @@ export function DbTable({ rows, heads, flagShort }: { rows: DbRow[]; heads: DbHe
                 const first = h.id === "student";
                 return (
                   <th key={h.id} className={`sticky top-0 bg-white border-b border-slate-100 py-2 font-medium whitespace-nowrap ${first ? "left-0 z-30 pl-3.5 pr-2 border-r" : "z-20 px-2"} ${h.id === "flags" ? "pr-3.5" : ""}`}>
-                    <Link href={h.href} title="Sort (tap again to flip)" className={`inline-flex items-center gap-0.5 cursor-pointer ${h.on ? "text-brand-700" : "hover:text-ink"}`}>
-                      {h.label}{h.on ? (h.down ? <ArrowDown size={11} /> : <ArrowUp size={11} />) : <ArrowUpDown size={10} className="text-slate-300" />}
+                    <Link href={h.href} title={`${h.full ?? h.label} · sort (tap again to flip)`} className={`inline-flex items-center gap-0.5 cursor-pointer ${h.on ? "text-brand-700" : "hover:text-ink"}`}>
+                      <span className={h.sub ? "flex flex-col leading-tight" : ""}>
+                        <span className={h.sub ? "max-w-32 truncate" : ""}>{h.label}</span>
+                        {h.sub && <span className="text-[10px] font-normal text-slate-400">{h.sub}</span>}
+                      </span>
+                      {h.on ? (h.down ? <ArrowDown size={11} /> : <ArrowUp size={11} />) : <ArrowUpDown size={10} className="text-slate-300" />}
                     </Link>
                   </th>
                 );
