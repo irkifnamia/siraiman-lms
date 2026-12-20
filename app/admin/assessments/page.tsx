@@ -24,7 +24,7 @@ export default async function Assessments() {
   ].sort((x: any, y: any) => (y.on ? +new Date(y.on) : Infinity) - (x.on ? +new Date(x.on) : Infinity) || +new Date(y.created_at) - +new Date(x.created_at));
   return (
     <>
-      <PageHeader title="Assessments" sub="AMAT, UPS, PSPM, assignments · run in the app or key in marks"
+      <PageHeader title="Assessments" sub="AMAT, UPS, assignments, Ultimate Spark · run in the app or key in marks"
         action={<Link href="/admin/assessments/new" className="btn-primary"><Plus size={15} /> New</Link>} />
       <details className="mb-5 group">
         <summary className="cursor-pointer list-none flex items-center justify-between text-[14px] font-semibold mb-2">Course assessment structure <span className="text-[12px] font-medium text-brand-700 group-open:hidden">Show</span><span className="text-[12px] font-medium text-brand-700 hidden group-open:inline">Hide</span></summary>

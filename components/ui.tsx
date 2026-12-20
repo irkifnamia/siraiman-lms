@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ClipboardList, FileText, FolderKanban, Zap, Inbox, Target, Gift, Shapes } from "lucide-react";
+import { BookOpen, ClipboardList, FileText, FolderKanban, Zap, Inbox, Target, Gift, Shapes, ClipboardCheck, Users, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 
 export function PageHeader({ title, sub, action }: { title: string; sub?: ReactNode; action?: ReactNode }) {
@@ -116,6 +116,11 @@ const KIND: Record<string, { I: any; c: string }> = {
   "Zone Task": { I: Target, c: "bg-rose-50 text-rose-700" },
   "Ole-ole": { I: Gift, c: "bg-amber-50 text-amber-700" },
   Others: { I: Shapes, c: "bg-slate-100 text-slate-600" },
+  AMAT: { I: FileText, c: "bg-sky-50 text-sky-700" },
+  UPS: { I: ClipboardCheck, c: "bg-brand-50 text-brand-700" },
+  "Individual assignment": { I: ClipboardList, c: "bg-violet-50 text-violet-700" },
+  "Group assignment": { I: Users, c: "bg-emerald-50 text-emerald-700" },
+  "Ultimate Spark": { I: Sparkles, c: "bg-amber-50 text-amber-700" },
   Tutorial: { I: BookOpen, c: "bg-brand-50 text-brand-700" },
   Quiz: { I: Zap, c: "bg-amber-50 text-amber-700" },
   Test: { I: FileText, c: "bg-sky-50 text-sky-700" },

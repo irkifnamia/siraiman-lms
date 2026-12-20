@@ -29,7 +29,7 @@ export default async function Assessment({ params, searchParams }: { params: Pro
         <Link href="/admin/assessments/new?mode=keyin" className="card p-4 hover:border-brand-300 block">
           <span className="grid place-items-center size-10 rounded-xl bg-amber-50 text-amber-700 mb-2"><PencilLine size={18} /></span>
           <div className="text-[14px] font-semibold text-ink">2. Outside the app · marks only</div>
-          <p className="text-[12.5px] text-slate-500 mt-1">The paper is done in class or in the hall (e.g. UPS, PSPM). You key in or paste the marks so they count on the leaderboard.</p>
+          <p className="text-[12.5px] text-slate-500 mt-1">The paper is done in class or in the hall (e.g. AMAT, UPS). You key in or paste the marks so they count on the leaderboard.</p>
         </Link>
       </div>
     </>

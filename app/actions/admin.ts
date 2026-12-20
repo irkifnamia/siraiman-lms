@@ -9,7 +9,7 @@ import { fromLocalInput } from "@/lib/format";
 import { BRAND } from "@/lib/brand";
 import { TAGS, type TagField } from "@/lib/tags";
 import { targetCol } from "@/lib/target";
-import { TASK_KINDS } from "@/lib/work";
+import { ASSESSMENT_KINDS, TASK_KINDS } from "@/lib/work";
 
 const str = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
@@ -95,7 +95,7 @@ export async function saveAssignment(_: any, fd: FormData) {
   const weight = category === "assessment" ? num(fd, "weight") : null;
   if (weight !== null && (weight < 0 || weight > 100)) return { error: "Weight must be between 0 and 100%." };
   const v = {
-    description: str(fd, "description"), kind: str(fd, "kind") || (category === "assessment" ? "Test" : TASK_KINDS[0]), cls: str(fd, "class_code"),
+    description: str(fd, "description"), kind: str(fd, "kind") || (category === "assessment" ? ASSESSMENT_KINDS[0] : TASK_KINDS[0]), cls: str(fd, "class_code"),
     due: fromLocalInput(str(fd, "due_at")), max: num(fd, "max_mark") ?? 100, published: fd.get("published") === "on", prot: fd.get("protected") === "on",
   };
   // Zone / PKA targeting is for tasks only; a value not in the option list is ignored (Any).
