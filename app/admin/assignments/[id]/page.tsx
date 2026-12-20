@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ReturnHead, ReturnProvider } from "@/components/ReturnPanel";
 import { retItem } from "@/lib/returnState";
+import { ReopenPanel } from "@/components/ReopenPanel";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ClipboardCheck, Download, FileText, Trash2 } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
@@ -38,12 +39,13 @@ export default async function AssignmentDetail({ params, searchParams }: {
     db()`SELECT * FROM assignments WHERE id = ${aid}`,
     db()`
       SELECT st.id, st.nickname, st.matric, st.class_code, sb.id AS sub_pk, sb.file_url, sb.file_name, sb.note,
-             sb.submitted_at, sb.status, sb.mark, sb.feedback, sb.marked_file_url, sb.ai_status, sb.ai_detail->>'error' AS ai_error, sb.review_tag, sb.annotated_returned_at, sb.returned_at,
+             sb.submitted_at, sb.status, sb.mark, sb.feedback, sb.marked_file_url, sb.ai_status, sb.ai_detail->>'error' AS ai_error, sb.review_tag, sb.annotated_returned_at, sb.returned_at, sb.cp_points, sb.submitted_by, ex.due_at AS own_due, ex.note AS own_note,
              CASE WHEN jsonb_typeof(sb.annotations->'items') = 'array' THEN jsonb_array_length(sb.annotations->'items') ELSE 0 END AS ink,
              EXISTS (SELECT 1 FROM scheme_access sa WHERE sa.assignment_id = a.id AND sa.student_id = st.id) AS scheme_given
       FROM students st
       JOIN assignments a ON a.id = ${aid}
       LEFT JOIN submissions sb ON sb.student_id = st.id AND sb.assignment_id = a.id
+      LEFT JOIN task_extensions ex ON ex.student_id = st.id AND ex.assignment_id = a.id
       WHERE st.active AND (${db().unsafe(REACH_SQL("a", "st"))} OR sb.id IS NOT NULL)
       ORDER BY st.class_code, st.nickname`,
   ]);
@@ -64,6 +66,7 @@ export default async function AssignmentDetail({ params, searchParams }: {
     ["rannot", "Returned annotated", (r) => !!r.annotated_returned_at],
     ["rscheme", "Returned scheme", (r) => !!r.scheme_given],
     ["review", "Check these", (r) => !!r.review_tag],
+    ["own", "Own deadline", (r) => !!r.own_due],
   ];
   const inClass = rows.filter((r) => !cf || r.class_code === cf);
   const test = (FILTERS.find(([k]) => k === f) || FILTERS[0])[2];
@@ -115,6 +118,10 @@ export default async function AssignmentDetail({ params, searchParams }: {
           <a href={`/api/export?type=task&id=${a.id}`} className="btn-ghost h-7 px-2 text-[12px]"><Download size={13} /> CSV</a>
         </div>}>
         <AiMarkButton aid={a.id} state={aiState} pending={aiPending} />
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <ReopenPanel aid={a.id} students={inClass.map((r) => ({ id: r.id, name: r.nickname, cls: r.class_code,
+            state: r.file_url ? "Submitted" : r.sub_pk ? "Marked on paper" : "Missing", own: r.own_due ? fmtDate(r.own_due, true) : null }))} />
+        </div>
         {taskClasses.length > 1 && (
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="text-[11.5px] font-semibold uppercase tracking-wide text-slate-500 w-12">Class</span>
@@ -131,7 +138,7 @@ export default async function AssignmentDetail({ params, searchParams }: {
           {taskClasses.length > 1 && <span className="text-[11.5px] font-semibold uppercase tracking-wide text-slate-500 w-12 mr-0.5">Show</span>}
           {FILTERS.map(([k, l, t]) => {
             const n = inClass.filter(t).length;
-            if (k === "review" && !n && f !== k) return null;
+            if ((k === "review" || k === "own") && !n && f !== k) return null;
             return <Link key={k} href={qs({ f: k })} className={chip(f === k)}>{l}<span className={`ml-1.5 tabular-nums ${f === k ? "text-white/80" : "text-slate-400"}`}>{n}</span></Link>;
           })}
         </div>
@@ -142,7 +149,7 @@ export default async function AssignmentDetail({ params, searchParams }: {
               <div className="card overflow-hidden">
                 <ReturnHead ids={(list as any[]).map((st) => st.id)} />
                 <div className="divide-y divide-slate-200">
-                  {(list as any[]).map((st) => <MarkRow key={st.id} aid={a.id} max={Number(a.max_mark)} st={st} due={a.due_at} />)}
+                  {(list as any[]).map((st) => <MarkRow key={st.id} aid={a.id} max={Number(a.max_mark)} st={st} due={st.own_due ?? a.due_at} />)}
                 </div>
               </div>
             </div>

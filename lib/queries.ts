@@ -8,14 +8,21 @@ export async function studentById(id: number) {
 
 /** Tasks and assessments that reach this student (class + zone/PKA targeting), with the student's submission joined. */
 export async function tasksForStudent(sid: number, cls: string) {
-  return db()`
-    SELECT a.*, s.id AS sub_id, s.status AS sub_status, s.submitted_at, s.mark, s.feedback, s.returned_at
+  const rows = await db()`
+    SELECT a.*, s.id AS sub_id, s.status AS sub_status, s.submitted_at, s.mark, s.feedback, s.returned_at, ex.due_at AS own_due
     FROM assignments a
     JOIN students st ON st.id = ${sid}
     LEFT JOIN submissions s ON s.assignment_id = a.id AND s.student_id = ${sid}
       AND (s.file_url IS NOT NULL OR s.status = 'returned')
+    LEFT JOIN task_extensions ex ON ex.assignment_id = a.id AND ex.student_id = ${sid}
     WHERE a.published AND ${db().unsafe(REACH_SQL("a", "st"))}
-    ORDER BY a.due_at NULLS LAST, a.id DESC`;
+    ORDER BY COALESCE(ex.due_at, a.due_at) NULLS LAST, a.id DESC`;
+  return withOwnDue(rows as any[]);
+}
+
+/** A personal deadline (from a reopen) replaces the task's deadline everywhere the student sees it; own_due says it is theirs. */
+export function withOwnDue<T extends { due_at?: any; own_due?: any }>(rows: T[]): T[] {
+  return rows.map((r) => (r.own_due ? { ...r, due_at: r.own_due } : r));
 }
 
 export async function announcementsFor(cls: string | null, limit = 50) {

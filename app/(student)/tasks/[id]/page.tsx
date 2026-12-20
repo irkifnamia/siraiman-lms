@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ClipboardCheck, ExternalLink, FileText, MessageSquare } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { withOwnDue } from "@/lib/queries";
 import { driveConnected, fileHref } from "@/lib/drive";
 import { fmtDate, pct, relDue } from "@/lib/format";
 import { Badge, Card, statusOf } from "@/components/ui";
@@ -15,12 +16,14 @@ export default async function TaskDetail({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const s = await requireStudent();
   const [ar, sr, canUpload, sch] = await Promise.all([
-    db()`SELECT a.* FROM assignments a JOIN students st ON st.id = ${s.sid} WHERE a.id = ${Number(id)} AND a.published AND ${db().unsafe(REACH_SQL("a", "st"))}`,
+    db()`SELECT a.*, ex.due_at AS own_due FROM assignments a JOIN students st ON st.id = ${s.sid}
+         LEFT JOIN task_extensions ex ON ex.assignment_id = a.id AND ex.student_id = st.id
+         WHERE a.id = ${Number(id)} AND a.published AND ${db().unsafe(REACH_SQL("a", "st"))}`,
     db()`SELECT * FROM submissions WHERE assignment_id = ${Number(id)} AND student_id = ${s.sid} AND (file_url IS NOT NULL OR status = 'returned')`,
     driveConnected(),
     db()`SELECT 1 FROM scheme_access WHERE assignment_id = ${Number(id)} AND student_id = ${s.sid}`,
   ]);
-  const a = ar[0];
+  const a = withOwnDue(ar as any[])[0];
   if (!a) notFound();
   const sub = sr[0];
   // The three returns are separate: mark (status 'returned'), annotated copy, marking scheme.
@@ -45,7 +48,7 @@ export default async function TaskDetail({ params }: { params: Promise<{ id: str
           <Badge tone={st.tone}>{st.label}</Badge>
         </div>
         <div className="grid grid-cols-2 gap-3 mt-3 text-[12px]">
-          <div><div className="text-slate-400">Due</div><div className="font-medium">{a.due_at ? fmtDate(a.due_at, true) : "—"}</div><div className="text-slate-400 text-[11px]">{relDue(a.due_at)}</div>{closes && <div className="text-[11px] text-rose-600 mt-0.5">{closed ? "Submission closed" : "Closes"} {fmtDate(closes, true)}</div>}</div>
+          <div><div className="text-slate-400">{a.own_due ? "Your new deadline" : "Due"}</div><div className="font-medium">{a.due_at ? fmtDate(a.due_at, true) : "—"}</div><div className="text-slate-400 text-[11px]">{relDue(a.due_at)}</div>{closes && <div className="text-[11px] text-rose-600 mt-0.5">{closed ? "Submission closed" : "Closes"} {fmtDate(closes, true)}</div>}</div>
           <div><div className="text-slate-400">Full mark</div><div className="font-medium">{Number(a.max_mark)}</div></div>
         </div>
         {a.description && <p className="text-[13px] text-slate-600 mt-3 whitespace-pre-line">{a.description}</p>}

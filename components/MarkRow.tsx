@@ -3,7 +3,9 @@ import { safe } from "@/lib/safeAction";
 import { keep } from "@/lib/keepForm";
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { Check, ExternalLink, FileCheck2, Loader2, MessageSquare, PenLine, Undo2 } from "lucide-react";
+import { Check, ExternalLink, FileCheck2, Loader2, MessageSquare, MoreHorizontal, PenLine, Undo2 } from "lucide-react";
+import { StudentTaskTools } from "@/components/StudentTaskTools";
+import { fmtDate } from "@/lib/format";
 import { markSubmission, unreturn } from "@/app/actions/admin";
 import { reviewLabel } from "@/lib/reviewTags";
 import { ReturnTicks } from "@/components/ReturnPanel";
@@ -11,6 +13,7 @@ import { ReturnTicks } from "@/components/ReturnPanel";
 export function MarkRow({ aid, max, st, due }: { aid: number; max: number; st: any; due: string | null }) {
   const [state, action, pending] = useActionState(safe(markSubmission), null as any);
   const [open, setOpen] = useState(false);
+  const [tools, setTools] = useState(false);
   const returned = st.status === "returned";
   const late = st.submitted_at && st.file_url && due && new Date(st.submitted_at) > new Date(due);
   const href = st.file_url?.startsWith("drive:") ? `/api/files/${st.file_url.slice(6)}` : st.file_url;
@@ -28,6 +31,8 @@ export function MarkRow({ aid, max, st, due }: { aid: number; max: number; st: a
             ) : st.sub_pk ? <span className="text-slate-500 shrink-0">{st.file_name || "Marked"}</span> : <span className="text-rose-500 shrink-0">Not submitted</span>}
             {st.marked_file_url && <a href={`/api/files/${st.marked_file_url.slice(6)}`} target="_blank" className="inline-flex items-center gap-0.5 text-emerald-600 shrink-0"><FileCheck2 size={11} />marked</a>}
             {late && <span className="text-amber-600 shrink-0">· late</span>}
+            {st.own_due && <span className="shrink-0 rounded px-1 bg-sky-100 text-sky-800 font-medium" title={st.own_note ? `Reason: ${st.own_note}` : "Personal deadline you set"}>own deadline {fmtDate(st.own_due, true)}</span>}
+            {st.submitted_by === "admin" && <span className="text-slate-500 shrink-0">· submitted by you · CP {Number(st.cp_points) > 0 ? "+" : ""}{Number(st.cp_points) || 0}</span>}
             {!returned && st.ai_status === "draft" && st.mark !== null && <span className="text-violet-600 shrink-0" title="Claude's draft mark. Open it to check, then save or return.">· Claude draft</span>}
             {!returned && st.ai_status === "error" && st.mark === null && <span className="text-rose-500 shrink-0 truncate" title={st.ai_error || ""}>· Claude couldn't mark</span>}
             {reviewLabel(st.review_tag) && <span className="shrink-0 rounded px-1 bg-amber-100 text-amber-800 font-medium" title="Check this one yourself. The student's feedback has a To improve line about it.">{reviewLabel(st.review_tag)}</span>}
@@ -40,6 +45,10 @@ export function MarkRow({ aid, max, st, due }: { aid: number; max: number; st: a
             <PenLine size={14} /><span className="hidden sm:inline">Annotate</span>
           </Link>
         )}
+        <button type="button" onClick={() => setTools(!tools)} title="Reopen, delete & reopen, or submit for this student"
+          className={`size-8 grid place-items-center rounded-lg ${tools ? "text-slate-800 bg-slate-200" : "text-slate-400 hover:bg-slate-100"}`}>
+          <MoreHorizontal size={16} />
+        </button>
         <button type="button" onClick={() => setOpen(!open)} title="Feedback"
           className={`size-8 grid place-items-center rounded-lg ${st.feedback || open ? "text-brand-600 bg-brand-50" : "text-slate-400 hover:bg-slate-100"}`}>
           <MessageSquare size={15} />
@@ -62,6 +71,7 @@ export function MarkRow({ aid, max, st, due }: { aid: number; max: number; st: a
         <form action={unreturn} className="mt-1.5"><input type="hidden" name="id" value={st.sub_pk} /><input type="hidden" name="assignment_id" value={aid} />
           <button className="btn-ghost h-7 text-[12px]"><Undo2 size={13} /> Un-return (hide mark)</button></form>
       )}
+      {tools && <StudentTaskTools aid={aid} st={st} onClose={() => setTools(false)} />}
       {state?.error && <p className="text-[11.5px] text-rose-600 mt-1">{state.error}</p>}
       {state?.ok && <p className="text-[11.5px] text-emerald-600 mt-1">{returned ? "Saved, and the student sees it" : "Saved, not returned yet"} ✓</p>}
     </div>

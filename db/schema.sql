@@ -390,3 +390,17 @@ CREATE TABLE IF NOT EXISTS scheme_access (                         -- marking sc
   granted_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (assignment_id, student_id));
 ALTER TABLE submissions ADD COLUMN IF NOT EXISTS review_tag TEXT; -- null / unclear / missing / blank / no_access / wrong_file (lib/reviewTags.ts): check this one yourself
+
+-- Personal deadlines (20 Dec 2026): the lecturer reopens a task for chosen students with their own new deadline
+-- (e.g. internet problems). Their closing time, late and not-submitted CP follow it (lib/cp.ts, lib/submit.ts).
+CREATE TABLE IF NOT EXISTS task_extensions (
+  assignment_id INT NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+  student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  due_at TIMESTAMPTZ NOT NULL,
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (assignment_id, student_id)
+);
+-- Submitted by the lecturer for a student: submitted_by = 'admin' and cp_points = the CP he chose (0 = none), replacing the automatic line.
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS cp_points INT;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS submitted_by TEXT;

@@ -12,6 +12,9 @@ export const CP = { none: -30, late: -20, early: 20, earlyN: 5, request: 10 };
 export const CP2 = { none: -50, closeMin: 30 };
 /** SQL for the moment a task stops taking submissions (NULL = never closes). Needs columns due_at and cp_rules. */
 export const CLOSE_SQL = (t = "") => `CASE WHEN ${t}cp_rules = 2 THEN ${t}due_at + interval '${CP2.closeMin} minutes' END`;
+/** A student's own deadline for a task: the personal one the lecturer set when reopening it (task_extensions), else the task's. */
+export const DUE_SQL = (a: string, sid: string) =>
+  `COALESCE((SELECT ex.due_at FROM task_extensions ex WHERE ex.assignment_id = ${a}.id AND ex.student_id = ${sid}), ${a}.due_at)`;
 /** When a task closes (rules 2 only), or null. */
 export function closesAt(a: { due_at?: string | Date | null; cp_rules?: number | null }): Date | null {
   if (Number(a.cp_rules) !== 2 || !a.due_at) return null;
@@ -26,6 +29,8 @@ export const isClosed = (a: { due_at?: string | Date | null; cp_rules?: number |
  * Automatic CP from tasks (assessments give none), one row per student per item that earns or loses points.
  * Tasks, rules 2 (cp_rules = 2): submission closes 30 min after the deadline; late (within those 30 min) -20; not submitted -50
  * (a submission after closing, e.g. one recorded later, counts as not submitted).
+ * A personal deadline (task_extensions, when the lecturer reopens a task for a student) replaces the task's deadline for that student.
+ * Submitted by the lecturer for a student (submitted_by = 'admin'): the CP he chose (cp_points; 0 = no line) replaces the automatic line, and it takes no first-5 turn.
  * Tasks, rules 1 (older tasks): late (up to 1 day after the deadline) -20; not submitted, or more than 1 day late, -30.
  * Only students a task reaches (its class and any zone/PKA filters, lib/target.ts) get these lines.
  * Both: first 5 on-time submissions in each class +20 (counted among the students the task reaches). A resubmission moves the student's time, so turns recalculate.
@@ -38,19 +43,23 @@ const AUTO = `
       CASE WHEN cp_rules = 2 THEN ${CP2.none} ELSE ${CP.none} END AS none_pts
     FROM assignments WHERE published AND category IS DISTINCT FROM 'assessment'),
   x AS (
-    SELECT s.id AS student_id, s.class_code, t.id AS item_id, t.title, t.due_at, t.category, t.cp_rules, t.grace, t.none_pts, sb.submitted_at,
-      CASE WHEN sb.id IS NOT NULL AND (t.due_at IS NULL OR sb.submitted_at <= t.due_at)
-        THEN row_number() OVER (PARTITION BY t.id, s.class_code, (sb.id IS NOT NULL AND (t.due_at IS NULL OR sb.submitted_at <= t.due_at)) ORDER BY sb.submitted_at) END AS turn
+    SELECT s.id AS student_id, s.class_code, t.id AS item_id, t.title, COALESCE(ex.due_at, t.due_at) AS due_at, t.category, t.cp_rules, t.grace, t.none_pts,
+      sb.submitted_at, sb.cp_points, sb.submitted_by,
+      CASE WHEN sb.id IS NOT NULL AND sb.submitted_by IS DISTINCT FROM 'admin' AND (COALESCE(ex.due_at, t.due_at) IS NULL OR sb.submitted_at <= COALESCE(ex.due_at, t.due_at))
+        THEN row_number() OVER (PARTITION BY t.id, s.class_code, (sb.id IS NOT NULL AND sb.submitted_by IS DISTINCT FROM 'admin' AND (COALESCE(ex.due_at, t.due_at) IS NULL OR sb.submitted_at <= COALESCE(ex.due_at, t.due_at))) ORDER BY sb.submitted_at) END AS turn
     FROM students s JOIN t ON ${REACH_SQL("t", "s")}
+    LEFT JOIN task_extensions ex ON ex.assignment_id = t.id AND ex.student_id = s.id
     LEFT JOIN submissions sb ON sb.assignment_id = t.id AND sb.student_id = s.id
     WHERE s.active),
   task AS (
     SELECT student_id, 'task' AS src, item_id, title,
-      CASE WHEN submitted_at IS NULL AND due_at + grace < now() THEN none_pts
+      CASE WHEN submitted_by = 'admin' THEN NULLIF(cp_points, 0)
+           WHEN submitted_at IS NULL AND due_at + grace < now() THEN none_pts
            WHEN submitted_at > due_at + grace THEN none_pts
            WHEN submitted_at > due_at THEN ${CP.late}
            WHEN turn <= ${CP.earlyN} THEN ${CP.early} END AS points,
-      CASE WHEN submitted_at IS NULL AND due_at + grace < now() THEN 'Not submitted'
+      CASE WHEN submitted_by = 'admin' THEN 'Submitted by ${BRAND.teacher.replace(/'/g, "''")} for you'
+           WHEN submitted_at IS NULL AND due_at + grace < now() THEN 'Not submitted'
            WHEN submitted_at > due_at + grace THEN CASE WHEN cp_rules = 2 THEN 'Submitted after closing (counts as not submitted)' ELSE 'More than 1 day late (counts as not submitted)' END
            WHEN submitted_at > due_at THEN CASE WHEN cp_rules = 2 THEN 'Late (within ${CP2.closeMin} min)' ELSE 'Late (within 1 day)' END
            WHEN turn <= ${CP.earlyN} THEN 'Submitted ' || CASE turn WHEN 1 THEN '1st' WHEN 2 THEN '2nd' WHEN 3 THEN '3rd' ELSE turn || 'th' END END AS why,

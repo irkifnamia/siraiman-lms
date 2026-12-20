@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "./db";
 import { driveConnected, uploadSubmission } from "./drive";
-import { CP2, CLOSE_SQL } from "./cp";
+import { CP2, DUE_SQL } from "./cp";
 import { fmtDate } from "./format";
 import { REACH_SQL } from "./target";
 
@@ -12,6 +12,9 @@ function isAllowedFile(f: File) {
   return SUBMIT_TYPES.includes(f.type) || ["pdf", "jpg", "jpeg", "png", "webp"].includes(ext);
 }
 
+/** When this task stops taking this student's work (rules 2: 30 min after their own deadline), in SQL with aliases a (assignments) and st (students). */
+const CLOSE_OWN = `CASE WHEN a.cp_rules = 2 THEN ${DUE_SQL("a", "st.id")} + interval '${CP2.closeMin} minutes' END`;
+
 /** Core of a student submission, shared by the server action and /api/submit. */
 export async function submitWork(s: { sid: number; cls?: string }, fd: FormData): Promise<{ ok?: string; error?: string }> {
   const aid = Number(fd.get("assignment_id"));
@@ -19,7 +22,8 @@ export async function submitWork(s: { sid: number; cls?: string }, fd: FormData)
   const file = fd.get("file") as File | null;
 
   // Only a task that reaches this student (class + zone/PKA targeting) takes their submission.
-  const a = (await db().query(`SELECT a.*, ${CLOSE_SQL("a.")} AS closes_at, (${CLOSE_SQL("a.")} <= now()) AS closed
+  // The student's own deadline counts: a personal one from a reopen (task_extensions), else the task's.
+  const a = (await db().query(`SELECT a.*, ${CLOSE_OWN} AS closes_at, (${CLOSE_OWN} <= now()) AS closed
     FROM assignments a JOIN students st ON st.id = $2 WHERE a.id = $1 AND a.published AND ${REACH_SQL("a", "st")}`, [aid, s.sid]))[0];
   if (!a) return { error: "Task not found." };
   // Tasks on rules 2 stop taking submissions (and resubmissions) 30 minutes after the deadline.
@@ -51,9 +55,9 @@ export async function submitWork(s: { sid: number; cls?: string }, fd: FormData)
   const saved = await db().query(`
     INSERT INTO submissions (assignment_id, student_id, file_url, file_name, note, submitted_at, status)
     SELECT $1::int, $2::int, $3::text, $4::text, $5::text, now(), 'submitted'
-    WHERE NOT EXISTS (SELECT 1 FROM assignments WHERE id = $1::int AND ${CLOSE_SQL()} <= now())
+    WHERE NOT EXISTS (SELECT 1 FROM assignments a JOIN students st ON st.id = $2::int WHERE a.id = $1::int AND ${CLOSE_OWN} <= now())
     ON CONFLICT (assignment_id, student_id) DO UPDATE
-      SET file_url = EXCLUDED.file_url, file_name = EXCLUDED.file_name, note = EXCLUDED.note, submitted_at = now()
+      SET file_url = EXCLUDED.file_url, file_name = EXCLUDED.file_name, note = EXCLUDED.note, submitted_at = now(), submitted_by = NULL, cp_points = NULL
     RETURNING id`, [aid, s.sid, fileUrl, fileName, note]);
   if (!saved.length) return { error: `Submission closed at ${fmtDate(a.closes_at, true)} (${CP2.closeMin} minutes after the deadline).` };
   revalidatePath(`/tasks/${aid}`);

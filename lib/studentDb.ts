@@ -61,13 +61,15 @@ export function cellValue(c: Cell | undefined): number | null {
 
 /** All task and assessment columns, plus each student's cell for every one. */
 export async function itemCells(students: any[]) {
-  const [apps, subs, keyins, marks] = await Promise.all([
+  const [apps, subs, keyins, marks, exts] = await Promise.all([
     db()`SELECT * FROM assignments WHERE published AND category IN ('task', 'assessment') ORDER BY due_at NULLS LAST, id`,
     db()`SELECT sb.assignment_id, sb.student_id, sb.mark::float AS mark, sb.submitted_at, sb.status FROM submissions sb
          JOIN assignments a ON a.id = sb.assignment_id WHERE a.published`,
     db()`SELECT id, title, kind, class_code, max_mark::float AS max_mark, scale, published, held_on, created_at FROM assessments ORDER BY held_on NULLS LAST, id`,
     db()`SELECT assessment_id, student_id, mark::float AS mark, label FROM assessment_marks`,
+    db()`SELECT assignment_id, student_id, due_at FROM task_extensions`,
   ]);
+  const own = new Map((exts as any[]).map((r) => [`${r.assignment_id}|${r.student_id}`, r.due_at]));
   const items: Item[] = [
     ...(keyins as any[]).map((a) => ({ key: `a${a.id}`, group: "assessment" as const, title: a.title, kind: a.kind, max: Number(a.max_mark),
       scale: (a.scale === "points" ? "points" : "mark") as "mark" | "points", on: (a.held_on ?? a.created_at)?.toISOString?.() ?? null, published: a.published })),
@@ -88,7 +90,8 @@ export async function itemCells(students: any[]) {
       if (sb && sb.mark !== null) row[key] = { k: "mark", mark: sb.mark, max: Number(a.max_mark), pct: r1((100 * sb.mark) / Number(a.max_mark))! };
       else if (sb) row[key] = { k: "sent" };
       else {
-        const close = a.due_at ? new Date(a.due_at).getTime() + (Number(a.cp_rules) === 2 ? 30 * 60e3 : 24 * 3600e3) : null;
+        const due = own.get(`${a.id}|${s.id}`) ?? a.due_at;
+        const close = due ? new Date(due).getTime() + (Number(a.cp_rules) === 2 ? 30 * 60e3 : 24 * 3600e3) : null;
         row[key] = close !== null && close < now ? { k: "missing" } : { k: "open" };
       }
     }
@@ -172,12 +175,13 @@ export function lastSem(rows: SemRow[] | undefined): SemRow | null {
 async function taskCounts() {
   const rows = await db()`
     SELECT s.id AS student_id,
-      count(*) FILTER (WHERE a.due_at < now())::int AS due,
-      count(sb.id) FILTER (WHERE a.due_at < now())::int AS done,
-      count(sb.id) FILTER (WHERE sb.submitted_at > a.due_at)::int AS late,
-      count(*) FILTER (WHERE sb.id IS NULL AND a.due_at + CASE WHEN a.cp_rules = 2 THEN interval '30 minutes' ELSE interval '1 day' END < now())::int AS missing
+      count(*) FILTER (WHERE COALESCE(ex.due_at, a.due_at) < now())::int AS due,
+      count(sb.id) FILTER (WHERE COALESCE(ex.due_at, a.due_at) < now())::int AS done,
+      count(sb.id) FILTER (WHERE sb.submitted_at > COALESCE(ex.due_at, a.due_at))::int AS late,
+      count(*) FILTER (WHERE sb.id IS NULL AND COALESCE(ex.due_at, a.due_at) + CASE WHEN a.cp_rules = 2 THEN interval '30 minutes' ELSE interval '1 day' END < now())::int AS missing
     FROM students s
     JOIN assignments a ON a.published AND a.category = 'task' AND ${db().unsafe(REACH_SQL("a", "s"))}
+    LEFT JOIN task_extensions ex ON ex.assignment_id = a.id AND ex.student_id = s.id
     LEFT JOIN submissions sb ON sb.assignment_id = a.id AND sb.student_id = s.id
     GROUP BY s.id`;
   return new Map((rows as any[]).map((r) => [r.student_id, r]));
