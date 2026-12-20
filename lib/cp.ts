@@ -23,7 +23,7 @@ export const isClosed = (a: { due_at?: string | Date | null; cp_rules?: number |
 export const SUB_STATUS: Record<string, { label: string; pts: number }> = {
   top5: { label: "First 5", pts: CP.early },
   late: { label: "Late", pts: CP.late },
-  none: { label: "Not submitted", pts: CP.none },
+  none: { label: "Not submitted", pts: CP2.none },
 };
 
 /**
@@ -33,7 +33,7 @@ export const SUB_STATUS: Record<string, { label: string; pts: number }> = {
  * Tasks, rules 1 (older tasks): late (up to 1 day after the deadline) -20; not submitted, or more than 1 day late, -30.
  * Both: first 5 on-time submissions in each class +20. A resubmission moves the student's time, so turns recalculate.
  * Assessments run in the app follow the task rules (cat = 'assessment', src stays 'task' so cp_adjust keys don't change).
- * Assessments run outside the app: the lecturer sets each student's submission (First 5 / Late / Not submitted) on the mark sheet.
+ * Assessments run outside the app: the lecturer sets each student's submission (First 5 +20 / Late -20 / Not submitted -50) on the mark sheet.
  */
 const AUTO = `
   WITH t AS (SELECT id, title, due_at, class_code, category, cp_rules,
@@ -62,7 +62,7 @@ const AUTO = `
     FROM x),
   asm AS (
     SELECT m.student_id, 'assessment' AS src, a.id AS item_id, a.title,
-      CASE m.sub_status WHEN 'top5' THEN ${CP.early} WHEN 'late' THEN ${CP.late} WHEN 'none' THEN ${CP.none} END AS points,
+      CASE m.sub_status WHEN 'top5' THEN ${CP.early} WHEN 'late' THEN ${CP.late} WHEN 'none' THEN ${CP2.none} END AS points,
       CASE m.sub_status WHEN 'top5' THEN 'First 5 to submit' WHEN 'late' THEN 'Late submission' WHEN 'none' THEN 'Not submitted' END AS why,
       coalesce(a.held_on::timestamptz, m.updated_at) AS at,
       'assessment' AS cat

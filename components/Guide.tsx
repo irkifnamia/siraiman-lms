@@ -163,7 +163,7 @@ export function LecturerGuide() {
       </Item>
       <Item title="Class points and rewards">
         <ul>
-          <li>Automatic (tasks and in-app assessments from Mini Task 2 on): first {CP.earlyN} on time in each class +{CP.early}; late (within {CP2.closeMin} minutes of the deadline, before it closes) {CP.late}; no submission {CP2.none}. Older tasks keep the old rules: late ≤1 day {CP.late}, not submitted or more than 1 day late {CP.none}. Marks-only assessments use the submission you set on the mark sheet (Not submitted {CP.none}). Each automatic line can be adjusted.</li>
+          <li>Automatic (tasks and in-app assessments from Mini Task 2 on): first {CP.earlyN} on time in each class +{CP.early}; late (within {CP2.closeMin} minutes of the deadline, before it closes) {CP.late}; no submission {CP2.none}. Older tasks keep the old rules: late ≤1 day {CP.late}, not submitted or more than 1 day late {CP.none}. Marks-only assessments use the submission you set on the mark sheet: First 5 +{CP.early}, Late {CP.late}, Not submitted {CP2.none}. Each automatic line can be adjusted.</li>
           <li><b>Class points</b>: approve students' requests, key in points for one or many students, view the leaderboard (automatic points shown separately for tasks and assessments).</li>
           <li><b>Wheel of names</b>: spin to pick a student and give CP on the spot.</li>
           <li><b>Rewards</b>: reward days per class (round = CP earned in that round; final = total). Students don't see the dates. When you record winners and two or more students share #1 in a class, tap <b>Settle tie</b> to run a Reward Showdown so the class has one winner. The Admin home shows a reminder while a tie is open.</li>
