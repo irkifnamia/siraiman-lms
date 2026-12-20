@@ -47,7 +47,6 @@ export function MarkSheet({ aid, max, group, rows, points = false }: { aid: numb
             <thead className="bg-slate-50"><tr>
               <th className="th">Student</th>
               {group && <th className="th w-24">Group</th>}
-              <th className="th w-24">Submission</th>
               {points && <th className="th w-20">Grade</th>}
               <th className="th w-28 text-right">{points ? "Points" : "Mark"} /{max}</th>
             </tr></thead>
@@ -55,7 +54,7 @@ export function MarkSheet({ aid, max, group, rows, points = false }: { aid: numb
               {rows.map((r) => {
                 const head = r.class_code !== lastCls; lastCls = r.class_code;
                 return [
-                  head && <tr key={`h${r.class_code}`}><td colSpan={5} className="px-3 pt-3 pb-1 text-[12px] font-bold text-brand-700 bg-white">{r.class_code}</td></tr>,
+                  head && <tr key={`h${r.class_code}`}><td colSpan={4} className="px-3 pt-3 pb-1 text-[12px] font-bold text-brand-700 bg-white">{r.class_code}</td></tr>,
                   <tr key={r.id} className="border-t border-slate-100">
                     <td className="px-3 py-1.5"><input type="hidden" name="sid" value={r.id} />
                       <div className="font-medium truncate max-w-44">{r.nickname}</div><div className="text-[11px] text-slate-400">{r.matric}</div>
@@ -63,15 +62,11 @@ export function MarkSheet({ aid, max, group, rows, points = false }: { aid: numb
                         : <input type="hidden" name={`r_${r.id}`} value={r.remark ?? ""} />}
                     </td>
                     {group && <td className="px-2 py-1.5"><input name={`g_${r.id}`} defaultValue={r.grp ?? ""} placeholder="G1" className="input h-9 uppercase text-[12.5px]" /></td>}
-                    <td className="px-1.5 py-1.5">
-                      <select name={`s_${r.id}`} defaultValue={r.sub_status ?? ""} className="input h-9 px-1.5 text-[12px] w-24">
-                        <option value="">On time</option><option value="top5">First 5 (+20)</option><option value="late">Late (−20)</option><option value="none">Not submitted (−50)</option>
-                      </select>
-                    </td>
                     {points && <td className="px-1.5 py-1.5"><input name={`l_${r.id}`} defaultValue={r.label ?? ""} placeholder="A-" className="input h-9 w-16 uppercase text-[13px] font-semibold" /></td>}
                     <td className="px-3 py-1.5 text-right">
                       <input data-mark name={`m_${r.id}`} defaultValue={r.mark ?? ""} inputMode="decimal" onKeyDown={next} placeholder="–"
                         className="input h-9 w-20 text-right text-[14px] font-semibold num ml-auto" />
+                      {!points && <div className="text-[11px] text-slate-400 mt-0.5 num">{r.mark != null ? `${Math.round((r.mark / max) * 1000) / 10}%` : "Pending"}</div>}
                     </td>
                   </tr>,
                 ];
@@ -79,7 +74,7 @@ export function MarkSheet({ aid, max, group, rows, points = false }: { aid: numb
             </tbody>
           </table>
         </div>
-        <p className="text-[11.5px] text-slate-500 mt-2">Submission sets class points: First 5 +20 (max 5 per class), Late −20, Not submitted −50.</p>
+        <p className="text-[11.5px] text-slate-500 mt-2">Leave a mark blank for <b>Pending</b> (shown as – to the student). The % under each saved mark is mark ÷ {max}. Assessments give no class points.</p>
         {group && <p className="text-[11.5px] text-slate-500 mt-2">Tip: give members the same group name and enter the mark once — blank members get their group's mark when you save.</p>}
         <div className="sticky bottom-20 md:bottom-4 mt-3">
           <button disabled={pending} className="btn-primary w-full h-11 shadow-lg shadow-brand-900/15">{pending ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Save marks</button>

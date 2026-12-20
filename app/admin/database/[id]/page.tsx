@@ -172,7 +172,7 @@ export default async function StudentRecord({ params }: { params: Promise<{ id: 
 
         <Section title={`Class points · ${r.cp}`} action={<Link href={`/admin/students/${id}`} className="text-[12px] text-brand-700 font-medium">All lines</Link>}>
           <Card className="divide-y divide-slate-100">
-            {([["Tasks", cp?.auto_task], ["Assessments", cp?.auto_assess], ["Class involvement", cp?.involve], ["Added by you", cp?.manual]] as [string, any][]).map(([k, v]) => (
+            {([["Tasks", cp?.auto_task], ["Class involvement", cp?.involve], ["Added by you", cp?.manual]] as [string, any][]).map(([k, v]) => (
               <div key={k} className="flex items-center px-3.5 py-2 text-[13px]"><span className="flex-1 text-slate-600">{k}</span><span className={`num font-semibold ${Number(v ?? 0) < 0 ? "text-rose-600" : ""}`}>{Number(v ?? 0)}</span></div>
             ))}
           </Card>

@@ -403,13 +403,8 @@ export async function saveAssessmentMarks(_: any, fd: FormData) {
   const ids = fd.getAll("sid").map(Number);
   const rows = ids.map((sid) => ({
     sid, mark: str(fd, `m_${sid}`), grp: str(fd, `g_${sid}`)?.toUpperCase() ?? null, remark: str(fd, `r_${sid}`), label: str(fd, `l_${sid}`)?.toUpperCase() ?? null,
-    sub: ["top5", "late", "none"].includes(str(fd, `s_${sid}`) || "") ? str(fd, `s_${sid}`) : null,
+    sub: null as string | null, // assessments give no CP, so no submission status is kept
   }));
-  const cls = new Map((await db()`SELECT id, class_code FROM students WHERE id = ANY(${ids}::int[])`).map((r: any) => [r.id, r.class_code]));
-  const top: Record<string, number> = {};
-  for (const r of rows) if (r.sub === "top5") top[cls.get(r.sid)] = (top[cls.get(r.sid)] || 0) + 1;
-  const over = Object.entries(top).find(([, n]) => n > 5);
-  if (over) return { error: `Only 5 students per class can be "First 5" (${over[0]} has ${over[1]}).` };
   for (const r of rows) {
     if (r.mark !== null && !/^\d+(\.\d+)?$/.test(r.mark)) return { error: `“${r.mark}” is not a number.` };
     if (r.mark !== null && Number(r.mark) > a.max) return { error: `Marks can't exceed ${a.max} (found ${r.mark}).` };

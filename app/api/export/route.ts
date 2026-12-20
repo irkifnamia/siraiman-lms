@@ -53,8 +53,8 @@ export async function GET(req: NextRequest) {
     if (cat === "cp") {
       const { cpBoard } = await import("@/lib/cp");
       const rows = (await cpBoard(cls)) as any[];
-      out = [["RANK", "NO MATRIK", "NICKNAME", "NAMA", "KELAS", "CP TASKS", "CP ASSESSMENTS", "CP CLASS", "CP ADDED", "TOTAL"],
-        ...rows.map((b) => [b.rank, b.matric, b.nickname, b.full_name, b.class_code, b.auto_task, b.auto_assess, b.involve, b.manual, b.total])];
+      out = [["RANK", "NO MATRIK", "NICKNAME", "NAMA", "KELAS", "CP TASKS", "CP CLASS", "CP ADDED", "TOTAL"],
+        ...rows.map((b) => [b.rank, b.matric, b.nickname, b.full_name, b.class_code, b.auto_task, b.involve, b.manual, b.total])];
       name = `leaderboard_cp_${cls || "all"}`;
     } else {
       // item = "t<id>" / "a<id>"; old links used task=<id>

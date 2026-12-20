@@ -21,27 +21,22 @@ export const isClosed = (a: { due_at?: string | Date | null; cp_rules?: number |
   const c = closesAt(a);
   return !!c && c.getTime() <= Date.now();
 };
-export const SUB_STATUS: Record<string, { label: string; pts: number }> = {
-  top5: { label: "First 5", pts: CP.early },
-  late: { label: "Late", pts: CP.late },
-  none: { label: "Not submitted", pts: CP2.none },
-};
 
 /**
- * Automatic CP from tasks and assessments, one row per student per item that earns or loses points.
+ * Automatic CP from tasks (assessments give none), one row per student per item that earns or loses points.
  * Tasks, rules 2 (cp_rules = 2): submission closes 30 min after the deadline; late (within those 30 min) -20; not submitted -50
  * (a submission after closing, e.g. one recorded later, counts as not submitted).
  * Tasks, rules 1 (older tasks): late (up to 1 day after the deadline) -20; not submitted, or more than 1 day late, -30.
  * Only students a task reaches (its class and any zone/PKA filters, lib/target.ts) get these lines.
  * Both: first 5 on-time submissions in each class +20 (counted among the students the task reaches). A resubmission moves the student's time, so turns recalculate.
- * Assessments run in the app follow the task rules (cat = 'assessment', src stays 'task' so cp_adjust keys don't change).
- * Assessments run outside the app: the lecturer sets each student's submission (First 5 +20 / Late -20 / Not submitted -50) on the mark sheet.
+ * Assessments never give or take CP (his rule, 20 Dec 2026): in-app assessments (assignments.category = 'assessment') are left out here,
+ * and marks-only assessments have no CP lines (any old assessment_marks.sub_status is ignored).
  */
 const AUTO = `
   WITH t AS (SELECT id, title, due_at, class_code, target_pka, target_zone1, target_zone2, target_zone3, category, cp_rules,
       CASE WHEN cp_rules = 2 THEN interval '${CP2.closeMin} minutes' ELSE interval '1 day' END AS grace,
       CASE WHEN cp_rules = 2 THEN ${CP2.none} ELSE ${CP.none} END AS none_pts
-    FROM assignments WHERE published),
+    FROM assignments WHERE published AND category IS DISTINCT FROM 'assessment'),
   x AS (
     SELECT s.id AS student_id, s.class_code, t.id AS item_id, t.title, t.due_at, t.category, t.cp_rules, t.grace, t.none_pts, sb.submitted_at,
       CASE WHEN sb.id IS NOT NULL AND (t.due_at IS NULL OR sb.submitted_at <= t.due_at)
@@ -62,15 +57,7 @@ const AUTO = `
       CASE WHEN submitted_at IS NULL THEN due_at + grace ELSE submitted_at END AS at,
       category AS cat
     FROM x),
-  asm AS (
-    SELECT m.student_id, 'assessment' AS src, a.id AS item_id, a.title,
-      CASE m.sub_status WHEN 'top5' THEN ${CP.early} WHEN 'late' THEN ${CP.late} WHEN 'none' THEN ${CP2.none} END AS points,
-      CASE m.sub_status WHEN 'top5' THEN 'First 5 to submit' WHEN 'late' THEN 'Late submission' WHEN 'none' THEN 'Not submitted' END AS why,
-      coalesce(a.held_on::timestamptz, m.updated_at) AS at,
-      'assessment' AS cat
-    FROM assessment_marks m JOIN assessments a ON a.id = m.assessment_id JOIN students s ON s.id = m.student_id
-    WHERE s.active AND m.sub_status IS NOT NULL),
-  u AS (SELECT * FROM task WHERE points IS NOT NULL UNION ALL SELECT * FROM asm)
+  u AS (SELECT * FROM task WHERE points IS NOT NULL)
   SELECT u.student_id, u.src, u.item_id, u.title, coalesce(j.points, u.points) AS points,
     CASE WHEN j.points IS NULL THEN u.why ELSE u.why || ' · adjusted' || coalesce(': ' || j.note, '') END AS why,
     u.at, u.points AS auto_points, (j.points IS NOT NULL) AS adjusted, u.cat
@@ -95,14 +82,13 @@ const IN_WIN = (col: string) => `($2::date IS NULL OR ${col} >= (($2::date + 1):
 /** Totals per student (optionally one class, optionally one round), ranked within class. */
 export async function cpBoard(cls = "", win: Window = { from: null, to: null }) {
   return db().query(`
-    WITH a AS (SELECT student_id, sum(points)::int AS pts, coalesce(sum(points) FILTER (WHERE cat = 'task'),0)::int AS tk,
-        coalesce(sum(points) FILTER (WHERE cat = 'assessment'),0)::int AS asm
+    WITH a AS (SELECT student_id, sum(points)::int AS pts, coalesce(sum(points) FILTER (WHERE cat = 'task'),0)::int AS tk
       FROM (${AUTO}) z WHERE ${IN_WIN("at")} GROUP BY 1),
     e AS (SELECT student_id, sum(points) FILTER (WHERE kind='request')::int AS inv, sum(points) FILTER (WHERE kind='manual')::int AS man
           FROM cp_entries WHERE status = 'approved'
             AND ${IN_WIN("coalesce(class_date::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur', created_at)")} GROUP BY 1)
     SELECT s.id, s.nickname, s.full_name, s.matric, s.class_code,
-      coalesce(a.pts,0) AS auto, coalesce(a.tk,0) AS auto_task, coalesce(a.asm,0) AS auto_assess, coalesce(e.inv,0) AS involve, coalesce(e.man,0) AS manual,
+      coalesce(a.pts,0) AS auto, coalesce(a.tk,0) AS auto_task, coalesce(e.inv,0) AS involve, coalesce(e.man,0) AS manual,
       coalesce(a.pts,0) + coalesce(e.inv,0) + coalesce(e.man,0) AS total,
       rank() OVER (PARTITION BY s.class_code ORDER BY coalesce(a.pts,0) + coalesce(e.inv,0) + coalesce(e.man,0) DESC) AS rank,
       count(*) OVER (PARTITION BY s.class_code) AS of

@@ -317,14 +317,14 @@ async function CpAnalysis({ cls, catTabs, classChips }: { cls: string; catTabs: 
             <table className="w-full text-[12.5px]">
               <thead className="bg-slate-50"><tr>
                 <th className="th w-12">Rank</th><th className="th">Student</th>
-                <th className="th text-right">Tasks</th><th className="th text-right">Assess.</th><th className="th text-right">Class</th><th className="th text-right">Added</th><th className="th text-right">Total</th>
+                <th className="th text-right">Tasks</th><th className="th text-right">Class</th><th className="th text-right">Added</th><th className="th text-right">Total</th>
               </tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} className={Number(r.rank) <= 3 && r.total > 0 ? "bg-brand-50/50" : "hover:bg-slate-50/60"}>
                     <td className="td font-semibold tabular-nums">{Number(r.rank) <= 3 && r.total > 0 ? <span className="text-[16px]">{medal[Number(r.rank) - 1]}</span> : r.rank}</td>
                     <td className="td"><Link href={`/admin/students/${r.id}`} className="font-medium hover:text-brand-700">{titleCase(r.nickname)}</Link><div className="text-[11px] text-slate-400">{r.class_code} · {r.matric}</div></td>
-                    <td className="td text-right">{pts(r.auto_task)}</td><td className="td text-right">{pts(r.auto_assess)}</td><td className="td text-right">{pts(r.involve)}</td><td className="td text-right">{pts(r.manual)}</td>
+                    <td className="td text-right">{pts(r.auto_task)}</td><td className="td text-right">{pts(r.involve)}</td><td className="td text-right">{pts(r.manual)}</td>
                     <td className="td text-right tabular-nums font-semibold text-brand-700">{r.total}</td>
                   </tr>
                 ))}

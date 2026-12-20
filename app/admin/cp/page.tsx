@@ -17,7 +17,7 @@ export default async function ClassPointsAdmin({ searchParams }: { searchParams:
   const pts = (n: number) => <span className={`num ${n > 0 ? "text-emerald-700" : n < 0 ? "text-rose-600" : "text-slate-400"}`}>{sign(n)}</span>;
   return (
     <>
-      <PageHeader title="Class points" sub={`Auto: first ${CP.earlyN} to submit +${CP.early} · late (closes ${CP2.closeMin} min after deadline) ${CP.late} · no submission ${CP2.none} · tasks before Mini Task 2: late ≤1 day ${CP.late}, none ${CP.none}`} />
+      <PageHeader title="Class points" sub={`Tasks only (assessments give no CP). Auto: first ${CP.earlyN} to submit +${CP.early} · late (closes ${CP2.closeMin} min after deadline) ${CP.late} · no submission ${CP2.none} · tasks before Mini Task 2: late ≤1 day ${CP.late}, none ${CP.none}`} />
       <div className="flex gap-1.5 mb-4">
         <Link href="?tab=board" className={chip(tab === "board")}>Leaderboard</Link>
         <Link href="?tab=requests" className={chip(tab === "requests")}>Requests{pending.length ? ` · ${pending.length}` : ""}</Link>
@@ -57,14 +57,14 @@ async function Board({ cls, classes, chip, pts }: any) {
         <table className="w-full text-[12.5px]">
           <thead className="bg-slate-50 text-[11px] text-slate-500"><tr>
             <th className="py-2 pl-3 text-left font-medium w-8">#</th><th className="text-left font-medium">Student</th>
-            <th className="font-medium text-right">Tasks</th><th className="font-medium text-right">Assess.</th><th className="font-medium text-right">Class</th><th className="font-medium text-right">Added</th><th className="pr-3 font-medium text-right">Total</th>
+            <th className="font-medium text-right">Tasks</th><th className="font-medium text-right">Class</th><th className="font-medium text-right">Added</th><th className="pr-3 font-medium text-right">Total</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((r: any) => (
               <tr key={r.id}>
                 <td className="py-2 pl-3 num font-bold text-slate-400">{r.rank}</td>
                 <td className="max-w-32"><Link href={`/admin/students/${r.id}`} className="font-medium truncate block">{r.nickname}</Link></td>
-                <td className="text-right">{pts(r.auto_task)}</td><td className="text-right">{pts(r.auto_assess)}</td><td className="text-right">{pts(r.involve)}</td><td className="text-right">{pts(r.manual)}</td>
+                <td className="text-right">{pts(r.auto_task)}</td><td className="text-right">{pts(r.involve)}</td><td className="text-right">{pts(r.manual)}</td>
                 <td className="pr-3 text-right num font-bold text-ink">{r.total}</td>
               </tr>
             ))}

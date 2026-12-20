@@ -33,8 +33,7 @@ export default async function ClassPoints() {
             <p className="text-[12px] text-brand-100">of {me?.of ?? board.length} in {s.cls}</p>
           </div>
         </div>
-        <div className="grid grid-cols-4 gap-1.5 mt-4 text-[11px] text-brand-100">
-          <div className="rounded-lg bg-white/10 px-2 py-2"><b className="block text-white text-[15px] num">{sign(me?.auto_assess ?? 0)}</b>Assessments</div>
+        <div className="grid grid-cols-3 gap-1.5 mt-4 text-[11px] text-brand-100">
           <div className="rounded-lg bg-white/10 px-2 py-2"><b className="block text-white text-[15px] num">{sign(me?.auto_task ?? 0)}</b>Tasks</div>
           <div className="rounded-lg bg-white/10 px-2 py-2"><b className="block text-white text-[15px] num">{sign(me?.involve ?? 0)}</b>Class</div>
           <div className="rounded-lg bg-white/10 px-2 py-2"><b className="block text-white text-[15px] num">{sign(me?.manual ?? 0)}</b>From {BRAND.teacher}</div>
@@ -43,12 +42,12 @@ export default async function ClassPoints() {
 
       <Section title="How to earn points">
         <ul className="card divide-y divide-slate-100 text-[12.5px]">
-          <li className="flex justify-between px-3.5 py-2"><span>Among the first {CP.earlyN} in your class to submit a task or assessment</span>{pts(CP.early)}</li>
+          <li className="flex justify-between px-3.5 py-2"><span>Among the first {CP.earlyN} in your class to submit a task</span>{pts(CP.early)}</li>
           <li className="flex justify-between px-3.5 py-2"><span>Late, up to {CP2.closeMin} minutes after the deadline (then submission closes)</span>{pts(CP.late)}</li>
           <li className="flex justify-between px-3.5 py-2"><span>No submission</span>{pts(CP2.none)}</li>
           <li className="flex justify-between px-3.5 py-2"><span>Taking part in class (request below)</span><span className="text-slate-500">{BRAND.teacher} decides</span></li>
         </ul>
-        <p className="text-[11.5px] text-slate-500 mt-1.5">Resubmitting a task moves you to the back of the queue. Tasks before Mini Task 2 kept the old rules (late up to 1 day {CP.late}, no submission {CP.none}).</p>
+        <p className="text-[11.5px] text-slate-500 mt-1.5">Assessments (AMAT, UPS and others) give no class points. Resubmitting a task moves you to the back of the queue. Tasks before Mini Task 2 kept the old rules (late up to 1 day {CP.late}, no submission {CP.none}).</p>
       </Section>
 
       <Section title="Request points for class involvement">

@@ -84,7 +84,9 @@ export default async function TaskDetail({ params }: { params: Promise<{ id: str
 
       {closes && !closed && !sub && (
         <p className="text-[11.5px] text-slate-500 mb-2 px-1">
-          Submit by the deadline. Late submissions are taken for {CP2.closeMin} minutes after it ({CP.late} CP); after that submission closes and no submission is {CP2.none} CP.
+          {a.category === "assessment"
+            ? <>Submit by the deadline. Late submissions are taken for {CP2.closeMin} minutes after it; after that submission closes. Assessments give no class points.</>
+            : <>Submit by the deadline. Late submissions are taken for {CP2.closeMin} minutes after it ({CP.late} CP); after that submission closes and no submission is {CP2.none} CP.</>}
         </p>
       )}
       {closed && sub?.status !== "returned" && (

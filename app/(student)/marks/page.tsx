@@ -45,7 +45,7 @@ export default async function Performance() {
       status: t.sub_status === "returned" ? null : t.sub_id ? "Submitted" : "Not submitted" })),
     ...assess.map((a) => ({ key: `a${a.id}`, href: null, title: a.title, kind: a.kind, weight: a.weight, max: a.max, mark: a.mark, on: a.held_on, grp: a.grp, remark: a.remark,
       points: a.scale === "points", label: a.label as string | null,
-      status: a.mark == null ? "Not marked" : null })),
+      status: a.mark == null ? "– Pending" : null })),
   ].sort((x, y) => (x.on ? +new Date(x.on) : Infinity) - (y.on ? +new Date(y.on) : Infinity));
   const weighted = assessList.filter((a) => a.weight != null && a.mark != null && !a.points);
   const wGot = weighted.reduce((x, a) => x + (a.mark! / a.max) * a.weight!, 0);
@@ -103,7 +103,7 @@ export default async function Performance() {
                     </div>
                   ) : p != null ? (
                     <div className="text-right">
-                      <div className="text-[14px] font-bold text-ink num">{a.mark}<span className="text-slate-400 font-normal text-[12px]">/{a.max}</span></div>
+                      <div className="text-[14px] font-bold text-ink num">{r1(p)}%<span className="text-slate-400 font-normal text-[12px]"> · {a.mark}/{a.max}</span></div>
                       <Badge tone={gradeTone(gradeOf(p))}>{gradeOf(p)}</Badge>
                     </div>
                   ) : <Badge>{a.status}</Badge>}
@@ -145,7 +145,7 @@ export default async function Performance() {
           <Trophy size={20} className="text-amber-600 shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="text-[13.5px] font-medium"><b className="num">{cpMe?.total ?? 0}</b> CP · rank {cpMe?.rank ?? "—"}/{cpMe?.of ?? "—"} in {s.cls}</div>
-            <div className="text-[11.5px] text-slate-500">Tasks {cpMe?.auto_task ?? 0} · Assessments {cpMe?.auto_assess ?? 0} · Class {cpMe?.involve ?? 0} · Added {cpMe?.manual ?? 0}</div>
+            <div className="text-[11.5px] text-slate-500">Tasks {cpMe?.auto_task ?? 0} · Class {cpMe?.involve ?? 0} · Added {cpMe?.manual ?? 0}</div>
           </div>
           <ChevronRight size={15} className="text-slate-300" />
         </Link>
