@@ -14,7 +14,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   if (s.role !== "admin") {
     const ok = await db()`
       SELECT 1 FROM submissions WHERE file_url = ${ref} AND student_id = ${s.sid}
-      UNION ALL SELECT 1 FROM submissions WHERE marked_file_url = ${ref} AND student_id = ${s.sid} AND status = 'returned'
+      UNION ALL SELECT 1 FROM submissions WHERE marked_file_url = ${ref} AND student_id = ${s.sid} AND annotated_returned_at IS NOT NULL
+      UNION ALL SELECT 1 FROM assignments a JOIN scheme_access sa ON sa.assignment_id = a.id AND sa.student_id = ${s.sid} WHERE a.scheme_url = ${ref}
       UNION ALL SELECT 1 FROM assignments a JOIN students st ON st.id = ${s.sid} WHERE a.attachment_url = ${ref} AND a.published AND NOT a.protected AND ${db().unsafe(REACH_SQL("a", "st"))}
       UNION ALL SELECT 1 FROM absence_notes WHERE file_url = ${ref} AND student_id = ${s.sid}
       UNION ALL SELECT 1 FROM resources WHERE url = ${ref} AND (class_code IS NULL OR class_code = ${s.cls})

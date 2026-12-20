@@ -5,11 +5,17 @@ import { CP2, CLOSE_SQL } from "./cp";
 import { fmtDate } from "./format";
 import { REACH_SQL } from "./target";
 
+export const SUBMIT_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+export const SUBMIT_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp";
+function isAllowedFile(f: File) {
+  const ext = f.name.toLowerCase().split(".").pop() || "";
+  return SUBMIT_TYPES.includes(f.type) || ["pdf", "jpg", "jpeg", "png", "webp"].includes(ext);
+}
+
 /** Core of a student submission, shared by the server action and /api/submit. */
 export async function submitWork(s: { sid: number; cls?: string }, fd: FormData): Promise<{ ok?: string; error?: string }> {
   const aid = Number(fd.get("assignment_id"));
   const note = String(fd.get("note") || "").trim() || null;
-  const link = String(fd.get("link") || "").trim();
   const file = fd.get("file") as File | null;
 
   // Only a task that reaches this student (class + zone/PKA targeting) takes their submission.
@@ -18,25 +24,25 @@ export async function submitWork(s: { sid: number; cls?: string }, fd: FormData)
   if (!a) return { error: "Task not found." };
   // Tasks on rules 2 stop taking submissions (and resubmissions) 30 minutes after the deadline.
   if (a.closed) return { error: `Submission closed at ${fmtDate(a.closes_at, true)} (${CP2.closeMin} minutes after the deadline).` };
-  const prev = (await db()`SELECT status FROM submissions WHERE assignment_id = ${aid} AND student_id = ${s.sid}`)[0];
-  if (prev?.status === "returned") return { error: "This task has already been marked and returned." };
+  const prev = (await db()`SELECT status, annotated_returned_at FROM submissions WHERE assignment_id = ${aid} AND student_id = ${s.sid}`)[0];
+  if (prev?.status === "returned" || prev?.annotated_returned_at) return { error: "This task has already been marked and returned." };
+  if ((await db()`SELECT 1 FROM scheme_access WHERE assignment_id = ${aid} AND student_id = ${s.sid}`).length)
+    return { error: "The marking scheme has been shared with you, so this task can't be submitted again." };
 
   let fileUrl: string | null = null;
   let fileName: string | null = null;
   try {
+    // Files only (PDF or a photo), no links, so every submission can be opened, annotated and marked.
     if (file && file.size > 0) {
-      if (!(await driveConnected())) return { error: "File upload isn't enabled yet — paste a Google Drive link instead." };
+      if (!isAllowedFile(file)) return { error: "Only a PDF or an image (JPG, PNG or WEBP) can be submitted." };
+      if (!(await driveConnected())) return { error: "File upload isn't turned on yet. Tell your lecturer." };
       const st = (await db()`SELECT matric, nickname FROM students WHERE id = ${s.sid}`)[0];
       const ext = file.name.includes(".") ? file.name.slice(file.name.lastIndexOf(".")) : "";
       fileName = `${st.matric}_${st.nickname}${ext}`;
       const id = await uploadSubmission(file, fileName, s.cls || "", `${a.title} (#${a.id})`);
       fileUrl = `drive:${id}`;
       fileName = file.name;
-    } else if (link) {
-      if (!/^https?:\/\//i.test(link)) return { error: "Link must start with https://" };
-      fileUrl = link;
-      fileName = "Link";
-    } else return { error: "Attach a file or paste a link." };
+    } else return { error: "Attach your work as a PDF or an image." };
   } catch (e: any) {
     return { error: e.message || "Upload failed." };
   }

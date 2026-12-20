@@ -1,4 +1,5 @@
 "use client";
+import { REVIEW_TAGS } from "@/lib/reviewTags";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,8 +16,8 @@ const SIZES = [0.0022, 0.0038, 0.0065];
 const STAMP = 0.06;
 
 type Props = {
-  sub: { id: number; file_url: string | null; file_name: string | null; mark: number | null; feedback: string | null; status: string; annotations: any; note: string | null };
-  student: { nickname: string; matric: string; class_code: string };
+  sub: { id: number; file_url: string | null; file_name: string | null; mark: number | null; feedback: string | null; review_tag?: string | null; annotated?: boolean; scheme_given?: boolean; status: string; annotations: any; note: string | null };
+  student: { id: number; nickname: string; matric: string; class_code: string };
   task: { id: number; title: string; max_mark: number; scheme?: string | null };
   prevHref: string | null; nextHref: string | null; backHref: string; pos: string;
   ai?: { status: string | null; detail: AiDetail | null };
@@ -62,6 +63,7 @@ export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos, 
   const [mark, setMark] = useState(sub.mark === null ? "" : String(Number(sub.mark)));
   const [feedback, setFeedback] = useState(sub.feedback || "");
   const [showFb, setShowFb] = useState(!!sub.feedback);
+  const [tag, setTag] = useState(sub.review_tag || "");
   const [status, setStatus] = useState<{ s: "idle" | "saving" | "saved" | "error" | "returning"; msg?: string }>({ s: "idle" });
   const [width, setWidth] = useState(0);
 
@@ -286,7 +288,7 @@ export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos, 
     setStatus({ s: action === "return" ? "returning" : "saving" });
     const r = await fetch(`/api/mark/${sub.id}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, mark, feedback, annotations: { v: 1, items: itemsRef.current, ...(panel ? { panel } : {}) } }),
+      body: JSON.stringify({ action, mark, feedback, review_tag: tag, annotations: { v: 1, items: itemsRef.current, ...(panel ? { panel } : {}) } }),
     }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : { error: "Network error — check your connection." };
     if (!r || !r.ok) { setStatus({ s: "error", msg: j.error || "Save failed" }); return false; }
@@ -299,13 +301,25 @@ export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos, 
     if (!dirty.current) return;
     const t = setTimeout(() => { if (dirty.current && sub.status !== "returned") send("draft"); }, 2000);
     return () => clearTimeout(t);
-  }, [items, mark, feedback]); // eslint-disable-line
+  }, [items, mark, feedback, tag]); // eslint-disable-line
   const markChange = (v: string) => { setMark(v); dirty.current = true; };
   const fbChange = (v: string) => { setFeedback(v); dirty.current = true; };
+  const tagChange = (v: string) => { setTag(v); dirty.current = true; };
 
-  const returnAndNext = async () => {
-    if (mark === "") { setStatus({ s: "error", msg: "Enter a mark first." }); return; }
-    if (await send("return")) router.push(nextHref || backHref);
+  /** The three returns: save first, then return the mark, the annotated copy or the marking scheme. */
+  const [given, setGiven] = useState({ mark: sub.status === "returned", annotated: !!sub.annotated, scheme: !!sub.scheme_given });
+  const doReturn = async (kind: "mark" | "annotated" | "scheme") => {
+    if (kind === "mark" && mark === "") { setStatus({ s: "error", msg: "Enter a mark first." }); return; }
+    if (!(await send("draft"))) return;
+    setStatus({ s: "returning" });
+    const body = kind === "annotated" ? { kind, studentId: student.id } : { kind, studentIds: [student.id] };
+    const r = await fetch(`/api/return/${task.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : { error: "Network error — check your connection." };
+    if (!r || !r.ok) { setStatus({ s: "error", msg: j.error || "Return failed" }); return; }
+    if (!j.done) { setStatus({ s: "error", msg: `Not returned: ${j.skipped?.[0]?.why || "nothing to return"}` }); return; }
+    setGiven((g) => ({ ...g, [kind]: true }));
+    setStatus({ s: "saved", msg: { mark: "Mark returned ✓", annotated: "Annotated copy returned ✓", scheme: "Scheme returned ✓" }[kind] });
+    router.refresh();
   };
   const go = async (href: string) => { if (dirty.current && sub.status !== "returned") await send("draft"); router.push(href); };
 
@@ -404,6 +418,14 @@ export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos, 
         {showFb && (
           <div className="px-3 pt-2">
             <textarea value={feedback} onChange={(e) => fbChange(e.target.value)} rows={2} placeholder="Feedback for the student…" className="input" />
+            <label className="mt-1.5 flex items-center gap-2 text-[12px] text-slate-500">
+              Review tag
+              <select value={tag} onChange={(e) => tagChange(e.target.value)} className="input h-8 w-auto py-0 text-[12px]">
+                <option value="">None</option>
+                {Object.entries(REVIEW_TAGS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+              <span className="text-[11px] text-slate-400">Only you see it.</span>
+            </label>
           </div>
         )}
         <div className="flex items-center gap-2 px-3 py-2">
@@ -415,14 +437,19 @@ export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos, 
           <button onClick={() => setShowFb(!showFb)} className={`size-10 grid place-items-center rounded-lg ${showFb || feedback ? "bg-brand-50 text-brand-700" : "text-slate-500 hover:bg-slate-100"}`} title="Feedback"><MessageSquare size={18} /></button>
           <div className="flex-1 min-w-0 text-[11.5px] truncate">
             {status.s === "saving" && <span className="text-slate-400">Saving…</span>}
-            {status.s === "returning" && <span className="text-slate-500">Building marked PDF…</span>}
+            {status.s === "returning" && <span className="text-slate-500">Returning…</span>}
             {status.s === "saved" && <span className="text-emerald-600">{status.msg}</span>}
             {status.s === "error" && <span className="text-rose-600">{status.msg}</span>}
           </div>
           <button onClick={() => send("draft")} disabled={status.s === "saving" || status.s === "returning"} className="btn-outline h-10 hidden sm:inline-flex">Save draft</button>
-          <button onClick={returnAndNext} disabled={status.s === "returning"} className="btn-primary h-10 px-4">
-            {status.s === "returning" ? <Loader2 size={16} className="animate-spin" /> : <Send size={15} />}
-            {nextHref ? "Return & next" : "Return"}
+          <button onClick={() => doReturn("mark")} disabled={status.s === "returning"} className="btn-primary h-10 px-3" title="Student sees the mark and feedback">
+            {given.mark ? <Check size={15} /> : <Send size={15} />}<span className="hidden sm:inline">Return</span> mark
+          </button>
+          <button onClick={() => doReturn("annotated")} disabled={status.s === "returning"} className="btn-outline h-10 px-3" title="Builds the marked PDF; student sees it beside their own file">
+            {given.annotated && <Check size={15} />}<span className="hidden sm:inline">Return</span> annotated
+          </button>
+          <button onClick={() => doReturn("scheme")} disabled={status.s === "returning" || !task.scheme} className="btn-outline h-10 px-3" title={task.scheme ? "Student can open the marking scheme" : "No marking scheme on this task"}>
+            {given.scheme && <Check size={15} />}<span className="hidden sm:inline">Return</span> scheme
           </button>
         </div>
       </div>

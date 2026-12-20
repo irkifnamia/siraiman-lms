@@ -381,4 +381,12 @@ ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS level TEXT; -- setup pick: mix 
 -- Marking scheme (lecturer only) and Mark with Claude drafts
 ALTER TABLE assignments ADD COLUMN IF NOT EXISTS scheme_url TEXT;  -- drive:<id> or link; used by the Scheme button and Mark with Claude
 ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_status TEXT;   -- null / draft (Claude's mark, not yet checked) / checked / error
-ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_detail JSONB;  -- Claude's breakdown {breakdown[], scheme_total, raw_total, notes, confidence, model, at} or {error}
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_detail JSONB;  -- Claude's breakdown {breakdown[], scheme_total, raw_total, notes, confidence, quality, format, model, at} or {error}
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS annotated_returned_at TIMESTAMPTZ; -- when the marked PDF was returned (students see marked_file_url only then)
+UPDATE submissions SET annotated_returned_at = returned_at WHERE status = 'returned' AND marked_file_url IS NOT NULL AND annotated_returned_at IS NULL;
+CREATE TABLE IF NOT EXISTS scheme_access (                         -- marking scheme returned to a student
+  assignment_id INT NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+  student_id    INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  granted_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (assignment_id, student_id));
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS review_tag TEXT; -- null / unclear / missing / blank / no_access / wrong_file (lib/reviewTags.ts): check this one yourself

@@ -114,3 +114,24 @@ export async function buildMarkedPdf(src: Uint8Array, mime: string, ann: Annotat
   }
   return doc.save();
 }
+
+/** Height/width of each page of a student's file as shown in the Marker (PDF rotation and photo EXIF applied). */
+export async function pageAspects(bytes: Uint8Array, mime: string): Promise<number[]> {
+  try {
+    if (mime === "application/pdf") {
+      const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      return doc.getPages().map((p) => {
+        const { width, height } = p.getSize();
+        const r = ((p.getRotation().angle % 360) + 360) % 360;
+        return r === 90 || r === 270 ? width / height : height / width;
+      });
+    }
+    const doc = await PDFDocument.create();
+    if (mime === "image/png") { const im = await doc.embedPng(bytes); return [im.height / im.width]; }
+    if (mime === "image/jpeg") {
+      const im = await doc.embedJpg(bytes), r = jpegRotation(bytes);
+      return [r === 90 || r === 270 ? im.width / im.height : im.height / im.width];
+    }
+  } catch { /* fall through */ }
+  return [1.414];
+}

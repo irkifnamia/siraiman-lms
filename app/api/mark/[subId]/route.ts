@@ -5,11 +5,13 @@ import { db } from "@/lib/db";
 import { downloadFromDrive, saveMarkedCopy } from "@/lib/drive";
 import { buildMarkedPdf } from "@/lib/merge";
 import { isAnnotations } from "@/lib/ink";
+import { isReviewTag } from "@/lib/reviewTags";
 
 export const maxDuration = 60;
 
 /**
- * POST { annotations, mark, feedback, action: "draft" | "return" }
+ * POST { annotations, mark, feedback, review_tag?, action: "draft" | "return" }
+ * review_tag: a tag from lib/reviewTags, "" to clear it, or left out to keep it as it is
  * draft  → saves ink + mark/feedback (student sees nothing)
  * return → also builds <name>_marked.pdf in Drive and returns the work to the student
  */
@@ -31,9 +33,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ subId: 
     return NextResponse.json({ error: `Mark must be between 0 and ${sub.max_mark}` }, { status: 400 });
   const feedback = (body.feedback ?? "").toString().trim() || null;
   const ann = body.annotations;
+  const keepTag = body.review_tag === undefined;
+  const tag = isReviewTag(body.review_tag) ? body.review_tag : null;
 
   if (body.action !== "return") {
     await db()`UPDATE submissions SET annotations = ${JSON.stringify(ann)}::jsonb, mark = ${mark}, feedback = ${feedback},
+      review_tag = CASE WHEN ${keepTag} THEN review_tag ELSE ${tag} END,
       ai_status = CASE WHEN ai_status IN ('draft', 'error') THEN 'checked' ELSE ai_status END WHERE id = ${sub.id}`;
     return NextResponse.json({ ok: true, saved: Date.now() });
   }
@@ -53,6 +58,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ subId: 
   }
   await db()`UPDATE submissions SET annotations = ${JSON.stringify(ann)}::jsonb, mark = ${mark}, feedback = ${feedback},
     marked_file_url = ${markedRef}, status = 'returned', returned_at = now(),
+    annotated_returned_at = CASE WHEN ${markedRef} IS NOT NULL THEN now() ELSE annotated_returned_at END,
+    review_tag = CASE WHEN ${keepTag} THEN review_tag ELSE ${tag} END,
     ai_status = CASE WHEN ai_status IN ('draft', 'error') THEN 'checked' ELSE ai_status END WHERE id = ${sub.id}`;
   revalidatePath(`/admin/assignments/${sub.assignment_id}`);
   return NextResponse.json({ ok: true, returned: true, marked: markedRef });

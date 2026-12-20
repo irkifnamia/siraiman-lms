@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ReturnBar } from "@/components/ReturnBar";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ClipboardCheck, Download, FileText, Send, Trash2 } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
@@ -36,7 +37,8 @@ export default async function AssignmentDetail({ params, searchParams }: {
     db()`SELECT * FROM assignments WHERE id = ${aid}`,
     db()`
       SELECT st.id, st.nickname, st.matric, st.class_code, sb.id AS sub_pk, sb.file_url, sb.file_name, sb.note,
-             sb.submitted_at, sb.status, sb.mark, sb.feedback, sb.marked_file_url, sb.ai_status, sb.ai_detail->>'error' AS ai_error
+             sb.submitted_at, sb.status, sb.mark, sb.feedback, sb.marked_file_url, sb.ai_status, sb.ai_detail->>'error' AS ai_error, sb.review_tag, sb.annotated_returned_at,
+             EXISTS (SELECT 1 FROM scheme_access sa WHERE sa.assignment_id = a.id AND sa.student_id = st.id) AS scheme_given
       FROM students st
       JOIN assignments a ON a.id = ${aid}
       LEFT JOIN submissions sb ON sb.student_id = st.id AND sb.assignment_id = a.id
@@ -56,7 +58,8 @@ export default async function AssignmentDetail({ params, searchParams }: {
   const filtered = rows.filter((r) =>
     (!cf || r.class_code === cf) &&
     (f === "all" || (f === "submitted" && r.file_url) || (f === "missing" && !r.file_url && !r.sub_pk) ||
-      (f === "tomark" && r.sub_pk && r.status === "submitted") || (f === "returned" && r.status === "returned")));
+      (f === "tomark" && r.sub_pk && r.status === "submitted") || (f === "returned" && r.status === "returned") || (f === "review" && r.review_tag)));
+  const reviewCount = rows.filter((r) => r.review_tag).length;
   const byClass = filtered.reduce((m: Record<string, any[]>, r) => ((m[r.class_code] ||= []).push(r), m), {});
   const qs = (o: Record<string, string>) => "?" + new URLSearchParams({ f, class: cf, ...o }).toString();
   const chip = (on: boolean) => `px-3 h-7 rounded-full text-[12px] border inline-flex items-center whitespace-nowrap ${on ? "bg-brand-600 border-brand-600 text-white" : "bg-white border-slate-200 text-slate-600"}`;
@@ -102,16 +105,11 @@ export default async function AssignmentDetail({ params, searchParams }: {
       <Section title="Mark & return" action={
         <div className="flex gap-2">
           <a href={`/api/export?type=task&id=${a.id}`} className="btn-ghost h-7 px-2 text-[12px]"><Download size={13} /> CSV</a>
-          {markedNotReturned > 0 && (
-            <form action={returnAllMarked}><input type="hidden" name="id" value={a.id} />
-              {unchecked > 0
-                ? <ConfirmButton className="btn-primary h-7 px-2.5 text-[12px]" message={`${unchecked} of these ${markedNotReturned} are Claude drafts you haven't checked yet. Return all ${markedNotReturned} to students anyway?`}><Send size={13} /> Return {markedNotReturned} marked</ConfirmButton>
-                : <button className="btn-primary h-7 px-2.5 text-[12px]"><Send size={13} /> Return {markedNotReturned} marked</button>}</form>
-          )}
         </div>}>
         <AiMarkButton aid={a.id} state={aiState} pending={aiPending} />
+        <ReturnBar aid={a.id} hasScheme={!!a.scheme_url} />
         <div className="flex gap-1.5 overflow-x-auto pb-1 mb-3 -mx-1 px-1">
-          {[["all", "All"], ["submitted", "Submitted"], ["tomark", "To mark"], ["missing", "Missing"], ["returned", "Returned"]].map(([k, l]) => (
+          {[["all", "All"], ["submitted", "Submitted"], ["tomark", "To mark"], ["missing", "Missing"], ["returned", "Returned"], ...(reviewCount ? [["review", `Check these (${reviewCount})`]] : [])].map(([k, l]) => (
             <Link key={k} href={qs({ f: k })} className={chip(f === k)}>{l}</Link>
           ))}
           {taskClasses.length > 1 && <span className="w-px bg-slate-200 mx-1 shrink-0" />}
