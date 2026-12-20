@@ -21,7 +21,7 @@ export async function returnMarks(aid: number, studentIds: number[]): Promise<Re
     WHERE st.id = ANY(${studentIds}::int[])`;
   const ok = rows.filter((r) => r.sub_id && r.mark !== null).map((r) => r.sub_id as number);
   if (ok.length) await db()`
-    UPDATE submissions SET status = 'returned', returned_at = COALESCE(returned_at, now()),
+    UPDATE submissions SET status = 'returned', returned_at = now(),
       ai_status = CASE WHEN ai_status IN ('draft', 'error') THEN 'checked' ELSE ai_status END
     WHERE id = ANY(${ok}::int[])`;
   return { done: ok.length, skipped: rows.filter((r) => !(r.sub_id && r.mark !== null)).map((r) => ({ name: r.nickname, why: "no mark yet" })) };

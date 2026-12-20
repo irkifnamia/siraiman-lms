@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ReturnBar } from "@/components/ReturnBar";
+import { ReturnHead, ReturnProvider } from "@/components/ReturnPanel";
+import { retItem } from "@/lib/returnState";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ClipboardCheck, Download, FileText, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Download, FileText, Trash2 } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
 import { driveConnected, fileHref } from "@/lib/drive";
 import { fmtDate, relDue } from "@/lib/format";
@@ -9,7 +10,7 @@ import { Badge, Card, PageHeader, Section, Stat } from "@/components/ui";
 import { AssignmentForm } from "@/components/AssignmentForm";
 import { MarkRow } from "@/components/MarkRow";
 import { ConfirmButton } from "@/components/Confirm";
-import { deleteAssignment, returnAllMarked } from "@/app/actions/admin";
+import { deleteAssignment } from "@/app/actions/admin";
 import { AiMarkButton } from "@/components/AiMarkButton";
 import { aiConfigured } from "@/lib/aiMark";
 import { REACH_SQL, targetLabel, targetTags } from "@/lib/target";
@@ -37,7 +38,8 @@ export default async function AssignmentDetail({ params, searchParams }: {
     db()`SELECT * FROM assignments WHERE id = ${aid}`,
     db()`
       SELECT st.id, st.nickname, st.matric, st.class_code, sb.id AS sub_pk, sb.file_url, sb.file_name, sb.note,
-             sb.submitted_at, sb.status, sb.mark, sb.feedback, sb.marked_file_url, sb.ai_status, sb.ai_detail->>'error' AS ai_error, sb.review_tag, sb.annotated_returned_at,
+             sb.submitted_at, sb.status, sb.mark, sb.feedback, sb.marked_file_url, sb.ai_status, sb.ai_detail->>'error' AS ai_error, sb.review_tag, sb.annotated_returned_at, sb.returned_at,
+             CASE WHEN jsonb_typeof(sb.annotations->'items') = 'array' THEN jsonb_array_length(sb.annotations->'items') ELSE 0 END AS ink,
              EXISTS (SELECT 1 FROM scheme_access sa WHERE sa.assignment_id = a.id AND sa.student_id = st.id) AS scheme_given
       FROM students st
       JOIN assignments a ON a.id = ${aid}
@@ -51,15 +53,21 @@ export default async function AssignmentDetail({ params, searchParams }: {
   const subs = rows.filter((r) => r.file_url);
   const toMark = rows.filter((r) => r.sub_pk && r.status === "submitted");
   const returned = rows.filter((r) => r.status === "returned");
-  const markedNotReturned = rows.filter((r) => r.mark !== null && r.status !== "returned").length;
-  const unchecked = rows.filter((r) => r.mark !== null && r.status !== "returned" && r.ai_status === "draft").length;
   const aiPending = rows.filter((r) => r.file_url && r.status === "submitted" && r.mark === null).length;
   const aiState = !aiConfigured() ? "no-key" : !a.scheme_url ? "no-scheme" : a.due_at && new Date(a.due_at) > new Date() ? "before-due" : "ready";
-  const filtered = rows.filter((r) =>
-    (!cf || r.class_code === cf) &&
-    (f === "all" || (f === "submitted" && r.file_url) || (f === "missing" && !r.file_url && !r.sub_pk) ||
-      (f === "tomark" && r.sub_pk && r.status === "submitted") || (f === "returned" && r.status === "returned") || (f === "review" && r.review_tag)));
-  const reviewCount = rows.filter((r) => r.review_tag).length;
+  const FILTERS: [string, string, (r: any) => boolean][] = [
+    ["all", "All", () => true],
+    ["submitted", "Submitted", (r) => !!r.file_url],
+    ["tomark", "To mark", (r) => !!r.sub_pk && r.status === "submitted"],
+    ["missing", "Missing", (r) => !r.file_url && !r.sub_pk],
+    ["returned", "Returned mark", (r) => r.status === "returned"],
+    ["rannot", "Returned annotated", (r) => !!r.annotated_returned_at],
+    ["rscheme", "Returned scheme", (r) => !!r.scheme_given],
+    ["review", "Check these", (r) => !!r.review_tag],
+  ];
+  const inClass = rows.filter((r) => !cf || r.class_code === cf);
+  const test = (FILTERS.find(([k]) => k === f) || FILTERS[0])[2];
+  const filtered = inClass.filter(test);
   const byClass = filtered.reduce((m: Record<string, any[]>, r) => ((m[r.class_code] ||= []).push(r), m), {});
   const qs = (o: Record<string, string>) => "?" + new URLSearchParams({ f, class: cf, ...o }).toString();
   const chip = (on: boolean) => `px-3 h-7 rounded-full text-[12px] border inline-flex items-center whitespace-nowrap ${on ? "bg-brand-600 border-brand-600 text-white" : "bg-white border-slate-300 text-slate-600 hover:border-brand-300"}`;
@@ -107,23 +115,29 @@ export default async function AssignmentDetail({ params, searchParams }: {
           <a href={`/api/export?type=task&id=${a.id}`} className="btn-ghost h-7 px-2 text-[12px]"><Download size={13} /> CSV</a>
         </div>}>
         <AiMarkButton aid={a.id} state={aiState} pending={aiPending} />
-        <ReturnBar aid={a.id} hasScheme={!!a.scheme_url} />
         <div className="flex gap-1.5 overflow-x-auto pb-1 mb-3 -mx-1 px-1">
-          {[["all", "All"], ["submitted", "Submitted"], ["tomark", "To mark"], ["missing", "Missing"], ["returned", "Returned"], ...(reviewCount ? [["review", `Check these (${reviewCount})`]] : [])].map(([k, l]) => (
-            <Link key={k} href={qs({ f: k })} className={chip(f === k)}>{l}</Link>
-          ))}
+          {FILTERS.map(([k, l, t]) => {
+            const n = inClass.filter(t).length;
+            if (k === "review" && !n && f !== k) return null;
+            return <Link key={k} href={qs({ f: k })} className={chip(f === k)}>{l}<span className={`ml-1.5 tabular-nums ${f === k ? "text-white/80" : "text-slate-400"}`}>{n}</span></Link>;
+          })}
           {taskClasses.length > 1 && <span className="w-px bg-slate-200 mx-1 shrink-0" />}
           {taskClasses.length > 1 && taskClasses.map((c) => <Link key={c} href={qs({ class: cf === c ? "" : c })} className={chip(cf === c)}>{c}</Link>)}
         </div>
-        {Object.keys(byClass).length ? Object.entries(byClass).map(([cls, list]) => (
-          <div key={cls} className="mb-4">
-            <div className="inline-flex items-center gap-1.5 rounded-md border border-brand-200 bg-brand-100 px-2 py-0.5 text-[11.5px] font-semibold text-brand-800 mb-1.5">{cls} <span className="text-brand-700/70 font-normal">· {(list as any[]).length} students</span></div>
-            <div className="card divide-y divide-slate-200 overflow-hidden">
-              {(list as any[]).map((st) => <MarkRow key={st.id} aid={a.id} max={Number(a.max_mark)} st={st} due={a.due_at} />)}
+        <ReturnProvider aid={a.id} items={filtered.map((r) => retItem(r, !!a.scheme_url))}>
+          {Object.keys(byClass).length ? Object.entries(byClass).map(([cls, list]) => (
+            <div key={cls} className="mb-4">
+              <div className="inline-flex items-center gap-1.5 rounded-md border border-brand-200 bg-brand-100 px-2 py-0.5 text-[11.5px] font-semibold text-brand-800 mb-1.5">{cls} <span className="text-brand-700/70 font-normal">· {(list as any[]).length} students</span></div>
+              <div className="card overflow-hidden">
+                <ReturnHead ids={(list as any[]).map((st) => st.id)} />
+                <div className="divide-y divide-slate-200">
+                  {(list as any[]).map((st) => <MarkRow key={st.id} aid={a.id} max={Number(a.max_mark)} st={st} due={a.due_at} />)}
+                </div>
+              </div>
             </div>
-          </div>
-        )) : <div className="card py-8 text-center text-[13px] text-slate-400">No students in this filter.</div>}
-        <p className="text-[11.5px] text-slate-400">Tip: you can enter marks for paper submissions too — students see the mark only after you press Return.</p>
+          )) : <div className="card py-8 text-center text-[13px] text-slate-400">No students in this filter.</div>}
+        </ReturnProvider>
+        <p className="text-[11.5px] text-slate-400">Tip: you can enter marks for paper submissions too. Students see nothing until you tick it and press Return. A green tick means it has been returned; turn on Update returned to send a changed mark or annotated copy again.</p>
       </Section>
     </>
   );
