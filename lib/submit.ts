@@ -1,6 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { db } from "./db";
 import { driveConnected, uploadSubmission } from "./drive";
+import { CP2, CLOSE_SQL } from "./cp";
+import { fmtDate } from "./format";
 
 /** Core of a student submission, shared by the server action and /api/submit. */
 export async function submitWork(s: { sid: number; cls?: string }, fd: FormData): Promise<{ ok?: string; error?: string }> {
@@ -9,8 +11,11 @@ export async function submitWork(s: { sid: number; cls?: string }, fd: FormData)
   const link = String(fd.get("link") || "").trim();
   const file = fd.get("file") as File | null;
 
-  const a = (await db()`SELECT * FROM assignments WHERE id = ${aid} AND published AND (class_code IS NULL OR class_code = ${s.cls})`)[0];
+  const a = (await db().query(`SELECT *, ${CLOSE_SQL()} AS closes_at, (${CLOSE_SQL()} <= now()) AS closed
+    FROM assignments WHERE id = $1 AND published AND (class_code IS NULL OR class_code = $2)`, [aid, s.cls ?? null]))[0];
   if (!a) return { error: "Task not found." };
+  // Tasks on rules 2 stop taking submissions (and resubmissions) 30 minutes after the deadline.
+  if (a.closed) return { error: `Submission closed at ${fmtDate(a.closes_at, true)} (${CP2.closeMin} minutes after the deadline).` };
   const prev = (await db()`SELECT status FROM submissions WHERE assignment_id = ${aid} AND student_id = ${s.sid}`)[0];
   if (prev?.status === "returned") return { error: "This task has already been marked and returned." };
 
@@ -34,13 +39,17 @@ export async function submitWork(s: { sid: number; cls?: string }, fd: FormData)
     return { error: e.message || "Upload failed." };
   }
 
-  await db()`
+  // Checked again on the insert, so an upload that finishes after closing time is refused too.
+  const saved = await db().query(`
     INSERT INTO submissions (assignment_id, student_id, file_url, file_name, note, submitted_at, status)
-    VALUES (${aid}, ${s.sid}, ${fileUrl}, ${fileName}, ${note}, now(), 'submitted')
+    SELECT $1::int, $2::int, $3::text, $4::text, $5::text, now(), 'submitted'
+    WHERE NOT EXISTS (SELECT 1 FROM assignments WHERE id = $1::int AND ${CLOSE_SQL()} <= now())
     ON CONFLICT (assignment_id, student_id) DO UPDATE
-      SET file_url = EXCLUDED.file_url, file_name = EXCLUDED.file_name, note = EXCLUDED.note, submitted_at = now()`;
+      SET file_url = EXCLUDED.file_url, file_name = EXCLUDED.file_name, note = EXCLUDED.note, submitted_at = now()
+    RETURNING id`, [aid, s.sid, fileUrl, fileName, note]);
+  if (!saved.length) return { error: `Submission closed at ${fmtDate(a.closes_at, true)} (${CP2.closeMin} minutes after the deadline).` };
   revalidatePath(`/tasks/${aid}`);
   revalidatePath("/tasks");
-  return { ok: "Submitted. You can resubmit until it's marked." };
+  return { ok: a.closes_at ? `Submitted. You can resubmit until it's marked or until ${fmtDate(a.closes_at, true)}, when submission closes.` : "Submitted. You can resubmit until it's marked." };
 }
 

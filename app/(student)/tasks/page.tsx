@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { tasksForStudent } from "@/lib/queries";
 import { fmtDate, relDue } from "@/lib/format";
+import { closesAt } from "@/lib/cp";
 import { Badge, DueChip, Empty, KindIcon, PageHeader, Section, statusOf } from "@/components/ui";
 
 export default async function Tasks({ searchParams }: { searchParams: Promise<{ cat?: string }> }) {
@@ -28,7 +29,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
         </div>
         {t.sub_status === "returned"
           ? <span className="text-[14px] font-bold text-ink num">{Number(t.mark)}<span className="text-slate-400 font-normal text-[12px]">/{Number(t.max_mark)}</span></span>
-          : t.sub_id ? <Badge tone={st.tone}>{st.label}</Badge> : <DueChip due={t.due_at} />}
+          : t.sub_id ? <Badge tone={st.tone}>{st.label}</Badge> : <DueChip due={t.due_at} closes={closesAt(t)} />}
         <ChevronRight size={15} className="text-slate-300" />
       </Link>
     );

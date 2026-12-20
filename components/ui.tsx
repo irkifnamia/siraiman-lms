@@ -124,9 +124,15 @@ export function KindIcon({ kind, size = 36 }: { kind: string; size?: number }) {
 }
 
 /** Deadline chip whose colour carries urgency: overdue, within 48h, later. */
-export function DueChip({ due, done }: { due?: string | Date | null; done?: boolean }) {
+export function DueChip({ due, done, closes }: { due?: string | Date | null; done?: boolean; closes?: Date | null }) {
   if (!due) return <span className="chip bg-slate-100 text-slate-500">No deadline</span>;
   const ms = new Date(due).getTime() - Date.now(), h = ms / 3600000, d = Math.round(h / 24);
+  // Tasks that close after a short late window (lib/cp.ts CP2): show the window, then "Closed".
+  if (closes && ms < 0) {
+    const left = closes.getTime() - Date.now();
+    if (left <= 0) return <span className={`chip ${done ? "bg-slate-100 text-slate-500" : "bg-rose-50 text-rose-600"}`}>Closed</span>;
+    return <span className={`chip num ${done ? "bg-slate-100 text-slate-500" : "bg-rose-50 text-rose-600"}`}>Late · {Math.max(1, Math.ceil(left / 60000))} min to close</span>;
+  }
   const text = ms < 0 ? `${Math.max(1, Math.round(-h / 24))}d overdue` : h < 24 ? `${Math.max(1, Math.round(h))}h left` : `${d} ${d === 1 ? "day" : "days"} left`;
   const tone = done ? "bg-slate-100 text-slate-500" : ms < 0 ? "bg-rose-50 text-rose-600" : h < 48 ? "bg-marigold/20 text-amber-800" : "bg-slate-100 text-slate-600";
   return <span className={`chip num ${tone}`}>{text}</span>;

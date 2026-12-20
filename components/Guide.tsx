@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { BRAND } from "@/lib/brand";
-import { CP } from "@/lib/cp";
+import { CP, CP2 } from "@/lib/cp";
 
 /**
  * Panduan (Guide). Keep this up to date: whenever a feature changes, update its section here
@@ -35,14 +35,16 @@ export function StudentGuide() {
       <Item title="Submitting tasks and assessments">
         <ol>
           <li>Open <b>Tasks</b>, pick the <b>Assessments</b> or <b>Tasks</b> tab, and tap an item to see the instructions and deadline.</li>
-          <li>Upload your file or paste a link, then submit. You can resubmit until {T} marks it.</li>
+          <li>Upload your file or paste a link, then submit. You can resubmit until {T} marks it or until submission closes.</li>
+          <li>Submission closes <b>{CP2.closeMin} minutes after the deadline</b>. After that you can't submit or resubmit, and the task shows <b>Closed</b>. Example: deadline 8:00 AM, late submissions until 8:30 AM.</li>
           <li>Marked work comes back with your mark and feedback.</li>
         </ol>
       </Item>
       <Item title="Class points (CP)">
         <ul>
           <li>Among the first {CP.earlyN} to submit a task or assessment on time: <b>+{CP.early}</b>.</li>
-          <li>Late (within 1 day): <b>{CP.late}</b>. Not submitted, or more than 1 day late: <b>{CP.none}</b>.</li>
+          <li>Late (after the deadline, within {CP2.closeMin} minutes): <b>{CP.late}</b>. No submission: <b>{CP2.none}</b>. Example: deadline 8:00 AM, submitted 8:01 to 8:30 AM = {CP.late}; nothing by 8:30 AM = {CP2.none}.</li>
+          <li>Tasks before Mini Task 2 keep the old rules: late within 1 day {CP.late}, not submitted or more than 1 day late {CP.none}.</li>
           <li>Took part in class (answered on the board, etc.)? Ask for CP in <b>Class points</b>; {T} approves it.</li>
           <li>Games in the Class Clash also give CP to the winners.</li>
           <li>The students with the most CP get rewards from time to time. Keep earning!</li>
@@ -140,14 +142,14 @@ export function LecturerGuide() {
           <li><b>Student database</b>: every student's academic record in one table, to plan intervention. Columns: SPM Add Math, the latest semester's results, named after its course (SM015 TRIAL, SM015 grade and NG, GRED ALL SEM 1, PNGS 1), this semester's assessment and task average %, tasks submitted (and how many are missing), class points and flags. Filter by class, system or flag, search, and tap any column heading to sort by it (tap again to flip; the arrow shows the order). Number columns start with the lowest, so the students who need help come first; SPM AM sorts by grade, GRED ALL by its average grade point, Submitted by missing tasks, Flags by how many. Export CSV with the download button.</li>
           <li><b>PKA</b> and <b>Zone 1.0 / 2.0 / 3.0</b>: pick from the dropdown in each student's row (PKA: Booster, Aim A or CoMath; zones: Blue, Green, Yellow or Red). It saves as soon as you pick; choose — to clear it. You can also set them at the top of a student's record. They sort, hide with <b>Columns</b>, and come out in the CSV. Each student sees their own PKA and zones, with their SM015 grade, in a <b>My status</b> card on <b>Home</b> and <b>My info</b> (the card appears once something is set).</li>
           <li>The table scrolls left and right in its own box (use the scrollbar under it, the ‹ › buttons, or Shift + mouse wheel); the Student column and the heading row stay in view. Tap <b>Columns</b> to hide or show any column; your choice is remembered on that device (<b>Show all</b> brings them back).</li>
-          <li>Flags point at students who may need help: assessment average below 50%, task average below 50%, 2 or more tasks not submitted (more than 1 day after the deadline), last semester's course grade point (e.g. SM015 NG) below 3.00, last semester's PNGS (e.g. PNGS 1) below 3.00, SPM Add Math below C (no credit), class points below 0. <b>Most flags</b> sorts the neediest first.</li>
+          <li>Flags point at students who may need help: assessment average below 50%, task average below 50%, 2 or more tasks not submitted (nothing sent by the time the task closed), last semester's course grade point (e.g. SM015 NG) below 3.00, last semester's PNGS (e.g. PNGS 1) below 3.00, SPM Add Math below C (no credit), class points below 0. <b>Most flags</b> sorts the neediest first.</li>
           <li>Tap a student to open their <b>record</b>: background grades, past semester results, each assessment and task with the class average beside it, class points by source, absence reports, and <b>Intervention notes</b> (private; the same notes as on the student's profile). The pencil opens their Students page to edit results or details. Students never see this page.</li>
         </ul>
       </Item>
       <Item title="Tasks, marking and grades">
         <ul>
           <li>Student work comes in three categories: <b>Assessment</b>, <b>Task</b> and <b>Class points</b>. Each has its own leaderboard.</li>
-          <li><b>Tasks</b>: create tutorials, quizzes and assignments for a class or all classes. Students submit a file or a link and can resubmit until marked.</li>
+          <li><b>Tasks</b>: create tutorials, quizzes and assignments for a class or all classes. Students submit a file or a link and can resubmit until marked. Submission closes {CP2.closeMin} minutes after the deadline (late window); after that students can't submit or resubmit, and they see <b>Submission closed</b>. Tasks before Mini Task 2 have no closing time (old rules). Marking a paper submission after closing records it as submitted then, which counts as not submitted for CP; adjust the CP line if needed.</li>
           <li>Mark each submission with feedback, return in bulk, record paper submissions, export CSV.</li>
           <li><b>Mark with Claude</b>: attach a <b>Marking scheme</b> to the task or in-app assessment (Edit → Marking scheme, PDF or photo). After the deadline, open the task and tap <b>Mark with Claude</b>. Claude reads each unmarked submission against your scheme (and the task's attachment, if any) and puts in a draft mark and feedback, three at a time; keep the page open until it finishes. Rows show <i>Claude draft</i> until you check them. Open a draft with <b>Annotate</b> to see Claude's per-question breakdown, its confidence and any notes for you, change the mark or feedback if needed, then <b>Save draft</b> or <b>Return</b>. Students see nothing until you return the work. <b>Return N marked</b> warns you if some Claude drafts haven't been checked yet.</li>
           <li>Claude marks only submissions with no mark yet, so your own marks are never overwritten; tap the button again to retry any it couldn't mark (shown as <i>Claude couldn't mark</i>). If the scheme's full mark differs from the task's (e.g. scheme out of 20, task out of 100), the mark is scaled and the note says so. It reads PDFs, JPG/PNG photos and Google Drive/Docs links that your Drive can open; other links need marking by hand. Only the files, the task title and the full mark are sent, never the student's name or matric number.</li>
@@ -161,7 +163,7 @@ export function LecturerGuide() {
       </Item>
       <Item title="Class points and rewards">
         <ul>
-          <li>Automatic: first {CP.earlyN} on time +{CP.early}; late (≤1 day) {CP.late}; not submitted or more than 1 day late {CP.none}. Each automatic line can be adjusted.</li>
+          <li>Automatic (tasks and in-app assessments from Mini Task 2 on): first {CP.earlyN} on time in each class +{CP.early}; late (within {CP2.closeMin} minutes of the deadline, before it closes) {CP.late}; no submission {CP2.none}. Older tasks keep the old rules: late ≤1 day {CP.late}, not submitted or more than 1 day late {CP.none}. Marks-only assessments use the submission you set on the mark sheet (Not submitted {CP.none}). Each automatic line can be adjusted.</li>
           <li><b>Class points</b>: approve students' requests, key in points for one or many students, view the leaderboard (automatic points shown separately for tasks and assessments).</li>
           <li><b>Wheel of names</b>: spin to pick a student and give CP on the spot.</li>
           <li><b>Rewards</b>: reward days per class (round = CP earned in that round; final = total). Students don't see the dates. When you record winners and two or more students share #1 in a class, tap <b>Settle tie</b> to run a Reward Showdown so the class has one winner. The Admin home shows a reminder while a tie is open.</li>

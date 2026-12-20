@@ -82,6 +82,9 @@ ALTER TABLE assignments ADD COLUMN IF NOT EXISTS scheme_url TEXT;  -- marking sc
 -- Assessments run outside the app (marks keyed in only) live in the assessments table below.
 ALTER TABLE assignments ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'task'; -- task / assessment
 ALTER TABLE assignments ADD COLUMN IF NOT EXISTS weight NUMERIC;                       -- % of course mark (assessments, optional)
+-- CP rules for task submissions (lib/cp.ts). 2 = closes 30 min after the deadline, late -20, none -50 (Mini Task 2 on, default).
+-- 1 = old rules: never closes, late within 1 day -20, none or more than 1 day late -30. Existing tasks were set to 1 when this was added.
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS cp_rules SMALLINT NOT NULL DEFAULT 2;
 
 CREATE TABLE IF NOT EXISTS submissions (
   id SERIAL PRIMARY KEY,

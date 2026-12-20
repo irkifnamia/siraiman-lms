@@ -8,6 +8,7 @@ import { driveConnected, fileHref } from "@/lib/drive";
 import { fmtDate, pct, relDue } from "@/lib/format";
 import { Badge, Card, statusOf } from "@/components/ui";
 import { SubmitForm } from "@/components/SubmitForm";
+import { CP, CP2, closesAt } from "@/lib/cp";
 
 export default async function TaskDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -21,6 +22,8 @@ export default async function TaskDetail({ params }: { params: Promise<{ id: str
   if (!a) notFound();
   const sub = sr[0];
   const st = statusOf(sub, a.due_at);
+  const closes = closesAt(a);
+  const closed = !!closes && closes.getTime() <= Date.now();
   const me = a.protected ? (await db()`SELECT full_name, matric FROM students WHERE id = ${s.sid}`)[0] : null;
   const mark = me ? `${me.full_name} · ${me.matric} · ${new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)}` : "";
 
@@ -36,7 +39,7 @@ export default async function TaskDetail({ params }: { params: Promise<{ id: str
           <Badge tone={st.tone}>{st.label}</Badge>
         </div>
         <div className="grid grid-cols-2 gap-3 mt-3 text-[12px]">
-          <div><div className="text-slate-400">Due</div><div className="font-medium">{a.due_at ? fmtDate(a.due_at, true) : "—"}</div><div className="text-slate-400 text-[11px]">{relDue(a.due_at)}</div></div>
+          <div><div className="text-slate-400">Due</div><div className="font-medium">{a.due_at ? fmtDate(a.due_at, true) : "—"}</div><div className="text-slate-400 text-[11px]">{relDue(a.due_at)}</div>{closes && <div className="text-[11px] text-rose-600 mt-0.5">{closed ? "Submission closed" : "Closes"} {fmtDate(closes, true)}</div>}</div>
           <div><div className="text-slate-400">Full mark</div><div className="font-medium">{Number(a.max_mark)}</div></div>
         </div>
         {a.description && <p className="text-[13px] text-slate-600 mt-3 whitespace-pre-line">{a.description}</p>}
@@ -78,7 +81,20 @@ export default async function TaskDetail({ params }: { params: Promise<{ id: str
         </Card>
       )}
 
-      {sub?.status !== "returned" && (
+      {closes && !closed && !sub && (
+        <p className="text-[11.5px] text-slate-500 mb-2 px-1">
+          Submit by the deadline. Late submissions are taken for {CP2.closeMin} minutes after it ({CP.late} CP); after that submission closes and no submission is {CP2.none} CP.
+        </p>
+      )}
+      {closed && sub?.status !== "returned" && (
+        <Card className="p-4 border-rose-200 bg-rose-50/50">
+          <div className="text-[12px] font-semibold uppercase tracking-wider text-rose-700">Submission closed</div>
+          <p className="text-[13px] text-slate-600 mt-1">
+            {sub ? "Your submission above is the one that counts." : "Nothing was submitted for this task."} Submission closed at {fmtDate(closes, true)}, {CP2.closeMin} minutes after the deadline.
+          </p>
+        </Card>
+      )}
+      {!closed && sub?.status !== "returned" && (
         <Card className="p-4">
           <div className="text-[12px] font-semibold uppercase tracking-wider text-slate-400 mb-3">{sub ? "Resubmit" : "Submit your work"}</div>
           <SubmitForm id={a.id} canUpload={canUpload} resubmit={!!sub} />

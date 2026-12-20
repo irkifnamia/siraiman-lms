@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db, getClasses } from "@/lib/db";
-import { CP, nextReward, roundWindow, cpBoard, cpRequests, recentManual, sign } from "@/lib/cp";
+import { CP, CP2, nextReward, roundWindow, cpBoard, cpRequests, recentManual, sign } from "@/lib/cp";
 import { fmtDate } from "@/lib/format";
 import { Empty, PageHeader } from "@/components/ui";
 import { CpKeyIn, CpReview } from "@/components/CpForms";
@@ -17,7 +17,7 @@ export default async function ClassPointsAdmin({ searchParams }: { searchParams:
   const pts = (n: number) => <span className={`num ${n > 0 ? "text-emerald-700" : n < 0 ? "text-rose-600" : "text-slate-400"}`}>{sign(n)}</span>;
   return (
     <>
-      <PageHeader title="Class points" sub={`Auto: first ${CP.earlyN} to submit +${CP.early} · late (≤1 day) ${CP.late} · none or >1 day late ${CP.none}`} />
+      <PageHeader title="Class points" sub={`Auto: first ${CP.earlyN} to submit +${CP.early} · late (closes ${CP2.closeMin} min after deadline) ${CP.late} · no submission ${CP2.none} · tasks before Mini Task 2: late ≤1 day ${CP.late}, none ${CP.none}`} />
       <div className="flex gap-1.5 mb-4">
         <Link href="?tab=board" className={chip(tab === "board")}>Leaderboard</Link>
         <Link href="?tab=requests" className={chip(tab === "requests")}>Requests{pending.length ? ` · ${pending.length}` : ""}</Link>

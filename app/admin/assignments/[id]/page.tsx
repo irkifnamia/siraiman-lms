@@ -65,7 +65,7 @@ export default async function AssignmentDetail({ params, searchParams }: {
     <>
       <BackTo cat={a.category} />
       <PageHeader title={a.title}
-        sub={<>{a.category === "assessment" && <><Badge tone="teal">Assessment</Badge>{" "}</>}{a.kind}{a.weight != null && ` · ${Number(a.weight)}%`} · {a.class_code || "All classes"} · {a.due_at ? `${fmtDate(a.due_at, true)} · ${relDue(a.due_at)}` : "No due date"} {!a.published && <Badge>hidden</Badge>} {a.protected && <Badge tone="teal">protected</Badge>}</>}
+        sub={<>{a.category === "assessment" && <><Badge tone="teal">Assessment</Badge>{" "}</>}{a.kind}{a.weight != null && ` · ${Number(a.weight)}%`} · {a.class_code || "All classes"} · {a.due_at ? `${fmtDate(a.due_at, true)} · ${relDue(a.due_at)}` : "No due date"} {Number(a.cp_rules) === 2 ? <Badge tone="rose">closes 30 min after due</Badge> : <Badge>old CP rules</Badge>} {!a.published && <Badge>hidden</Badge>} {a.protected && <Badge tone="teal">protected</Badge>}</>}
         action={<Link href={edit ? `/admin/assignments/${a.id}` : `?edit=1`} className="btn-outline">{edit ? "Close" : "Edit"}</Link>} />
 
       {edit ? (

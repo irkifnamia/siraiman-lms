@@ -3,6 +3,23 @@ import { BRAND } from "@/lib/brand";
 
 /** Class point rules. */
 export const CP = { none: -30, late: -20, early: 20, earlyN: 5, request: 10 };
+/**
+ * Task rules version 2 (assignments.cp_rules = 2, every task from Mini Task 2 on, and the default for new ones):
+ * submission closes CP2.closeMin minutes after the deadline; late (after the deadline, before it closes) CP.late;
+ * not submitted CP2.none. First CP.earlyN on time still CP.early. Rules version 1 (older tasks) keeps CP above.
+ */
+export const CP2 = { none: -50, closeMin: 30 };
+/** SQL for the moment a task stops taking submissions (NULL = never closes). Needs columns due_at and cp_rules. */
+export const CLOSE_SQL = (t = "") => `CASE WHEN ${t}cp_rules = 2 THEN ${t}due_at + interval '${CP2.closeMin} minutes' END`;
+/** When a task closes (rules 2 only), or null. */
+export function closesAt(a: { due_at?: string | Date | null; cp_rules?: number | null }): Date | null {
+  if (Number(a.cp_rules) !== 2 || !a.due_at) return null;
+  return new Date(new Date(a.due_at).getTime() + CP2.closeMin * 60000);
+}
+export const isClosed = (a: { due_at?: string | Date | null; cp_rules?: number | null }) => {
+  const c = closesAt(a);
+  return !!c && c.getTime() <= Date.now();
+};
 export const SUB_STATUS: Record<string, { label: string; pts: number }> = {
   top5: { label: "First 5", pts: CP.early },
   late: { label: "Late", pts: CP.late },
@@ -11,15 +28,20 @@ export const SUB_STATUS: Record<string, { label: string; pts: number }> = {
 
 /**
  * Automatic CP from tasks and assessments, one row per student per item that earns or loses points.
- * Tasks: late (up to 1 day after the deadline) -20; not submitted, or more than 1 day late, -30;
- * first 5 on-time submissions in each class +20. A resubmission moves the student's time, so turns recalculate.
+ * Tasks, rules 2 (cp_rules = 2): submission closes 30 min after the deadline; late (within those 30 min) -20; not submitted -50
+ * (a submission after closing, e.g. one recorded later, counts as not submitted).
+ * Tasks, rules 1 (older tasks): late (up to 1 day after the deadline) -20; not submitted, or more than 1 day late, -30.
+ * Both: first 5 on-time submissions in each class +20. A resubmission moves the student's time, so turns recalculate.
  * Assessments run in the app follow the task rules (cat = 'assessment', src stays 'task' so cp_adjust keys don't change).
  * Assessments run outside the app: the lecturer sets each student's submission (First 5 / Late / Not submitted) on the mark sheet.
  */
 const AUTO = `
-  WITH t AS (SELECT id, title, due_at, class_code, category FROM assignments WHERE published),
+  WITH t AS (SELECT id, title, due_at, class_code, category, cp_rules,
+      CASE WHEN cp_rules = 2 THEN interval '${CP2.closeMin} minutes' ELSE interval '1 day' END AS grace,
+      CASE WHEN cp_rules = 2 THEN ${CP2.none} ELSE ${CP.none} END AS none_pts
+    FROM assignments WHERE published),
   x AS (
-    SELECT s.id AS student_id, s.class_code, t.id AS item_id, t.title, t.due_at, t.category, sb.submitted_at,
+    SELECT s.id AS student_id, s.class_code, t.id AS item_id, t.title, t.due_at, t.category, t.cp_rules, t.grace, t.none_pts, sb.submitted_at,
       CASE WHEN sb.id IS NOT NULL AND (t.due_at IS NULL OR sb.submitted_at <= t.due_at)
         THEN row_number() OVER (PARTITION BY t.id, s.class_code, (sb.id IS NOT NULL AND (t.due_at IS NULL OR sb.submitted_at <= t.due_at)) ORDER BY sb.submitted_at) END AS turn
     FROM students s JOIN t ON t.class_code IS NULL OR t.class_code = s.class_code
@@ -27,15 +49,15 @@ const AUTO = `
     WHERE s.active),
   task AS (
     SELECT student_id, 'task' AS src, item_id, title,
-      CASE WHEN submitted_at IS NULL AND due_at + interval '1 day' < now() THEN ${CP.none}
-           WHEN submitted_at > due_at + interval '1 day' THEN ${CP.none}
+      CASE WHEN submitted_at IS NULL AND due_at + grace < now() THEN none_pts
+           WHEN submitted_at > due_at + grace THEN none_pts
            WHEN submitted_at > due_at THEN ${CP.late}
            WHEN turn <= ${CP.earlyN} THEN ${CP.early} END AS points,
-      CASE WHEN submitted_at IS NULL AND due_at + interval '1 day' < now() THEN 'Not submitted'
-           WHEN submitted_at > due_at + interval '1 day' THEN 'More than 1 day late (counts as not submitted)'
-           WHEN submitted_at > due_at THEN 'Late (within 1 day)'
+      CASE WHEN submitted_at IS NULL AND due_at + grace < now() THEN 'Not submitted'
+           WHEN submitted_at > due_at + grace THEN CASE WHEN cp_rules = 2 THEN 'Submitted after closing (counts as not submitted)' ELSE 'More than 1 day late (counts as not submitted)' END
+           WHEN submitted_at > due_at THEN CASE WHEN cp_rules = 2 THEN 'Late (within ${CP2.closeMin} min)' ELSE 'Late (within 1 day)' END
            WHEN turn <= ${CP.earlyN} THEN 'Submitted ' || CASE turn WHEN 1 THEN '1st' WHEN 2 THEN '2nd' WHEN 3 THEN '3rd' ELSE turn || 'th' END END AS why,
-      CASE WHEN submitted_at IS NULL THEN due_at + interval '1 day' ELSE submitted_at END AS at,
+      CASE WHEN submitted_at IS NULL THEN due_at + grace ELSE submitted_at END AS at,
       category AS cat
     FROM x),
   asm AS (

@@ -11,7 +11,7 @@ import { ClassNotices } from "@/components/ClassNotices";
 import { ClaimCp } from "@/components/ClaimCp";
 import { RewardCard } from "@/components/RewardCard";
 import { fmtDate, pct, titleCase } from "@/lib/format";
-import { cpBoard, lastRecordedRound, nextReward, roundWindow } from "@/lib/cp";
+import { closesAt, cpBoard, isClosed, lastRecordedRound, nextReward, roundWindow } from "@/lib/cp";
 import { DueChip, Empty, KindIcon, Ring, Section, greeting } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
 import { openRoomFor } from "@/lib/arena";
@@ -34,7 +34,8 @@ export default async function StudentHome() {
   const progress = tasks.length ? Math.round((done / tasks.length) * 100) : null;
   const avg = returned.length ? Math.round(returned.reduce((a, t) => a + (pct(t.mark, t.max_mark) || 0), 0) / returned.length) : null;
   const upcoming = pending.filter((t) => !t.due_at || new Date(t.due_at).getTime() > Date.now());
-  const overdue = pending.filter((t) => t.due_at && new Date(t.due_at).getTime() <= Date.now());
+  // Overdue = past the deadline but still taking submissions (tasks that have closed drop out).
+  const overdue = pending.filter((t) => t.due_at && new Date(t.due_at).getTime() <= Date.now() && !isClosed(t));
   const next = overdue[0] || upcoming[0];
   const today = new Date().toLocaleDateString("en-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "long", day: "numeric", month: "long" });
 
@@ -57,17 +58,17 @@ export default async function StudentHome() {
         </div>
         <div className="flex gap-5 mt-4 text-[12px] text-brand-100">
           <span><b className="text-white text-[15px] num">{done}</b>/{tasks.length} submitted</span>
-          <span><b className="text-white text-[15px] num">{pending.length}</b> to do</span>
+          <span><b className="text-white text-[15px] num">{pending.filter((t) => !isClosed(t)).length}</b> to do</span>
           {avg !== null && <span><b className="text-white text-[15px] num">{avg}%</b> average</span>}
         </div>
         {next ? (
           <Link href={`/tasks/${next.id}`} className="mt-4 flex items-center gap-3 rounded-xl bg-white text-slate-800 p-3 active:scale-[.99] transition-transform">
             <KindIcon kind={next.kind} />
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] text-slate-500">{overdue.length ? "Overdue — submit now" : "Next up"}</div>
+              <div className="text-[11px] text-slate-500">{overdue.length ? (closesAt(next) ? `Late, submission closes ${fmtDate(closesAt(next), true)}` : "Overdue — submit now") : "Next up"}</div>
               <div className="text-[14px] font-semibold truncate text-ink">{next.title}</div>
             </div>
-            <DueChip due={next.due_at} />
+            <DueChip due={next.due_at} closes={closesAt(next)} />
           </Link>
         ) : (
           <div className="mt-4 rounded-xl bg-white/10 px-3 py-2.5 text-[12.5px]">Nothing due. Check the lesson plan for what's coming next.</div>

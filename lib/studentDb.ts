@@ -94,14 +94,14 @@ export function lastSem(rows: SemRow[] | undefined): SemRow | null {
     trial_mark: pick("trial_mark") as any, trial_grade: pick("trial_grade") as any, pspm_grade: pick("pspm_grade") as any, pspm_ng: pick("pspm_ng") as any };
 }
 
-/** Task submission counts per student: tasks past their deadline, submitted, late, and not submitted (more than 1 day after the deadline, as for CP). */
+/** Task submission counts per student: tasks past their deadline, submitted, late, and not submitted (as for CP: once the task closes, 30 min after the deadline, or 1 day after it for older tasks). */
 async function taskCounts() {
   const rows = await db()`
     SELECT s.id AS student_id,
       count(*) FILTER (WHERE a.due_at < now())::int AS due,
       count(sb.id) FILTER (WHERE a.due_at < now())::int AS done,
       count(sb.id) FILTER (WHERE sb.submitted_at > a.due_at)::int AS late,
-      count(*) FILTER (WHERE sb.id IS NULL AND a.due_at + interval '1 day' < now())::int AS missing
+      count(*) FILTER (WHERE sb.id IS NULL AND a.due_at + CASE WHEN a.cp_rules = 2 THEN interval '30 minutes' ELSE interval '1 day' END < now())::int AS missing
     FROM students s
     JOIN assignments a ON a.published AND a.category = 'task' AND (a.class_code IS NULL OR a.class_code = s.class_code)
     LEFT JOIN submissions sb ON sb.assignment_id = a.id AND sb.student_id = s.id

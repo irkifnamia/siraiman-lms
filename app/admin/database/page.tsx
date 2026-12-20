@@ -87,7 +87,7 @@ export default async function StudentDatabase({ searchParams }: { searchParams: 
 
       <p className="text-[11.5px] text-slate-500 mt-3">
         {L.trial}, {L.pspm}, {L.gred} and {L.pngs} come from each student's {lastSem} results. Assessment and Task are this semester's average % ({BRAND.course}).
-        Submitted counts tasks past their deadline; missing means more than 1 day late with nothing sent. Tap a student for the full record.
+        Submitted counts tasks past their deadline; missing means nothing sent once the task closed (30 minutes after the deadline; 1 day for tasks before Mini Task 2). Tap a student for the full record.
       </p>
     </>
   );

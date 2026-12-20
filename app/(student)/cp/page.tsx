@@ -1,6 +1,6 @@
 import { Trophy } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
-import { CP, cpBoard, cpHistory, sign } from "@/lib/cp";
+import { CP, CP2, cpBoard, cpHistory, sign } from "@/lib/cp";
 import { fmtDate } from "@/lib/format";
 import { Badge, PageHeader, Section } from "@/components/ui";
 import { CpRequestForm } from "@/components/CpForms";
@@ -44,11 +44,11 @@ export default async function ClassPoints() {
       <Section title="How to earn points">
         <ul className="card divide-y divide-slate-100 text-[12.5px]">
           <li className="flex justify-between px-3.5 py-2"><span>Among the first {CP.earlyN} in your class to submit a task or assessment</span>{pts(CP.early)}</li>
-          <li className="flex justify-between px-3.5 py-2"><span>Late, up to 1 day after the deadline</span>{pts(CP.late)}</li>
-          <li className="flex justify-between px-3.5 py-2"><span>No submission, or more than 1 day late</span>{pts(CP.none)}</li>
+          <li className="flex justify-between px-3.5 py-2"><span>Late, up to {CP2.closeMin} minutes after the deadline (then submission closes)</span>{pts(CP.late)}</li>
+          <li className="flex justify-between px-3.5 py-2"><span>No submission</span>{pts(CP2.none)}</li>
           <li className="flex justify-between px-3.5 py-2"><span>Taking part in class (request below)</span><span className="text-slate-500">{BRAND.teacher} decides</span></li>
         </ul>
-        <p className="text-[11.5px] text-slate-500 mt-1.5">Resubmitting a task moves you to the back of the queue.</p>
+        <p className="text-[11.5px] text-slate-500 mt-1.5">Resubmitting a task moves you to the back of the queue. Tasks before Mini Task 2 kept the old rules (late up to 1 day {CP.late}, no submission {CP.none}).</p>
       </Section>
 
       <Section title="Request points for class involvement">
