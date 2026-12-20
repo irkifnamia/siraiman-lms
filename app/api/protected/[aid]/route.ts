@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { actingStudent, getSession, isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { accessToken } from "@/lib/drive";
+import { REACH_SQL } from "@/lib/target";
 
 /** Drive file id from a stored ref ("drive:ID") or a pasted Google Drive / Docs link. */
 function driveId(ref: string): string | null {
@@ -11,7 +12,7 @@ function driveId(ref: string): string | null {
 }
 
 /**
- * Attachment of a protected task, only for the in-app viewer: the student must be in the task's class.
+ * Attachment of a protected task, only for the in-app viewer: the task must reach the student (class + zone/PKA targeting).
  * Google Docs/Slides are exported as PDF. Never cached, never offered as a download.
  */
 export async function GET(_: Request, { params }: { params: Promise<{ aid: string }> }) {
@@ -23,7 +24,10 @@ export async function GET(_: Request, { params }: { params: Promise<{ aid: strin
   if (!a?.attachment_url) return new NextResponse("Not found", { status: 404 });
   if (!admin) {
     const viewer = await actingStudent();
-    if (!viewer || !a.published || (a.class_code && a.class_code !== viewer.cls)) return new NextResponse("Forbidden", { status: 403 });
+    const ok = viewer && a.published
+      ? (await db()`SELECT 1 FROM assignments a JOIN students st ON st.id = ${viewer.sid} WHERE a.id = ${Number(aid)} AND ${db().unsafe(REACH_SQL("a", "st"))}`).length > 0
+      : false;
+    if (!ok) return new NextResponse("Forbidden", { status: 403 });
   }
   const id = driveId(a.attachment_url);
   if (!id) return new NextResponse("This attachment is a link the app can't open. Ask Sir to upload the file.", { status: 422 });

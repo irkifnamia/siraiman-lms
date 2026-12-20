@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession, isAdmin } from "@/lib/auth";
+import { REACH_SQL, reaches } from "@/lib/target";
 import { db } from "@/lib/db";
 import { itemsOf, leaderboard, markedRows } from "@/lib/analysis";
 import { asCategory } from "@/lib/work";
@@ -33,18 +34,19 @@ export async function GET(req: NextRequest) {
     const a = (await db()`SELECT * FROM assignments WHERE id = ${id}`)[0];
     const r = await db()`SELECT st.class_code, st.matric, st.nickname, st.full_name, sb.submitted_at, sb.mark, sb.status, sb.feedback
       FROM students st LEFT JOIN submissions sb ON sb.student_id = st.id AND sb.assignment_id = ${id}
-      WHERE st.active AND (${a.class_code}::text IS NULL OR st.class_code = ${a.class_code}) ORDER BY st.class_code, st.nickname`;
+      JOIN assignments a ON a.id = ${id}
+      WHERE st.active AND (${db().unsafe(REACH_SQL("a", "st"))} OR sb.id IS NOT NULL) ORDER BY st.class_code, st.nickname`;
     out = [["KELAS", "NO MATRIK", "NICKNAME", "NAMA", "SUBMITTED", `MARK /${Number(a.max_mark)}`, "STATUS", "FEEDBACK"],
       ...r.map((x) => [x.class_code, x.matric, x.nickname, x.full_name, x.submitted_at?.toISOString?.() ?? "", x.mark, x.status ?? "missing", x.feedback])];
     name = `task_${id}`;
   } else if (type === "gradebook") {
     const cat = asCategory(p.get("cat")) === "assessment" ? "assessment" : "task";
     const tasks = (await itemsOf(cat)).filter((t) => !t.class_code || t.class_code === cls);
-    const st = await db()`SELECT id, matric, nickname, full_name FROM students WHERE active AND class_code = ${cls} ORDER BY nickname`;
+    const st = await db()`SELECT id, matric, nickname, full_name, class_code, pka, zone1, zone2, zone3 FROM students WHERE active AND class_code = ${cls} ORDER BY nickname`;
     const marks = await markedRows(false, cat);
     const m = new Map(marks.map((x) => [`${x.student_id}:${x.item}`, isPoints(x) ? fmtPoints(x.mark, x.label) : x.mark]));
     out = [["NO MATRIK", "NICKNAME", "NAMA", ...tasks.map((t) => `${t.title} (/${Number(t.max_mark)})`)],
-      ...st.map((x) => [x.matric, x.nickname, x.full_name, ...tasks.map((t) => m.get(`${x.id}:${t.item}`) ?? "")])];
+      ...st.map((x) => [x.matric, x.nickname, x.full_name, ...tasks.map((t) => m.get(`${x.id}:${t.item}`) ?? (t.mode === "app" && !reaches(t, x) ? "n/a" : ""))])];
     name = `gradebook_${cat}_${cls}`;
   } else if (type === "leaderboard") {
     const cat = asCategory(p.get("cat"));

@@ -1,3 +1,4 @@
+import { REACH_SQL } from "./target";
 import { db } from "./db";
 import { markedRows } from "./analysis";
 import { cpBoard } from "./cp";
@@ -103,7 +104,7 @@ async function taskCounts() {
       count(sb.id) FILTER (WHERE sb.submitted_at > a.due_at)::int AS late,
       count(*) FILTER (WHERE sb.id IS NULL AND a.due_at + CASE WHEN a.cp_rules = 2 THEN interval '30 minutes' ELSE interval '1 day' END < now())::int AS missing
     FROM students s
-    JOIN assignments a ON a.published AND a.category = 'task' AND (a.class_code IS NULL OR a.class_code = s.class_code)
+    JOIN assignments a ON a.published AND a.category = 'task' AND ${db().unsafe(REACH_SQL("a", "s"))}
     LEFT JOIN submissions sb ON sb.assignment_id = a.id AND sb.student_id = s.id
     GROUP BY s.id`;
   return new Map((rows as any[]).map((r) => [r.student_id, r]));

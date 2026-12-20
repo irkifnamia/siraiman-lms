@@ -3,6 +3,7 @@ import { ChevronRight, Plus, EyeOff, ShieldCheck } from "lucide-react";
 import { db } from "@/lib/db";
 import { fmtDate, relDue } from "@/lib/format";
 import { Badge, Empty, KindIcon, PageHeader } from "@/components/ui";
+import { REACH_SQL, targetLabel } from "@/lib/target";
 
 export default async function Assignments() {
   const rows = await db()`
@@ -10,7 +11,7 @@ export default async function Assignments() {
       (SELECT count(*) FROM submissions WHERE assignment_id=a.id AND file_url IS NOT NULL)::int subs,
       (SELECT count(*) FROM submissions WHERE assignment_id=a.id AND status='submitted')::int pending,
       (SELECT count(*) FROM submissions WHERE assignment_id=a.id AND status='returned')::int returned,
-      (SELECT count(*) FROM students WHERE active AND (a.class_code IS NULL OR class_code=a.class_code))::int total
+      (SELECT count(*) FROM students s WHERE s.active AND ${db().unsafe(REACH_SQL("a", "s"))})::int total
     FROM assignments a WHERE a.category = 'task' ORDER BY a.due_at DESC NULLS FIRST, a.id DESC`;
 
   return (
@@ -27,7 +28,7 @@ export default async function Assignments() {
                   {!a.published && <EyeOff size={13} className="text-slate-400" />}{a.protected && <ShieldCheck size={13} className="text-brand-600 shrink-0" />}<span className="truncate">{a.title}</span>
                 </div>
                 <div className="text-[11.5px] text-slate-500">
-                  {a.kind} · {a.class_code || "All classes"} · {a.due_at ? `${fmtDate(a.due_at, true)} (${relDue(a.due_at)})` : "No due date"}
+                  {a.kind} · {targetLabel(a)} · {a.due_at ? `${fmtDate(a.due_at, true)} (${relDue(a.due_at)})` : "No due date"}
                 </div>
               </div>
               <div className="text-right shrink-0">

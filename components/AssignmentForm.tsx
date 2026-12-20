@@ -1,15 +1,21 @@
 "use client";
 import { safe } from "@/lib/safeAction";
 import { keep } from "@/lib/keepForm";
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { saveAssignment } from "@/app/actions/admin";
 import { toLocalInput } from "@/lib/format";
 import { ASSESSMENT_KINDS, TASK_KINDS } from "@/lib/work";
+import { TAGS } from "@/lib/tags";
+import { TARGET_TAGS, targetCol } from "@/lib/target";
 
-/** Tasks and assessments run in the app share this form; category picks which list the item belongs to. */
+/**
+ * Tasks and assessments run in the app share this form. The category is fixed by where it was opened
+ * (Tasks → New task, Assessments → New → Runs in the app) and can't be switched here.
+ * Tasks can also target zones and PKA (lib/target.ts); assessments go to the whole class.
+ */
 export function AssignmentForm({ a, classes, canUpload, category: cat0 = "task" }: { a?: any; classes: string[]; canUpload: boolean; category?: string }) {
   const [state, action, pending] = useActionState(safe(saveAssignment), null as any);
-  const [cat, setCat] = useState<string>(a?.category ?? cat0);
+  const cat: string = a?.category ?? cat0;
   const base = cat === "assessment" ? ASSESSMENT_KINDS : TASK_KINDS;
   const kinds = a?.kind && !base.includes(a.kind) ? [a.kind, ...base] : base;
   const noun = cat === "assessment" ? "assessment" : "task";
@@ -18,22 +24,11 @@ export function AssignmentForm({ a, classes, canUpload, category: cat0 = "task" 
   return (
     <form onSubmit={keep(action)} className="space-y-3">
       {a && <input type="hidden" name="id" value={a.id} />}
-      <div>
-        <span className="label">Category</span>
-        <input type="hidden" name="category" value={cat} />
-        <div className="grid grid-cols-2 gap-2">
-          {[["task", "Task", "Tutorial, quiz, assignment"], ["assessment", "Assessment", "AMAT, UPS, PSPM… run in the app"]].map(([k, l, h]) => (
-            <button key={k} type="button" onClick={() => setCat(k)}
-              className={`rounded-xl border px-3 py-2 text-left ${cat === k ? "border-brand-500 bg-brand-50 ring-1 ring-brand-500" : "border-slate-200 bg-white"}`}>
-              <span className="block text-[13px] font-semibold">{l}</span><span className="block text-[11px] text-slate-500">{h}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      <input type="hidden" name="category" value={cat} />
       <label className="block"><span className="label">Title</span><input name="title" required defaultValue={a?.title ?? ""} placeholder={cat === "assessment" ? "UPS 1 – Chapters 1 & 2" : "Tutorial 3 – Limits & Continuity"} className="input" /></label>
       <div className="grid grid-cols-2 gap-3">
         <label className="block"><span className="label">Type</span>
-          <select key={cat} name="kind" defaultValue={a?.kind ?? kinds[0]} className="input">
+          <select name="kind" defaultValue={a?.kind ?? kinds[0]} className="input">
             {kinds.map((k) => <option key={k}>{k}</option>)}
           </select>
         </label>
@@ -42,6 +37,14 @@ export function AssignmentForm({ a, classes, canUpload, category: cat0 = "task" 
             <option value="">All classes</option>{classes.map((c) => <option key={c}>{c}</option>)}
           </select>
         </label>
+        {cat === "task" && TARGET_TAGS.map((f) => (
+          <label key={f} className="block"><span className="label">{TAGS[f].label}</span>
+            <select name={targetCol(f)} defaultValue={a?.[targetCol(f)] ?? ""} className="input">
+              <option value="">Any</option>{TAGS[f].options.map((o) => <option key={o}>{o}</option>)}
+            </select>
+          </label>
+        ))}
+        {cat === "task" && <p className="col-span-2 -mt-1 text-[11.5px] text-slate-500">Leave Zone and PKA on Any to send the task to the whole class. Set one or more to send it only to students with those tags (set on Student database). Students with no tag set are left out of a filtered task.</p>}
         <label className="block"><span className="label">Due (MYT)</span><input name="due_at" type="datetime-local" defaultValue={toLocalInput(a?.due_at)} className="input" /></label>
         <label className="block"><span className="label">Full mark</span><input name="max_mark" type="number" step="0.5" min="1" defaultValue={a ? Number(a.max_mark) : 100} className="input" /></label>
         {cat === "assessment" && <label className="block"><span className="label">Weight % (optional)</span><input name="weight" type="number" step="0.5" min="0" max="100" defaultValue={a?.weight != null ? Number(a.weight) : ""} placeholder="e.g. 10" className="input" /></label>}

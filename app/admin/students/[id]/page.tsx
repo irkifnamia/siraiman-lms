@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Database, Eye, KeyRound, Power, Trash2 } from "lucide-react";
+import { REACH_SQL } from "@/lib/target";
 import { db, getClasses } from "@/lib/db";
 import { fmtDate, pct, titleCase } from "@/lib/format";
 import { Badge, Card, PageHeader, Section, Stat, statusOf } from "@/components/ui";
@@ -29,8 +30,8 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
   if (!s) notFound();
   const [all, keyin, results] = await Promise.all([
     db()`SELECT a.id, a.title, a.kind, a.due_at, a.max_mark, a.category, sb.status, sb.mark, sb.submitted_at
-         FROM assignments a LEFT JOIN submissions sb ON sb.assignment_id=a.id AND sb.student_id=${s.id}
-         WHERE a.published AND (a.class_code IS NULL OR a.class_code=${s.class_code}) ORDER BY a.due_at NULLS LAST`,
+         FROM assignments a JOIN students st ON st.id = ${s.id} LEFT JOIN submissions sb ON sb.assignment_id=a.id AND sb.student_id=${s.id}
+         WHERE a.published AND (${db().unsafe(REACH_SQL("a", "st"))} OR sb.id IS NOT NULL) ORDER BY a.due_at NULLS LAST`,
     db()`SELECT a.id, a.title, a.kind, a.held_on, a.max_mark, a.scale, m.mark, m.label FROM assessments a
          LEFT JOIN assessment_marks m ON m.assessment_id = a.id AND m.student_id = ${s.id}
          WHERE a.class_code IS NULL OR a.class_code = ${s.class_code} ORDER BY a.held_on NULLS LAST, a.id`,

@@ -1,18 +1,20 @@
 import { db } from "./db";
+import { REACH_SQL } from "./target";
 
 export async function studentById(id: number) {
   const r = await db()`SELECT * FROM students WHERE id = ${id}`;
   return r[0];
 }
 
-/** Assignments visible to a class, with the student's submission joined. */
+/** Tasks and assessments that reach this student (class + zone/PKA targeting), with the student's submission joined. */
 export async function tasksForStudent(sid: number, cls: string) {
   return db()`
     SELECT a.*, s.id AS sub_id, s.status AS sub_status, s.submitted_at, s.mark, s.feedback, s.returned_at
     FROM assignments a
+    JOIN students st ON st.id = ${sid}
     LEFT JOIN submissions s ON s.assignment_id = a.id AND s.student_id = ${sid}
       AND (s.file_url IS NOT NULL OR s.status = 'returned')
-    WHERE a.published AND (a.class_code IS NULL OR a.class_code = ${cls})
+    WHERE a.published AND ${db().unsafe(REACH_SQL("a", "st"))}
     ORDER BY a.due_at NULLS LAST, a.id DESC`;
 }
 

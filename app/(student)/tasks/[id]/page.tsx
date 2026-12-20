@@ -9,12 +9,13 @@ import { fmtDate, pct, relDue } from "@/lib/format";
 import { Badge, Card, statusOf } from "@/components/ui";
 import { SubmitForm } from "@/components/SubmitForm";
 import { CP, CP2, closesAt } from "@/lib/cp";
+import { REACH_SQL } from "@/lib/target";
 
 export default async function TaskDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const s = await requireStudent();
   const [ar, sr, canUpload] = await Promise.all([
-    db()`SELECT * FROM assignments WHERE id = ${Number(id)} AND published AND (class_code IS NULL OR class_code = ${s.cls})`,
+    db()`SELECT a.* FROM assignments a JOIN students st ON st.id = ${s.sid} WHERE a.id = ${Number(id)} AND a.published AND ${db().unsafe(REACH_SQL("a", "st"))}`,
     db()`SELECT * FROM submissions WHERE assignment_id = ${Number(id)} AND student_id = ${s.sid} AND (file_url IS NOT NULL OR status = 'returned')`,
     driveConnected(),
   ]);

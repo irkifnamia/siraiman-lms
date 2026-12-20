@@ -85,6 +85,11 @@ ALTER TABLE assignments ADD COLUMN IF NOT EXISTS weight NUMERIC;                
 -- CP rules for task submissions (lib/cp.ts). 2 = closes 30 min after the deadline, late -20, none -50 (Mini Task 2 on, default).
 -- 1 = old rules: never closes, late within 1 day -20, none or more than 1 day late -30. Existing tasks were set to 1 when this was added.
 ALTER TABLE assignments ADD COLUMN IF NOT EXISTS cp_rules SMALLINT NOT NULL DEFAULT 2;
+-- Task targeting (lib/target.ts): a task can also go only to students with a given zone or PKA (NULL = any).
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS target_pka TEXT;
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS target_zone1 TEXT;
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS target_zone2 TEXT;
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS target_zone3 TEXT;
 
 CREATE TABLE IF NOT EXISTS submissions (
   id SERIAL PRIMARY KEY,

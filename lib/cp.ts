@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { BRAND } from "@/lib/brand";
+import { REACH_SQL } from "./target";
 
 /** Class point rules. */
 export const CP = { none: -30, late: -20, early: 20, earlyN: 5, request: 10 };
@@ -31,12 +32,13 @@ export const SUB_STATUS: Record<string, { label: string; pts: number }> = {
  * Tasks, rules 2 (cp_rules = 2): submission closes 30 min after the deadline; late (within those 30 min) -20; not submitted -50
  * (a submission after closing, e.g. one recorded later, counts as not submitted).
  * Tasks, rules 1 (older tasks): late (up to 1 day after the deadline) -20; not submitted, or more than 1 day late, -30.
- * Both: first 5 on-time submissions in each class +20. A resubmission moves the student's time, so turns recalculate.
+ * Only students a task reaches (its class and any zone/PKA filters, lib/target.ts) get these lines.
+ * Both: first 5 on-time submissions in each class +20 (counted among the students the task reaches). A resubmission moves the student's time, so turns recalculate.
  * Assessments run in the app follow the task rules (cat = 'assessment', src stays 'task' so cp_adjust keys don't change).
  * Assessments run outside the app: the lecturer sets each student's submission (First 5 +20 / Late -20 / Not submitted -50) on the mark sheet.
  */
 const AUTO = `
-  WITH t AS (SELECT id, title, due_at, class_code, category, cp_rules,
+  WITH t AS (SELECT id, title, due_at, class_code, target_pka, target_zone1, target_zone2, target_zone3, category, cp_rules,
       CASE WHEN cp_rules = 2 THEN interval '${CP2.closeMin} minutes' ELSE interval '1 day' END AS grace,
       CASE WHEN cp_rules = 2 THEN ${CP2.none} ELSE ${CP.none} END AS none_pts
     FROM assignments WHERE published),
@@ -44,7 +46,7 @@ const AUTO = `
     SELECT s.id AS student_id, s.class_code, t.id AS item_id, t.title, t.due_at, t.category, t.cp_rules, t.grace, t.none_pts, sb.submitted_at,
       CASE WHEN sb.id IS NOT NULL AND (t.due_at IS NULL OR sb.submitted_at <= t.due_at)
         THEN row_number() OVER (PARTITION BY t.id, s.class_code, (sb.id IS NOT NULL AND (t.due_at IS NULL OR sb.submitted_at <= t.due_at)) ORDER BY sb.submitted_at) END AS turn
-    FROM students s JOIN t ON t.class_code IS NULL OR t.class_code = s.class_code
+    FROM students s JOIN t ON ${REACH_SQL("t", "s")}
     LEFT JOIN submissions sb ON sb.assignment_id = t.id AND sb.student_id = s.id
     WHERE s.active),
   task AS (

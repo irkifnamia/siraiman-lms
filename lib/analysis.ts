@@ -46,7 +46,7 @@ export function leaderboard(rows: any[], { cls, item }: Scope) {
 
 /** Items (columns) for a category: tasks, or in-app + key-in assessments. */
 export async function itemsOf(category: "task" | "assessment") {
-  const app = await db()`SELECT 't' || id AS item, 'app' AS mode, 'mark' AS scale, id, title, kind, class_code, max_mark::float AS max_mark, published, coalesce(due_at::date, created_at::date) AS on_date
+  const app = await db()`SELECT 't' || id AS item, 'app' AS mode, 'mark' AS scale, id, title, kind, class_code, target_pka, target_zone1, target_zone2, target_zone3, max_mark::float AS max_mark, published, coalesce(due_at::date, created_at::date) AS on_date
     FROM assignments WHERE category = ${category} ORDER BY due_at NULLS LAST, id`;
   if (category === "task") return app;
   const keyin = await db()`SELECT 'a' || id AS item, 'keyin' AS mode, scale, id, title, kind, class_code, max_mark::float AS max_mark, published, coalesce(held_on, created_at::date) AS on_date

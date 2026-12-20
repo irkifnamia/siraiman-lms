@@ -3,6 +3,7 @@ import { db } from "./db";
 import { driveConnected, uploadSubmission } from "./drive";
 import { CP2, CLOSE_SQL } from "./cp";
 import { fmtDate } from "./format";
+import { REACH_SQL } from "./target";
 
 /** Core of a student submission, shared by the server action and /api/submit. */
 export async function submitWork(s: { sid: number; cls?: string }, fd: FormData): Promise<{ ok?: string; error?: string }> {
@@ -11,8 +12,9 @@ export async function submitWork(s: { sid: number; cls?: string }, fd: FormData)
   const link = String(fd.get("link") || "").trim();
   const file = fd.get("file") as File | null;
 
-  const a = (await db().query(`SELECT *, ${CLOSE_SQL()} AS closes_at, (${CLOSE_SQL()} <= now()) AS closed
-    FROM assignments WHERE id = $1 AND published AND (class_code IS NULL OR class_code = $2)`, [aid, s.cls ?? null]))[0];
+  // Only a task that reaches this student (class + zone/PKA targeting) takes their submission.
+  const a = (await db().query(`SELECT a.*, ${CLOSE_SQL("a.")} AS closes_at, (${CLOSE_SQL("a.")} <= now()) AS closed
+    FROM assignments a JOIN students st ON st.id = $2 WHERE a.id = $1 AND a.published AND ${REACH_SQL("a", "st")}`, [aid, s.sid]))[0];
   if (!a) return { error: "Task not found." };
   // Tasks on rules 2 stop taking submissions (and resubmissions) 30 minutes after the deadline.
   if (a.closed) return { error: `Submission closed at ${fmtDate(a.closes_at, true)} (${CP2.closeMin} minutes after the deadline).` };

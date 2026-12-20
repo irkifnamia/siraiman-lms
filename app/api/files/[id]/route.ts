@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession, isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { streamFromDrive } from "@/lib/drive";
+import { REACH_SQL } from "@/lib/target";
 
 /** Streams a private Drive file to the lecturer, or to the student who owns it / class it's shared with. */
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -14,7 +15,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     const ok = await db()`
       SELECT 1 FROM submissions WHERE file_url = ${ref} AND student_id = ${s.sid}
       UNION ALL SELECT 1 FROM submissions WHERE marked_file_url = ${ref} AND student_id = ${s.sid} AND status = 'returned'
-      UNION ALL SELECT 1 FROM assignments WHERE attachment_url = ${ref} AND published AND NOT protected AND (class_code IS NULL OR class_code = ${s.cls})
+      UNION ALL SELECT 1 FROM assignments a JOIN students st ON st.id = ${s.sid} WHERE a.attachment_url = ${ref} AND a.published AND NOT a.protected AND ${db().unsafe(REACH_SQL("a", "st"))}
       UNION ALL SELECT 1 FROM absence_notes WHERE file_url = ${ref} AND student_id = ${s.sid}
       UNION ALL SELECT 1 FROM resources WHERE url = ${ref} AND (class_code IS NULL OR class_code = ${s.cls})
       LIMIT 1`;

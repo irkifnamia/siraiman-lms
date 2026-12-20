@@ -11,6 +11,7 @@ import { ConfirmButton } from "@/components/Confirm";
 import { deleteAssignment, returnAllMarked } from "@/app/actions/admin";
 import { AiMarkButton } from "@/components/AiMarkButton";
 import { aiConfigured } from "@/lib/aiMark";
+import { REACH_SQL, targetLabel, targetTags } from "@/lib/target";
 
 export default async function AssignmentDetail({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string; f?: string; class?: string; cat?: string }>;
@@ -39,7 +40,7 @@ export default async function AssignmentDetail({ params, searchParams }: {
       FROM students st
       JOIN assignments a ON a.id = ${aid}
       LEFT JOIN submissions sb ON sb.student_id = st.id AND sb.assignment_id = a.id
-      WHERE st.active AND (a.class_code IS NULL OR st.class_code = a.class_code)
+      WHERE st.active AND (${db().unsafe(REACH_SQL("a", "st"))} OR sb.id IS NOT NULL)
       ORDER BY st.class_code, st.nickname`,
   ]);
   const a = ar[0];
@@ -65,7 +66,7 @@ export default async function AssignmentDetail({ params, searchParams }: {
     <>
       <BackTo cat={a.category} />
       <PageHeader title={a.title}
-        sub={<>{a.category === "assessment" && <><Badge tone="teal">Assessment</Badge>{" "}</>}{a.kind}{a.weight != null && ` · ${Number(a.weight)}%`} · {a.class_code || "All classes"} · {a.due_at ? `${fmtDate(a.due_at, true)} · ${relDue(a.due_at)}` : "No due date"} {Number(a.cp_rules) === 2 ? <Badge tone="rose">closes 30 min after due</Badge> : <Badge>old CP rules</Badge>} {!a.published && <Badge>hidden</Badge>} {a.protected && <Badge tone="teal">protected</Badge>}</>}
+        sub={<>{a.category === "assessment" && <><Badge tone="teal">Assessment</Badge>{" "}</>}{a.kind}{a.weight != null && ` · ${Number(a.weight)}%`} · {targetLabel(a)} · {a.due_at ? `${fmtDate(a.due_at, true)} · ${relDue(a.due_at)}` : "No due date"} {Number(a.cp_rules) === 2 ? <Badge tone="rose">closes 30 min after due</Badge> : <Badge>old CP rules</Badge>} {!a.published && <Badge>hidden</Badge>} {a.protected && <Badge tone="teal">protected</Badge>}</>}
         action={<Link href={edit ? `/admin/assignments/${a.id}` : `?edit=1`} className="btn-outline">{edit ? "Close" : "Edit"}</Link>} />
 
       {edit ? (
@@ -86,6 +87,11 @@ export default async function AssignmentDetail({ params, searchParams }: {
         </Card>
       )}
 
+      {targetTags(a).length > 0 && (
+        <p className="mb-3 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-[12.5px] text-brand-800">
+          Only for students in {a.class_code || "any class"} with {targetTags(a).map(([l, v]) => `${l} ${v}`).join(" and ")} ({rows.length} {rows.length === 1 ? "student" : "students"}). Others don't see it and get no CP for it. Change a student's tags on Student database.
+        </p>
+      )}
       <div className="grid grid-cols-4 gap-2.5 mb-5">
         <Stat label="Submitted" value={`${subs.length}/${rows.length}`} />
         <Stat label="To mark" value={toMark.length} />

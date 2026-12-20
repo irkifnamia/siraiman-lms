@@ -7,7 +7,8 @@ import { gradeOf } from "@/lib/stats";
 import { driveConnected, folderIdFrom, uploadToDrive } from "@/lib/drive";
 import { fromLocalInput } from "@/lib/format";
 import { BRAND } from "@/lib/brand";
-import { TAGS } from "@/lib/tags";
+import { TAGS, type TagField } from "@/lib/tags";
+import { targetCol } from "@/lib/target";
 
 const str = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
@@ -96,12 +97,16 @@ export async function saveAssignment(_: any, fd: FormData) {
     description: str(fd, "description"), kind: str(fd, "kind") || (category === "assessment" ? "Test" : "Tutorial"), cls: str(fd, "class_code"),
     due: fromLocalInput(str(fd, "due_at")), max: num(fd, "max_mark") ?? 100, published: fd.get("published") === "on", prot: fd.get("protected") === "on",
   };
+  // Zone / PKA targeting is for tasks only; a value not in the option list is ignored (Any).
+  const tg = (f: TagField) => { const x = category === "task" ? str(fd, targetCol(f)) : null; return x && TAGS[f].options.includes(x) ? x : null; };
+  const t = { pka: tg("pka"), z1: tg("zone1"), z2: tg("zone2"), z3: tg("zone3") };
   let aid = id;
   if (id) {
-    await db()`UPDATE assignments SET title=${title}, description=${v.description}, kind=${v.kind}, class_code=${v.cls}, due_at=${v.due}, max_mark=${v.max}, attachment_url=${att}, scheme_url=${scheme}, published=${v.published}, protected=${v.prot}, category=${category}, weight=${weight} WHERE id=${id}`;
+    await db()`UPDATE assignments SET title=${title}, description=${v.description}, kind=${v.kind}, class_code=${v.cls}, due_at=${v.due}, max_mark=${v.max}, attachment_url=${att}, scheme_url=${scheme}, published=${v.published}, protected=${v.prot}, category=${category}, weight=${weight},
+      target_pka=${t.pka}, target_zone1=${t.z1}, target_zone2=${t.z2}, target_zone3=${t.z3} WHERE id=${id}`;
   } else {
-    const r = await db()`INSERT INTO assignments(title, description, kind, class_code, due_at, max_mark, attachment_url, scheme_url, published, protected, category, weight)
-      VALUES (${title}, ${v.description}, ${v.kind}, ${v.cls}, ${v.due}, ${v.max}, ${att}, ${scheme}, ${v.published}, ${v.prot}, ${category}, ${weight}) RETURNING id`;
+    const r = await db()`INSERT INTO assignments(title, description, kind, class_code, due_at, max_mark, attachment_url, scheme_url, published, protected, category, weight, target_pka, target_zone1, target_zone2, target_zone3)
+      VALUES (${title}, ${v.description}, ${v.kind}, ${v.cls}, ${v.due}, ${v.max}, ${att}, ${scheme}, ${v.published}, ${v.prot}, ${category}, ${weight}, ${t.pka}, ${t.z1}, ${t.z2}, ${t.z3}) RETURNING id`;
     aid = r[0].id;
   }
   revalidatePath("/admin/assignments");
