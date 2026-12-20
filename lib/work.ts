@@ -1,5 +1,5 @@
 // Student work comes in three categories: Assessment, Task and CP (class points).
-// - Task: tutorials, quizzes, assignments done in the app (assignments.category = 'task').
+// - Task: mini tasks, zone tasks, ole-ole and others done in the app (assignments.category = 'task').
 // - Assessment: AMAT, UPS, PSPM and the like. Each one runs in one of two ways:
 //     "app"   = in the app like a task (assignments.category = 'assessment': submission, scheme, marking, return);
 //     "keyin" = outside the app, the lecturer only keys in the marks (assessments + assessment_marks tables).
@@ -13,7 +13,8 @@ export const CATEGORIES: { key: Category; label: string; short: string }[] = [
 export const asCategory = (v: string | null | undefined, fallback: Category = "task"): Category =>
   v === "assessment" || v === "task" || v === "cp" ? v : fallback;
 
-export const TASK_KINDS = ["Tutorial", "Quiz", "Assignment", "Project", "Test"];
+/** Task types (assignments.kind for category task). His list, 20 Dec 2026. The first is the default for a new task. */
+export const TASK_KINDS = ["Mini Task", "Zone Task", "Ole-ole", "Others"];
 export const ASSESSMENT_KINDS = ["AMAT", "UPS", "PSPM", "Individual assignment", "Group assignment", "Test", "Quiz", "Presentation", "Lab / practical", "Project", "Other"];
 
 /** Item keys used by leaderboards: "t<id>" = a row in assignments, "a<id>" = a key-in assessment. */

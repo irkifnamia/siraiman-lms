@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ClipboardList, FileText, FolderKanban, Zap, Inbox } from "lucide-react";
+import { BookOpen, ClipboardList, FileText, FolderKanban, Zap, Inbox, Target, Gift, Shapes } from "lucide-react";
 import type { ReactNode } from "react";
 
 export function PageHeader({ title, sub, action }: { title: string; sub?: ReactNode; action?: ReactNode }) {
@@ -112,6 +112,10 @@ export function Ring({ value, size = 64, stroke = 6, label, track = "rgba(255,25
 }
 
 const KIND: Record<string, { I: any; c: string }> = {
+  "Mini Task": { I: BookOpen, c: "bg-brand-50 text-brand-700" },
+  "Zone Task": { I: Target, c: "bg-rose-50 text-rose-700" },
+  "Ole-ole": { I: Gift, c: "bg-amber-50 text-amber-700" },
+  Others: { I: Shapes, c: "bg-slate-100 text-slate-600" },
   Tutorial: { I: BookOpen, c: "bg-brand-50 text-brand-700" },
   Quiz: { I: Zap, c: "bg-amber-50 text-amber-700" },
   Test: { I: FileText, c: "bg-sky-50 text-sky-700" },

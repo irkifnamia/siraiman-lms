@@ -25,7 +25,7 @@ export function AssignmentForm({ a, classes, canUpload, category: cat0 = "task" 
     <form onSubmit={keep(action)} className="space-y-3">
       {a && <input type="hidden" name="id" value={a.id} />}
       <input type="hidden" name="category" value={cat} />
-      <label className="block"><span className="label">Title</span><input name="title" required defaultValue={a?.title ?? ""} placeholder={cat === "assessment" ? "UPS 1 – Chapters 1 & 2" : "Tutorial 3 – Limits & Continuity"} className="input" /></label>
+      <label className="block"><span className="label">Title</span><input name="title" required defaultValue={a?.title ?? ""} placeholder={cat === "assessment" ? "UPS 1 – Chapters 1 & 2" : "Mini Task 3 – Limits & Continuity"} className="input" /></label>
       <div className="grid grid-cols-2 gap-3">
         <label className="block"><span className="label">Type</span>
           <select name="kind" defaultValue={a?.kind ?? kinds[0]} className="input">

@@ -37,7 +37,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <PageHeader title="Tasks" sub={cat === "assessment" ? "Assessments you submit in the app" : "Tutorials, quizzes and assignments"} />
+      <PageHeader title="Tasks" sub={cat === "assessment" ? "Assessments you submit in the app" : "Mini tasks, zone tasks, ole-ole and others"} />
       <div className="grid grid-cols-2 gap-1 p-1 mb-4 rounded-xl bg-slate-100">
         {[["assessment", "Assessments", nAssess], ["task", "Tasks", nTask]].map(([k, l, n]) => (
           <Link key={k} href={`/tasks?cat=${k}`} className={`h-9 rounded-lg grid place-items-center text-[13px] font-semibold ${cat === k ? "bg-white text-brand-700 shadow-sm" : "text-slate-500"}`}>
