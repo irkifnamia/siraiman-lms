@@ -404,3 +404,8 @@ CREATE TABLE IF NOT EXISTS task_extensions (
 -- Submitted by the lecturer for a student: submitted_by = 'admin' and cp_points = the CP he chose (0 = none), replacing the automatic line.
 ALTER TABLE submissions ADD COLUMN IF NOT EXISTS cp_points INT;
 ALTER TABLE submissions ADD COLUMN IF NOT EXISTS submitted_by TEXT;
+
+-- Several attachments per task / in-app assessment (20 Dec 2026): [{ref, name}]; attachment_url keeps the first ref (lib/attachments.ts).
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS attachments JSONB NOT NULL DEFAULT '[]'::jsonb;
+UPDATE assignments SET attachments = jsonb_build_array(jsonb_build_object('ref', attachment_url, 'name', 'Attachment'))
+  WHERE attachment_url IS NOT NULL AND attachments = '[]'::jsonb;

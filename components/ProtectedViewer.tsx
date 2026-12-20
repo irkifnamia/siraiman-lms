@@ -6,7 +6,7 @@ import { Loader2, ShieldCheck } from "lucide-react";
  * View-only document viewer for protected tasks: pages are drawn onto canvases with a
  * watermark baked in, there is no file link, and save/long-press/drag are blocked.
  */
-export function ProtectedViewer({ aid, mark }: { aid: number; mark: string }) {
+export function ProtectedViewer({ aid, mark, i = 0 }: { aid: number; mark: string; i?: number }) {
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<{ loading: boolean; pages: number; error?: string }>({ loading: true, pages: 0 });
 
@@ -38,7 +38,7 @@ export function ProtectedViewer({ aid, mark }: { aid: number; mark: string }) {
     };
     (async () => {
       try {
-        const res = await fetch(`/api/protected/${aid}`, { cache: "no-store" });
+        const res = await fetch(`/api/protected/${aid}?i=${i}`, { cache: "no-store" });
         if (!res.ok) throw new Error((await res.text()) || `Couldn't open the document (${res.status}).`);
         const type = res.headers.get("content-type") || "";
         const data = await res.arrayBuffer();
@@ -73,7 +73,7 @@ export function ProtectedViewer({ aid, mark }: { aid: number; mark: string }) {
       }
     })();
     return () => { dead = true; };
-  }, [aid, mark]);
+  }, [aid, mark, i]);
 
   const block = (e: React.SyntheticEvent) => e.preventDefault();
   return (

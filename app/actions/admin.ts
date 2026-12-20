@@ -10,6 +10,7 @@ import { BRAND } from "@/lib/brand";
 import { TAGS, type TagField } from "@/lib/tags";
 import { targetCol } from "@/lib/target";
 import { ASSESSMENT_KINDS, TASK_KINDS } from "@/lib/work";
+import { attachmentsOf, type Att } from "@/lib/attachments";
 
 const str = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
@@ -78,9 +79,18 @@ export async function saveAssignment(_: any, fd: FormData) {
   const id = num(fd, "id");
   const title = str(fd, "title");
   if (!title) return { error: "Title is required." };
-  let att: string | null;
+  // Several attachments: the ones kept (minus any ticked Remove), then new uploads, then pasted links (one per line).
+  let atts: Att[];
   try {
-    att = (await fileOrUrl(fd, "attachment", "Task attachments")) ?? (str(fd, "attachment_keep")?.startsWith("drive:") ? str(fd, "attachment_keep") : null);
+    let kept: Att[] = [];
+    try { kept = attachmentsOf({ attachments: JSON.parse(str(fd, "attachments_keep") || "[]") }); } catch { kept = []; }
+    const drop = new Set(fd.getAll("attachment_remove").map(String));
+    atts = kept.filter((_, i) => !drop.has(String(i)));
+    const files = (fd.getAll("attachment_files") as File[]).filter((f) => f && typeof f !== "string" && f.size > 0);
+    if (files.length && !(await driveConnected())) return { error: "Connect Google Drive in Settings to upload files." };
+    for (const f of files) atts.push({ ref: `drive:${await uploadToDrive(f, f.name, "Task attachments")}`, name: f.name });
+    const links = (str(fd, "attachment_links") || "").split(/\s*\n\s*/).map((x) => x.trim()).filter((x) => /^https?:\/\//i.test(x));
+    links.forEach((u, i) => atts.push({ ref: u, name: links.length > 1 ? `Link ${i + 1}` : "Link" }));
   } catch (e: any) {
     return { error: e.message };
   }
@@ -101,13 +111,15 @@ export async function saveAssignment(_: any, fd: FormData) {
   // Zone / PKA targeting is for tasks only; a value not in the option list is ignored (Any).
   const tg = (f: TagField) => { const x = category === "task" ? str(fd, targetCol(f)) : null; return x && TAGS[f].options.includes(x) ? x : null; };
   const t = { pka: tg("pka"), z1: tg("zone1"), z2: tg("zone2"), z3: tg("zone3") };
+  const att = atts[0]?.ref ?? null;
+  const attJson = JSON.stringify(atts);
   let aid = id;
   if (id) {
-    await db()`UPDATE assignments SET title=${title}, description=${v.description}, kind=${v.kind}, class_code=${v.cls}, due_at=${v.due}, max_mark=${v.max}, attachment_url=${att}, scheme_url=${scheme}, published=${v.published}, protected=${v.prot}, category=${category}, weight=${weight},
+    await db()`UPDATE assignments SET title=${title}, description=${v.description}, kind=${v.kind}, class_code=${v.cls}, due_at=${v.due}, max_mark=${v.max}, attachment_url=${att}, attachments=${attJson}::jsonb, scheme_url=${scheme}, published=${v.published}, protected=${v.prot}, category=${category}, weight=${weight},
       target_pka=${t.pka}, target_zone1=${t.z1}, target_zone2=${t.z2}, target_zone3=${t.z3} WHERE id=${id}`;
   } else {
-    const r = await db()`INSERT INTO assignments(title, description, kind, class_code, due_at, max_mark, attachment_url, scheme_url, published, protected, category, weight, target_pka, target_zone1, target_zone2, target_zone3)
-      VALUES (${title}, ${v.description}, ${v.kind}, ${v.cls}, ${v.due}, ${v.max}, ${att}, ${scheme}, ${v.published}, ${v.prot}, ${category}, ${weight}, ${t.pka}, ${t.z1}, ${t.z2}, ${t.z3}) RETURNING id`;
+    const r = await db()`INSERT INTO assignments(title, description, kind, class_code, due_at, max_mark, attachment_url, attachments, scheme_url, published, protected, category, weight, target_pka, target_zone1, target_zone2, target_zone3)
+      VALUES (${title}, ${v.description}, ${v.kind}, ${v.cls}, ${v.due}, ${v.max}, ${att}, ${attJson}::jsonb, ${scheme}, ${v.published}, ${v.prot}, ${category}, ${weight}, ${t.pka}, ${t.z1}, ${t.z2}, ${t.z3}) RETURNING id`;
     aid = r[0].id;
   }
   revalidatePath("/admin/assignments");

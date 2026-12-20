@@ -3,6 +3,7 @@ import { actingStudent, getSession, isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { accessToken } from "@/lib/drive";
 import { REACH_SQL } from "@/lib/target";
+import { attachmentsOf } from "@/lib/attachments";
 
 /** Drive file id from a stored ref ("drive:ID") or a pasted Google Drive / Docs link. */
 function driveId(ref: string): string | null {
@@ -15,13 +16,15 @@ function driveId(ref: string): string | null {
  * Attachment of a protected task, only for the in-app viewer: the task must reach the student (class + zone/PKA targeting).
  * Google Docs/Slides are exported as PDF. Never cached, never offered as a download.
  */
-export async function GET(_: Request, { params }: { params: Promise<{ aid: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ aid: string }> }) {
   const { aid } = await params;
   const sess = await getSession();
   if (!sess) return new NextResponse("Unauthorized", { status: 401 });
   const admin = sess.role === "admin" && (await isAdmin(sess));
-  const a = (await db()`SELECT attachment_url, class_code, published, protected FROM assignments WHERE id = ${Number(aid)}`)[0];
-  if (!a?.attachment_url) return new NextResponse("Not found", { status: 404 });
+  const a = (await db()`SELECT attachment_url, attachments, class_code, published, protected FROM assignments WHERE id = ${Number(aid)}`)[0];
+  // ?i= picks one of the task's attachments (0 = first).
+  const att = attachmentsOf(a)[Math.max(0, Number(new URL(req.url).searchParams.get("i")) || 0)];
+  if (!att) return new NextResponse("Not found", { status: 404 });
   if (!admin) {
     const viewer = await actingStudent();
     const ok = viewer && a.published
@@ -29,7 +32,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ aid: strin
       : false;
     if (!ok) return new NextResponse("Forbidden", { status: 403 });
   }
-  const id = driveId(a.attachment_url);
+  const id = driveId(att.ref);
   if (!id) return new NextResponse("This attachment is a link the app can't open. Ask Sir to upload the file.", { status: 422 });
   try {
     const tok = await accessToken();

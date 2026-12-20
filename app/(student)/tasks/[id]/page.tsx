@@ -5,6 +5,7 @@ import { ArrowLeft, ClipboardCheck, ExternalLink, FileText, MessageSquare } from
 import { requireStudent } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { withOwnDue } from "@/lib/queries";
+import { attachmentsOf } from "@/lib/attachments";
 import { driveConnected, fileHref } from "@/lib/drive";
 import { fmtDate, pct, relDue } from "@/lib/format";
 import { Badge, Card, statusOf } from "@/components/ui";
@@ -52,10 +53,20 @@ export default async function TaskDetail({ params }: { params: Promise<{ id: str
           <div><div className="text-slate-400">Full mark</div><div className="font-medium">{Number(a.max_mark)}</div></div>
         </div>
         {a.description && <p className="text-[13px] text-slate-600 mt-3 whitespace-pre-line">{a.description}</p>}
-        {a.attachment_url && (a.protected
-          ? <ProtectedViewer aid={a.id} mark={mark} />
-          : <a href={fileHref(a.attachment_url)!} target="_blank" className="btn-outline mt-3"><FileText size={15} /> Question / attachment</a>
-        )}
+        {a.protected
+          ? attachmentsOf(a).map((x, i, all) => (
+              <div key={i} className="mt-3">
+                {all.length > 1 && <div className="text-[12px] font-medium text-slate-600 mb-1">{x.name}</div>}
+                <ProtectedViewer aid={a.id} mark={mark} i={i} />
+              </div>
+            ))
+          : attachmentsOf(a).length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-3">
+                {attachmentsOf(a).map((x, i, all) => (
+                  <a key={i} href={fileHref(x.ref)!} target="_blank" className="btn-outline max-w-full"><FileText size={15} /><span className="truncate">{all.length > 1 ? x.name : "Question / attachment"}</span></a>
+                ))}
+              </div>
+            )}
       </Card>
 
       {(markBack || annotatedBack || schemeBack) && (

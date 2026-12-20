@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ReturnHead, ReturnProvider } from "@/components/ReturnPanel";
 import { retItem } from "@/lib/returnState";
 import { ReopenPanel } from "@/components/ReopenPanel";
+import { attachmentsOf } from "@/lib/attachments";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ClipboardCheck, Download, FileText, Trash2 } from "lucide-react";
 import { db, getClasses } from "@/lib/db";
@@ -91,11 +92,11 @@ export default async function AssignmentDetail({ params, searchParams }: {
             <ConfirmButton message={`Delete this ${a.category === "assessment" ? "assessment" : "task"} and all its submissions?`}><Trash2 size={14} /> Delete {a.category === "assessment" ? "assessment" : "task"}</ConfirmButton>
           </form>
         </Card>
-      ) : (a.description || a.attachment_url || a.scheme_url) && (
+      ) : (a.description || attachmentsOf(a).length > 0 || a.scheme_url) && (
         <Card className="p-4 mb-5">
           {a.description && <p className="text-[13px] text-slate-600 whitespace-pre-line">{a.description}</p>}
           <div className="flex flex-wrap gap-2">
-            {a.attachment_url && <a href={fileHref(a.attachment_url)!} target="_blank" className="btn-outline mt-3"><FileText size={15} /> Attachment</a>}
+            {attachmentsOf(a).map((x, i, all) => <a key={i} href={fileHref(x.ref)!} target="_blank" className="btn-outline mt-3 max-w-full"><FileText size={15} /><span className="truncate">{all.length > 1 ? x.name : "Attachment"}</span></a>)}
             {a.scheme_url && <a href={fileHref(a.scheme_url)!} target="_blank" className="btn-outline mt-3"><ClipboardCheck size={15} /> Marking scheme</a>}
           </div>
         </Card>

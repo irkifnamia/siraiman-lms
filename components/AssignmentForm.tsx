@@ -7,6 +7,7 @@ import { toLocalInput } from "@/lib/format";
 import { ASSESSMENT_KINDS, TASK_KINDS } from "@/lib/work";
 import { TAGS } from "@/lib/tags";
 import { TARGET_TAGS, targetCol } from "@/lib/target";
+import { attachmentsOf } from "@/lib/attachments";
 
 /**
  * Tasks and assessments run in the app share this form. The category is fixed by where it was opened
@@ -19,7 +20,7 @@ export function AssignmentForm({ a, classes, canUpload, category: cat0 = "task" 
   const base = cat === "assessment" ? ASSESSMENT_KINDS : TASK_KINDS;
   const kinds = a?.kind && !base.includes(a.kind) ? [a.kind, ...base] : base;
   const noun = cat === "assessment" ? "assessment" : "task";
-  const existing = a?.attachment_url ?? "";
+  const atts = attachmentsOf(a);
   const scheme = a?.scheme_url ?? "";
   return (
     <form onSubmit={keep(action)} className="space-y-3">
@@ -51,11 +52,22 @@ export function AssignmentForm({ a, classes, canUpload, category: cat0 = "task" 
       </div>
       <label className="block"><span className="label">Instructions</span><textarea name="description" defaultValue={a?.description ?? ""} rows={4} className="input" /></label>
       <div>
-        <span className="label">Question paper / attachment</span>
-        <input type="hidden" name="attachment_keep" value={existing} />
-        <input name="attachment_url" type="url" defaultValue={existing.startsWith("drive:") ? "" : existing} placeholder="Paste Google Drive link…" className="input" />
-        {canUpload && <input name="attachment_file" type="file" className="mt-2 block text-[12px] file:mr-3 file:h-8 file:px-3 file:rounded-lg file:border file:border-slate-200 file:bg-white file:text-[12px] file:font-medium" />}
-        {existing.startsWith("drive:") && <p className="text-[11px] text-slate-400 mt-1">An uploaded file is attached. Choose a new one to replace it.</p>}
+        <span className="label">Question papers / attachments <span className="font-normal text-slate-400">(as many as you need)</span></span>
+        <input type="hidden" name="attachments_keep" value={JSON.stringify(atts)} />
+        {atts.length > 0 && (
+          <ul className="mb-2 rounded-lg border border-slate-200 divide-y divide-slate-200">
+            {atts.map((x, i) => (
+              <li key={i} className="flex items-center gap-2 px-2.5 py-1.5 text-[12.5px]">
+                <span className="text-slate-400 tabular-nums w-4">{i + 1}</span>
+                <span className="flex-1 truncate">{x.name}{!x.ref.startsWith("drive:") && <span className="text-slate-400"> · link</span>}</span>
+                <label className="flex items-center gap-1 text-[11.5px] text-slate-500"><input type="checkbox" name="attachment_remove" value={i} className="accent-rose-600 size-3.5" /> Remove</label>
+              </li>
+            ))}
+          </ul>
+        )}
+        {canUpload && <input name="attachment_files" type="file" multiple className="block text-[12px] file:mr-3 file:h-8 file:px-3 file:rounded-lg file:border file:border-slate-200 file:bg-white file:text-[12px] file:font-medium" />}
+        <textarea name="attachment_links" rows={2} placeholder="Or paste Google Drive links, one per line…" className="input mt-2" />
+        <p className="text-[11px] text-slate-400 mt-1">{canUpload ? "Pick several files at once if you like. " : ""}New files and links are added after the ones above; tick Remove to take one off. Students see them in this order. Uploads in one save can total about 4 MB, so save big files one at a time.</p>
       </div>
       <div>
         <span className="label">Marking scheme <span className="font-normal text-slate-400">(lecturer only)</span></span>
@@ -67,7 +79,7 @@ export function AssignmentForm({ a, classes, canUpload, category: cat0 = "task" 
       <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="published" defaultChecked={a ? a.published : true} className="accent-brand-600 size-4" /> Visible to students</label>
       <label className="flex items-start gap-2 text-[13px]">
         <input type="checkbox" name="protected" defaultChecked={!!a?.protected} className="accent-brand-600 size-4 mt-0.5" />
-        <span>Protected view<span className="block text-[11.5px] text-slate-500">Students can only view the attachment inside the app: no download, and every page is watermarked with their name and matric. Works with PDFs, photos and Google Drive files.</span></span>
+        <span>Protected view<span className="block text-[11.5px] text-slate-500">Students can only view the attachments inside the app: no download, and every page is watermarked with their name and matric. Works with PDFs, photos and Google Drive files.</span></span>
       </label>
       {state?.error && <p className="text-[12.5px] text-rose-600">{state.error}</p>}
       <button disabled={pending} className="btn-primary">{a ? `Save ${noun}` : `Create ${noun}`}</button>
