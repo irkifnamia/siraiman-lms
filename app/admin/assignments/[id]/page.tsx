@@ -115,14 +115,25 @@ export default async function AssignmentDetail({ params, searchParams }: {
           <a href={`/api/export?type=task&id=${a.id}`} className="btn-ghost h-7 px-2 text-[12px]"><Download size={13} /> CSV</a>
         </div>}>
         <AiMarkButton aid={a.id} state={aiState} pending={aiPending} />
-        <div className="flex gap-1.5 overflow-x-auto pb-1 mb-3 -mx-1 px-1">
+        {taskClasses.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <span className="text-[11.5px] font-semibold uppercase tracking-wide text-slate-500 w-12">Class</span>
+            <div className="inline-flex flex-wrap rounded-lg border border-slate-300 bg-white p-0.5">
+              {[["", "All classes"], ...taskClasses.map((c: string) => [c, c])].map(([c, l]) => (
+                <Link key={c || "all"} href={qs({ class: c })} className={`px-3 h-7 rounded-md text-[12px] inline-flex items-center whitespace-nowrap ${cf === c ? "bg-slate-800 text-white font-medium" : "text-slate-600 hover:bg-slate-100"}`}>
+                  {l}<span className={`ml-1.5 tabular-nums ${cf === c ? "text-white/70" : "text-slate-400"}`}>{c ? rows.filter((r) => r.class_code === c).length : rows.length}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-1.5 mb-3">
+          {taskClasses.length > 1 && <span className="text-[11.5px] font-semibold uppercase tracking-wide text-slate-500 w-12 mr-0.5">Show</span>}
           {FILTERS.map(([k, l, t]) => {
             const n = inClass.filter(t).length;
             if (k === "review" && !n && f !== k) return null;
             return <Link key={k} href={qs({ f: k })} className={chip(f === k)}>{l}<span className={`ml-1.5 tabular-nums ${f === k ? "text-white/80" : "text-slate-400"}`}>{n}</span></Link>;
           })}
-          {taskClasses.length > 1 && <span className="w-px bg-slate-200 mx-1 shrink-0" />}
-          {taskClasses.length > 1 && taskClasses.map((c) => <Link key={c} href={qs({ class: cf === c ? "" : c })} className={chip(cf === c)}>{c}</Link>)}
         </div>
         <ReturnProvider aid={a.id} items={filtered.map((r) => retItem(r, !!a.scheme_url))}>
           {Object.keys(byClass).length ? Object.entries(byClass).map(([cls, list]) => (
