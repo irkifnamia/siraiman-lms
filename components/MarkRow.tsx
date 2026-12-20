@@ -15,7 +15,7 @@ export function MarkRow({ aid, max, st, due }: { aid: number; max: number; st: a
   const href = st.file_url?.startsWith("drive:") ? `/api/files/${st.file_url.slice(6)}` : st.file_url;
 
   return (
-    <div className={`px-3.5 py-2.5 ${returned ? "bg-emerald-50/40" : ""}`}>
+    <div className={`px-3.5 py-2.5 hover:bg-slate-50 ${returned ? "bg-emerald-50/60" : ""}`}>
       <form onSubmit={keep(action)} className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
         <input type="hidden" name="assignment_id" value={aid} />
         <input type="hidden" name="student_id" value={st.id} />

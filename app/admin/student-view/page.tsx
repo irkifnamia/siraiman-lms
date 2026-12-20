@@ -22,7 +22,7 @@ export default async function StudentView({ searchParams }: { searchParams: Prom
       </form>
       {!q && <div className="flex gap-1.5 mb-3">{classes.map((c) => <Link key={c} href={`?class=${c}`} className={chip(c === cls)}>{c}</Link>)}</div>}
       {rows.length ? (
-        <div className="card divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-200">
           {rows.map((s: any) => (
             <form key={s.id} action={startPreview} className="flex items-center gap-3 px-3.5 py-2.5">
               <input type="hidden" name="id" value={s.id} />

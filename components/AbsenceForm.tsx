@@ -49,7 +49,7 @@ export function AbsenceForm({ slots }: { slots: { id: number; day: number; start
           )}
         </div>
         {hits.length > 0 && <p className="text-[12px] text-slate-500 mb-2">Untick classes you'll still teach. For each class you miss, choose what happens to it.</p>}
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-slate-200">
           {hits.map((h) => {
             const k = key(h), on = !off.has(k);
             return (

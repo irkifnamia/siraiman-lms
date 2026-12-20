@@ -62,7 +62,7 @@ export default async function AssignmentDetail({ params, searchParams }: {
   const reviewCount = rows.filter((r) => r.review_tag).length;
   const byClass = filtered.reduce((m: Record<string, any[]>, r) => ((m[r.class_code] ||= []).push(r), m), {});
   const qs = (o: Record<string, string>) => "?" + new URLSearchParams({ f, class: cf, ...o }).toString();
-  const chip = (on: boolean) => `px-3 h-7 rounded-full text-[12px] border inline-flex items-center whitespace-nowrap ${on ? "bg-brand-600 border-brand-600 text-white" : "bg-white border-slate-200 text-slate-600"}`;
+  const chip = (on: boolean) => `px-3 h-7 rounded-full text-[12px] border inline-flex items-center whitespace-nowrap ${on ? "bg-brand-600 border-brand-600 text-white" : "bg-white border-slate-300 text-slate-600 hover:border-brand-300"}`;
   const taskClasses = a.class_code ? [a.class_code] : classes;
 
   return (
@@ -75,7 +75,7 @@ export default async function AssignmentDetail({ params, searchParams }: {
       {edit ? (
         <Card className="p-4 mb-5">
           <AssignmentForm a={a} classes={classes} canUpload={canUpload} />
-          <form action={deleteAssignment} className="mt-3 pt-3 border-t border-slate-100">
+          <form action={deleteAssignment} className="mt-3 pt-3 border-t border-slate-200">
             <input type="hidden" name="id" value={a.id} />
             <ConfirmButton message={`Delete this ${a.category === "assessment" ? "assessment" : "task"} and all its submissions?`}><Trash2 size={14} /> Delete {a.category === "assessment" ? "assessment" : "task"}</ConfirmButton>
           </form>
@@ -117,8 +117,8 @@ export default async function AssignmentDetail({ params, searchParams }: {
         </div>
         {Object.keys(byClass).length ? Object.entries(byClass).map(([cls, list]) => (
           <div key={cls} className="mb-4">
-            <div className="text-[11.5px] font-semibold text-brand-700 mb-1.5">{cls} <span className="text-slate-400 font-normal">· {(list as any[]).length}</span></div>
-            <div className="card divide-y divide-slate-100 overflow-hidden">
+            <div className="inline-flex items-center gap-1.5 rounded-md border border-brand-200 bg-brand-100 px-2 py-0.5 text-[11.5px] font-semibold text-brand-800 mb-1.5">{cls} <span className="text-brand-700/70 font-normal">· {(list as any[]).length} students</span></div>
+            <div className="card divide-y divide-slate-200 overflow-hidden">
               {(list as any[]).map((st) => <MarkRow key={st.id} aid={a.id} max={Number(a.max_mark)} st={st} due={a.due_at} />)}
             </div>
           </div>

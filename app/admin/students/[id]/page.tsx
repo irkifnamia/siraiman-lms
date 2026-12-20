@@ -69,14 +69,14 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
       <div className="grid md:grid-cols-[1fr_1fr] gap-x-5">
         <Section title={`Class points · ${cpTotal}`} action={<Link href="/admin/cp?tab=keyin" className="text-[12px] text-brand-700 font-medium">Key in</Link>}>
           {cpLines.length ? (
-            <div className="card divide-y divide-slate-100 max-h-96 overflow-y-auto">
+            <div className="card divide-y divide-slate-200 max-h-96 overflow-y-auto">
               {cpLines.map((h: any, i: number) => <CpLineEdit key={`${h.src}-${h.id ?? h.item_id}-${h.points}-${i}`} h={h} sid={s.id} />)}
             </div>
           ) : <p className="text-[12.5px] text-slate-500">No class points yet.</p>}
         </Section>
         {notes.length > 0 && (
           <Section title="Absence reports" action={<Link href="/admin/student-absences?status=all" className="text-[12px] text-brand-700 font-medium">Review</Link>}>
-            <div className="card divide-y divide-slate-100">
+            <div className="card divide-y divide-slate-200">
               {notes.map((n: any) => (
                 <div key={n.id} className="flex items-center gap-3 px-3.5 py-2.5">
                   <div className="min-w-0 flex-1"><div className="text-[13px] font-medium">{dayRange(n.start_date, n.end_date)}</div><div className="text-[11px] text-slate-400">{n.reason}</div></div>
@@ -87,7 +87,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
           </Section>
         )}
         <Section title="Assessments">
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {assess.length ? assess.map((t) => {
               const st = t.mode === "In app" ? statusOf(t.status ? t : null, t.due_at) : { tone: "slate", label: "Not marked" };
               return (
@@ -106,7 +106,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
         </Section>
 
         <Section title="Tasks">
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {tasks.length ? tasks.map((t) => {
               const st = statusOf(t.status ? t : null, t.due_at);
               return (

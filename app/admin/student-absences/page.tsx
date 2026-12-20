@@ -23,7 +23,7 @@ export default async function StudentAbsences({ searchParams }: { searchParams: 
         {["", ...classes].map((c) => <Link key={c || "all"} href={qs({ class: c })} className={chip(cls === c)}>{c || "All classes"}</Link>)}
       </div>
       {rows.length ? (
-        <div className="card divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-200">
           {rows.map((n: any) => {
             const [label, tone] = NOTE_STATUS[n.status] ?? NOTE_STATUS.pending;
             return (

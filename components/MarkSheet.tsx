@@ -55,7 +55,7 @@ export function MarkSheet({ aid, max, group, rows, points = false }: { aid: numb
                 const head = r.class_code !== lastCls; lastCls = r.class_code;
                 return [
                   head && <tr key={`h${r.class_code}`}><td colSpan={4} className="px-3 pt-3 pb-1 text-[12px] font-bold text-brand-700 bg-white">{r.class_code}</td></tr>,
-                  <tr key={r.id} className="border-t border-slate-100">
+                  <tr key={r.id} className="border-t border-slate-200">
                     <td className="px-3 py-1.5"><input type="hidden" name="sid" value={r.id} />
                       <div className="font-medium truncate max-w-44">{r.nickname}</div><div className="text-[11px] text-slate-400">{r.matric}</div>
                       {showRemarks ? <input name={`r_${r.id}`} defaultValue={r.remark ?? ""} placeholder="Remark" className="input h-7 mt-1 text-[12px] max-w-64" />

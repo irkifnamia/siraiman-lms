@@ -89,7 +89,7 @@ export default async function Rewards({ searchParams }: { searchParams: Promise<
       )}
 
       <Section title="Reward days">
-        <div className="card divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-200">
           {days.map((d) => (
             <div key={d.id} className="px-3.5 py-2.5">
               <div className="flex items-center gap-2">

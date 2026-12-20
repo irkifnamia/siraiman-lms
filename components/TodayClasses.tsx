@@ -22,7 +22,7 @@ export async function TodayClasses() {
             {live.length} class{live.length === 1 ? "" : "es"} · {total % 60 ? `${(total / 60).toFixed(1)}` : total / 60} h
             {items.some((i) => i.type === "missed") && ` · ${items.filter((i) => i.type === "missed").length} off (absence)`}
           </div>
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-200">
             {items.map((i, k) => {
               const c = colorOf(i);
               const now = i.type !== "missed" && i.start <= min && min < i.end;

@@ -51,14 +51,14 @@ export function Timetable({ slots, actions, editable }: { slots: Slot[]; actions
         <div className="grid min-w-[640px]" style={{ gridTemplateColumns: `56px repeat(${showDays.length}, minmax(0,1fr))` }}>
           <div />
           {showDays.map((d) => (
-            <div key={d} className={`px-2 py-2 text-center text-[12.5px] font-semibold border-b border-slate-100 ${d === today ? "text-brand-700 bg-brand-50/60" : "text-ink"}`}>{DAY_SHORT[d]}</div>
+            <div key={d} className={`px-2 py-2 text-center text-[12.5px] font-semibold border-b border-slate-200 ${d === today ? "text-brand-700 bg-brand-50/60" : "text-ink"}`}>{DAY_SHORT[d]}</div>
           ))}
           <div className="relative" style={{ height: hours.length * ROW }}>
             {hours.map((m, i) => <div key={m} className="absolute right-2 text-[10.5px] text-slate-400 num" style={{ top: i * ROW - 6 }}>{hm(m).replace(":00", "")}</div>)}
           </div>
           {showDays.map((d) => (
-            <div key={d} className={`relative border-l border-slate-100 ${d === today ? "bg-brand-50/30" : ""}`} style={{ height: hours.length * ROW }}>
-              {hours.map((m, i) => <div key={m} className="absolute inset-x-0 border-t border-slate-100" style={{ top: i * ROW }} />)}
+            <div key={d} className={`relative border-l border-slate-200 ${d === today ? "bg-brand-50/30" : ""}`} style={{ height: hours.length * ROW }}>
+              {hours.map((m, i) => <div key={m} className="absolute inset-x-0 border-t border-slate-200" style={{ top: i * ROW }} />)}
               {d === today && nowMin >= hours[0] && nowMin <= hours[0] + hours.length * 60 && (
                 <div className="absolute inset-x-0 z-10 border-t-2 border-rose-400" style={{ top: ((nowMin - hours[0]) / 60) * ROW }} />
               )}

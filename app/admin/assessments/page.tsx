@@ -31,7 +31,7 @@ export default async function Assessments() {
         <div className="space-y-3"><CourseWeights /><ChapterMap /></div>
       </details>
       {rows.length ? (
-        <div className="card divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-200">
           {rows.map((a) => (
             <Link key={`${a.mode}${a.id}`} href={a.href} className="row flex items-center gap-3 px-3.5 py-3 hover:bg-slate-50">
               <span className={`grid place-items-center size-[34px] rounded-xl shrink-0 ${a.mode === "app" ? "bg-brand-50 text-brand-700" : "bg-amber-50 text-amber-700"}`}>

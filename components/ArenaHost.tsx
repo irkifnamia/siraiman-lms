@@ -221,7 +221,7 @@ function Final({ v, busy, act }: { v: View; busy: boolean; act: (op: string, ext
       </div>
 
       <div className="grid md:grid-cols-[1fr_22rem] gap-4 items-start">
-        <div className="card divide-y divide-slate-100 max-h-[40vh] overflow-auto">
+        <div className="card divide-y divide-slate-200 max-h-[40vh] overflow-auto">
           {v.players.map((p) => (
             <div key={p.id} className="flex items-center gap-3 px-3.5 py-2 text-[14px]">
               <span className="w-6 text-right num font-semibold text-slate-500">{p.rank}</span>

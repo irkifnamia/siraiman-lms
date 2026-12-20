@@ -28,7 +28,7 @@ export default async function ClassPointsAdmin({ searchParams }: { searchParams:
       {tab === "board" && <Board cls={cls} classes={classes} chip={chip} pts={pts} />}
 
       {tab === "requests" && (pending.length ? (
-        <div className="card divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-200">
           {pending.map((r: any) => (
             <div key={r.id} className="px-3.5 py-3 space-y-1">
               <Link href={`/admin/students/${r.student_id}`} className="text-[13.5px] font-semibold text-ink">{r.nickname}</Link>
@@ -59,7 +59,7 @@ async function Board({ cls, classes, chip, pts }: any) {
             <th className="py-2 pl-3 text-left font-medium w-8">#</th><th className="text-left font-medium">Student</th>
             <th className="font-medium text-right">Tasks</th><th className="font-medium text-right">Class</th><th className="font-medium text-right">Added</th><th className="pr-3 font-medium text-right">Total</th>
           </tr></thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-200">
             {rows.map((r: any) => (
               <tr key={r.id}>
                 <td className="py-2 pl-3 num font-bold text-slate-400">{r.rank}</td>
@@ -84,7 +84,7 @@ async function KeyIn({ classes, pts }: any) {
       {recent.length > 0 && (
         <section>
           <h2 className="text-[14px] font-semibold mb-2">Recent key-ins</h2>
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {recent.map((r: any) => (
               <div key={r.id} className="flex items-center gap-3 px-3.5 py-2">
                 <div className="min-w-0 flex-1"><div className="text-[13px] truncate">{r.nickname} <span className="text-slate-400 text-[11px]">{r.class_code}</span></div><div className="text-[11px] text-slate-400 truncate">{r.reason}</div></div>
@@ -109,7 +109,7 @@ async function Records({ cls, classes, chip }: any) {
       <div className="flex flex-wrap gap-1.5 mb-3">{["", ...classes].map((c: string) => <Link key={c || "all"} href={`?tab=records&class=${c}`} className={chip(c === cls)}>{c || "All"}</Link>)}</div>
       <p className="text-[11.5px] text-slate-500 mb-2">Approved requests and key-ins, newest first. Tap the pencil to edit or delete. To change automatic task points, open the student&apos;s page.</p>
       {rows.length ? (
-        <div className="card divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-200">
           {rows.map((r: any) => (
             <CpLineEdit key={`${r.id}-${r.points}-${r.status}`} sid={r.student_id}
               h={{ src: r.kind, id: r.id, title: r.reason, points: r.points, status: r.status, class_date: r.class_date,

@@ -26,7 +26,7 @@ export function Shell({
   return (
     <div className="min-h-dvh md:flex">
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-slate-200/70 bg-white h-dvh sticky top-0">
+      <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-slate-300/70 bg-white h-dvh sticky top-0">
         <Brand sub={role === "admin" ? "Lecturer" : "Student"} />
         <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto">
           {nav.map((n) => {
@@ -40,7 +40,7 @@ export function Shell({
             );
           })}
         </nav>
-        <div className="border-t border-slate-100 p-3 flex items-center gap-2.5">
+        <div className="border-t border-slate-200 p-3 flex items-center gap-2.5">
           <Avatar name={name} />
           <div className="min-w-0 flex-1">
             <div className="text-[12.5px] font-medium truncate">{name}</div>
@@ -51,7 +51,7 @@ export function Shell({
       </aside>
 
       {/* Mobile top bar */}
-      <header className="md:hidden sticky top-0 z-20 bg-paper/90 backdrop-blur border-b border-slate-200/70">
+      <header className="md:hidden sticky top-0 z-20 bg-paper/90 backdrop-blur border-b border-slate-300/70">
         <div className="flex items-center justify-between px-4 h-13">
           <div className="flex items-center gap-2">
             <img src={BRAND.logo("logo-128.png")} alt="" className="size-8 rounded-full" />
@@ -67,7 +67,7 @@ export function Shell({
       <main className="flex-1 min-w-0 px-4 md:px-8 pt-4 md:pt-7 pb-24 md:pb-10 max-w-5xl w-full mx-auto">{children}</main>
 
       {/* Mobile bottom nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur border-t border-slate-200/70 pb-safe">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur border-t border-slate-300/70 pb-safe">
         <div className={`grid ${mobile.length > 5 ? "grid-cols-6" : "grid-cols-5"}`}>
           {mobile.map((n) => {
             const I = ICONS[n.icon];
@@ -89,7 +89,7 @@ export function Shell({
 
 export function Brand({ sub }: { sub?: string }) {
   return (
-    <div className="flex items-center gap-2.5 px-4 h-16 border-b border-slate-100">
+    <div className="flex items-center gap-2.5 px-4 h-16 border-b border-slate-200">
       <img src={BRAND.logo("logo-128.png")} alt="" className="size-9 rounded-full" />
       <div>
         <div className="text-[14px] font-bold text-ink tracking-tight leading-none">{BRAND.short}</div>
@@ -110,7 +110,7 @@ export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
 
 export function MoreList({ role }: { role: "admin" | "student" }) {
   return (
-    <div className="card divide-y divide-slate-100">
+    <div className="card divide-y divide-slate-200">
       {moreNav(role).map((n) => {
         const I = ICONS[n.icon];
         return (

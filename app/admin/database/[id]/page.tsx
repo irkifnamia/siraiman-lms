@@ -101,7 +101,7 @@ export default async function StudentRecord({ params }: { params: Promise<{ id: 
           {r.sems.length ? (
             <div className="card overflow-x-auto">
               <table className="w-full text-[12.5px]">
-                <thead className="text-[11px] text-slate-500 text-left border-b border-slate-100">
+                <thead className="text-[11px] text-slate-500 text-left border-b border-slate-200">
                   <tr>
                     <th className="pl-3.5 pr-2 py-2 font-medium">Sem</th>
                     {hasCourse && <th className="px-2 py-2 font-medium">Course</th>}
@@ -111,7 +111,7 @@ export default async function StudentRecord({ params }: { params: Promise<{ id: 
                     <th className="pl-2 pr-3.5 py-2 font-medium text-right">{L.pngs}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-200">
                   {r.sems.map((s, i) => (
                     <tr key={`${s.sem}-${s.course ?? ""}-${i}`}>
                       <td className="pl-3.5 pr-2 py-2 font-semibold text-brand-700 whitespace-nowrap">{s.sem}</td>
@@ -129,7 +129,7 @@ export default async function StudentRecord({ params }: { params: Promise<{ id: 
         </Section>
 
         <Section title={`Assessments · ${BRAND.course}`}>
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {assess.length ? assess.map((t) => {
               const points = t.scale === "points";
               const p = t.mark !== null && !points ? pct(t.mark, t.max_mark) : null;
@@ -151,7 +151,7 @@ export default async function StudentRecord({ params }: { params: Promise<{ id: 
         </Section>
 
         <Section title="Tasks">
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {tasks.length ? tasks.map((t) => {
               const st = statusOf(t.status ? t : null, t.due_at);
               const late = t.submitted_at && t.due_at && new Date(t.submitted_at) > new Date(t.due_at);
@@ -171,7 +171,7 @@ export default async function StudentRecord({ params }: { params: Promise<{ id: 
         </Section>
 
         <Section title={`Class points · ${r.cp}`} action={<Link href={`/admin/students/${id}`} className="text-[12px] text-brand-700 font-medium">All lines</Link>}>
-          <Card className="divide-y divide-slate-100">
+          <Card className="divide-y divide-slate-200">
             {([["Tasks", cp?.auto_task], ["Class involvement", cp?.involve], ["Added by you", cp?.manual]] as [string, any][]).map(([k, v]) => (
               <div key={k} className="flex items-center px-3.5 py-2 text-[13px]"><span className="flex-1 text-slate-600">{k}</span><span className={`num font-semibold ${Number(v ?? 0) < 0 ? "text-rose-600" : ""}`}>{Number(v ?? 0)}</span></div>
             ))}
@@ -180,7 +180,7 @@ export default async function StudentRecord({ params }: { params: Promise<{ id: 
 
         <Section title="Absence reports">
           {notes.length ? (
-            <div className="card divide-y divide-slate-100">
+            <div className="card divide-y divide-slate-200">
               {notes.map((n: any) => (
                 <div key={n.id} className="flex items-center gap-3 px-3.5 py-2.5">
                   <div className="min-w-0 flex-1"><div className="text-[13px] font-medium">{dayRange(n.start_date, n.end_date)}</div><div className="text-[11px] text-slate-400">{n.reason}</div></div>

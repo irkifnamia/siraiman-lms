@@ -254,7 +254,7 @@ export function BridgePlay({ v, post, busy, preview, err, now }: { v: BridgePhon
           <Cracks n={t.cracks} />
         </div>
         {t.done.length > 0 && (
-          <ol className="border-t border-slate-100 px-3 py-2 space-y-1 text-[13px] text-emerald-800 bg-emerald-50/40">
+          <ol className="border-t border-slate-200 px-3 py-2 space-y-1 text-[13px] text-emerald-800 bg-emerald-50/40">
             {t.done.map((s, i) => <li key={i}><b className="num">{i + 1}.</b> <MathText text={s} /></li>)}
           </ol>
         )}
@@ -280,7 +280,7 @@ export function BridgePlay({ v, post, busy, preview, err, now }: { v: BridgePhon
         <div className="card p-4 text-center text-[13px] text-slate-500">No cards for you on this bridge. Help your team choose the next step!</div>
       )}
 
-      <div className="mt-4 rounded-xl bg-slate-50 border border-slate-100 p-3">
+      <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-slate-500 mb-2">
           {t.members.map((m) => (
             <span key={m.name} className="inline-flex items-center gap-1">{m.online ? <Wifi size={12} className="text-emerald-600" /> : <WifiOff size={12} className="text-rose-500" />}{m.me ? "You" : m.name}</span>

@@ -75,7 +75,7 @@ function Weeks({ rows, actions, showLecture }: { rows: any[]; actions?: (r: any)
             <Block label="Tutorial" list={items(r.subtopics)} />
             {showLecture && <Block label="Lecture" list={items(r.lecture)} muted />}
             {acts.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t border-slate-100">
+              <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t border-slate-200">
                 {acts.map((a: string, i: number) => BREAK.test(a)
                   ? <span key={i} className="chip bg-slate-100 text-slate-600 gap-1"><CalendarOff size={11} />{a}</span>
                   : <span key={i} className="chip bg-amber-50 text-amber-800 gap-1"><PenLine size={11} />{a}</span>)}

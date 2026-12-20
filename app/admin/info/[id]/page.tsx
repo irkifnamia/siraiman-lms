@@ -36,7 +36,7 @@ export default async function InfoRequest({ params, searchParams }: { params: Pr
       {edit && (
         <Card className="p-4 mb-5">
           <InfoRequestForm r={r} classes={classes} students={students as any} />
-          <form action={deleteInfoRequest} className="mt-4 pt-3 border-t border-slate-100"><input type="hidden" name="id" value={r.id} />
+          <form action={deleteInfoRequest} className="mt-4 pt-3 border-t border-slate-200"><input type="hidden" name="id" value={r.id} />
             <ConfirmButton message="Delete this request and all answers?"><Trash2 size={14} /> Delete request</ConfirmButton></form>
         </Card>
       )}

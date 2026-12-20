@@ -14,7 +14,7 @@ export function ResourceList({ rows, actions }: { rows: any[]; actions?: (r: any
       {(Object.entries(groups) as [string, any[]][]).map(([cat, list]) => (
         <section key={cat}>
           <h2 className="text-[12px] font-semibold uppercase tracking-wider text-slate-400 mb-2">{cat}</h2>
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {list.map((r) => {
               const I = ICON[cat] || Link2;
               return (

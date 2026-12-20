@@ -83,7 +83,7 @@ export function DbTable({ rows, heads, flagShort }: { rows: DbRow[]; heads: DbHe
 
   return (
     <div className="card">
-      <div className="flex items-center gap-1.5 px-2.5 py-2 border-b border-slate-100">
+      <div className="flex items-center gap-1.5 px-2.5 py-2 border-b border-slate-200">
         <div className="relative">
           <button type="button" onClick={() => setOpen((o) => !o)} className="btn-outline h-8 text-[12px] px-2.5">
             <Columns3 size={14} /> Columns{hidden.length ? ` · ${hidden.length} hidden` : ""}
@@ -109,7 +109,7 @@ export function DbTable({ rows, heads, flagShort }: { rows: DbRow[]; heads: DbHe
                   </div>
                 );
               })}
-              <div className="flex gap-1.5 mt-1.5 pt-1.5 border-t border-slate-100">
+              <div className="flex gap-1.5 mt-1.5 pt-1.5 border-t border-slate-200">
                 <button type="button" onClick={() => save([])} className="btn-outline h-7 text-[11.5px] px-2 flex-1">Show all</button>
                 <button type="button" onClick={() => setOpen(false)} className="btn-primary h-7 text-[11.5px] px-2 flex-1">Done</button>
               </div>
@@ -130,7 +130,7 @@ export function DbTable({ rows, heads, flagShort }: { rows: DbRow[]; heads: DbHe
               {shown.map((h) => {
                 const first = h.id === "student";
                 return (
-                  <th key={h.id} className={`sticky top-0 bg-white border-b border-slate-100 py-2 font-medium whitespace-nowrap ${first ? "left-0 z-30 pl-3.5 pr-2 border-r" : "z-20 px-2"} ${h.id === "flags" ? "pr-3.5" : ""}`}>
+                  <th key={h.id} className={`sticky top-0 bg-white border-b border-slate-200 py-2 font-medium whitespace-nowrap ${first ? "left-0 z-30 pl-3.5 pr-2 border-r" : "z-20 px-2"} ${h.id === "flags" ? "pr-3.5" : ""}`}>
                     <Link href={h.href} title={`${h.full ?? h.label} · sort (tap again to flip)`} className={`inline-flex items-center gap-0.5 cursor-pointer ${h.on ? "text-brand-700" : "hover:text-ink"}`}>
                       <span className={h.sub ? "flex flex-col leading-tight" : ""}>
                         <span className={h.sub ? "max-w-32 truncate" : ""}>{h.label}</span>
@@ -147,14 +147,14 @@ export function DbTable({ rows, heads, flagShort }: { rows: DbRow[]; heads: DbHe
             {rows.map((r) => (
               <tr key={r.id} className={`group ${r.active ? "" : "opacity-50"}`}>
                 {shown.map((h) => h.id === "student" ? (
-                  <td key="student" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 border-b border-r border-slate-100 pl-3.5 pr-2 py-2 min-w-44 max-w-64">
+                  <td key="student" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 border-b border-r border-slate-200 pl-3.5 pr-2 py-2 min-w-44 max-w-64">
                     <Link href={`/admin/database/${r.id}`} className="block">
                       <div className="text-[13px] font-medium text-ink truncate">{titleCase(r.full_name)}</div>
                       <div className="text-[11px] text-slate-500 truncate">{r.nickname} · {r.matric} · {r.class_code} · {r.system}</div>
                     </Link>
                   </td>
                 ) : (
-                  <td key={h.id} className={`border-b border-slate-100 group-hover:bg-slate-50 px-2 py-2 whitespace-nowrap ${h.id === "flags" ? "pr-3.5" : ""}`}>{cell(h.id, r)}</td>
+                  <td key={h.id} className={`border-b border-slate-200 group-hover:bg-slate-50 px-2 py-2 whitespace-nowrap ${h.id === "flags" ? "pr-3.5" : ""}`}>{cell(h.id, r)}</td>
                 ))}
               </tr>
             ))}

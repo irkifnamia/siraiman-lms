@@ -56,7 +56,7 @@ export default async function Assessment({ params, searchParams }: { params: Pro
       {edit && (
         <Card className="p-4 mb-5">
           <AssessmentForm a={a} classes={classes} />
-          <form action={deleteAssessment} className="mt-4 pt-3 border-t border-slate-100"><input type="hidden" name="id" value={a.id} />
+          <form action={deleteAssessment} className="mt-4 pt-3 border-t border-slate-200"><input type="hidden" name="id" value={a.id} />
             <ConfirmButton message="Delete this assessment and all its marks?"><Trash2 size={14} /> Delete assessment</ConfirmButton></form>
         </Card>
       )}

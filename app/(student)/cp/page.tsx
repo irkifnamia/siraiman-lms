@@ -41,7 +41,7 @@ export default async function ClassPoints() {
       </section>
 
       <Section title="How to earn points">
-        <ul className="card divide-y divide-slate-100 text-[12.5px]">
+        <ul className="card divide-y divide-slate-200 text-[12.5px]">
           <li className="flex justify-between px-3.5 py-2"><span>Among the first {CP.earlyN} in your class to submit a task</span>{pts(CP.early)}</li>
           <li className="flex justify-between px-3.5 py-2"><span>Late, up to {CP2.closeMin} minutes after the deadline (then submission closes)</span>{pts(CP.late)}</li>
           <li className="flex justify-between px-3.5 py-2"><span>No submission</span>{pts(CP2.none)}</li>
@@ -53,7 +53,7 @@ export default async function ClassPoints() {
       <Section title="Request points for class involvement">
         <div className="card p-4"><CpRequestForm /></div>
         {pending.length > 0 && (
-          <div className="card divide-y divide-slate-100 mt-2">
+          <div className="card divide-y divide-slate-200 mt-2">
             {pending.map((h: any) => (
               <div key={h.id} className="flex items-center gap-3 px-3.5 py-2.5">
                 <div className="min-w-0 flex-1"><div className="text-[13px] truncate">{h.title}</div><div className="text-[11px] text-slate-400">{fmtDate(h.at)}</div></div>
@@ -66,7 +66,7 @@ export default async function ClassPoints() {
       </Section>
 
       <Section title={`Top 5 · ${s.cls}`}>
-        <ol className="card divide-y divide-slate-100">
+        <ol className="card divide-y divide-slate-200">
           {top.map((r: any) => (
             <li key={r.id} className={`flex items-center gap-3 px-3.5 py-2 text-[13px] ${r.id === s.sid ? "bg-brand-50" : ""}`}>
               <span className="w-6 num font-bold text-slate-400">{r.rank}</span><span className="flex-1 truncate">{r.nickname}{r.id === s.sid && " (you)"}</span><b className="num">{r.total}</b>
@@ -77,7 +77,7 @@ export default async function ClassPoints() {
 
       <Section title="History">
         {lines.length ? (
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {lines.map((h: any, i: number) => (
               <div key={i} className="flex items-center gap-3 px-3.5 py-2.5">
                 <div className="min-w-0 flex-1">

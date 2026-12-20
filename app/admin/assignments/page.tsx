@@ -19,7 +19,7 @@ export default async function Assignments() {
       <PageHeader title="Tasks" sub={<>Mini tasks, zone tasks, ole-ole and others · AMAT, UPS, Ultimate Spark go under <Link href="/admin/assessments" className="text-brand-700 font-medium">Assessments</Link></>}
         action={<Link href="/admin/assignments/new" className="btn-primary"><Plus size={15} /> New</Link>} />
       {rows.length ? (
-        <div className="card divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-200">
           {rows.map((a) => (
             <Link key={a.id} href={`/admin/assignments/${a.id}`} className="row flex items-center gap-3 px-3.5 py-3 hover:bg-slate-50">
               <KindIcon kind={a.kind} size={34} />

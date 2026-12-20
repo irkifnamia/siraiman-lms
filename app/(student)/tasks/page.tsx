@@ -46,11 +46,11 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
         ))}
       </div>
       <Section title={`To do · ${todo.length}`}>
-        {todo.length ? <div className="card divide-y divide-slate-100">{todo.map((t) => <Row key={t.id} t={t} />)}</div>
+        {todo.length ? <div className="card divide-y divide-slate-200">{todo.map((t) => <Row key={t.id} t={t} />)}</div>
           : <Empty text={cat === "assessment" ? "No assessment to submit in the app right now. Marks for assessments done in class are under Performance." : "Nothing to submit right now."} />}
       </Section>
       <Section title={`Submitted · ${done.length}`}>
-        {done.length ? <div className="card divide-y divide-slate-100">{done.map((t) => <Row key={t.id} t={t} />)}</div>
+        {done.length ? <div className="card divide-y divide-slate-200">{done.map((t) => <Row key={t.id} t={t} />)}</div>
           : <Empty text="No submissions yet." />}
       </Section>
     </>

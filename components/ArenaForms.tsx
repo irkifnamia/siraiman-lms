@@ -104,7 +104,7 @@ export function Collapsible({ title, open = false, children }: { title: string; 
         <Plus size={16} className="text-brand-600" /> <span className="flex-1">{title}</span>
         <ChevronDown size={17} className={`text-slate-400 transition-transform ${on ? "rotate-180" : ""}`} />
       </button>
-      {on && <div className="border-t border-slate-100">{children}</div>}
+      {on && <div className="border-t border-slate-200">{children}</div>}
     </div>
   );
 }
@@ -144,7 +144,7 @@ export function QuestionForm({ q, chapters }: { q?: Q; chapters: string[] }) {
       </div>
       <p className="text-[11.5px] text-slate-400">Tick the circle beside the correct answer.</p>
       {(text || opts.some(Boolean)) && (
-        <div className="rounded-lg bg-slate-50 border border-slate-100 p-3 text-[13.5px]">
+        <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-[13.5px]">
           <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-1">Preview</div>
           <MathText text={text} />
           <ul className="mt-2 grid sm:grid-cols-2 gap-1">
@@ -191,7 +191,7 @@ export function PuzzleForm({ p, chapters }: { p?: P; chapters: string[] }) {
           <textarea name="wrongs" rows={6} value={wrongs} onChange={(e) => setWrongs(e.target.value)} className="input h-auto py-2 font-mono text-[12px]" placeholder="$= \frac{u^5}{5} + C$" /></label>
       </div>
       {(problem || steps) && (
-        <div className="rounded-lg bg-slate-50 border border-slate-100 p-3 text-[13.5px] space-y-1.5">
+        <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-[13.5px] space-y-1.5">
           <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Preview</div>
           <MathText text={problem} />
           <ol className="space-y-1">{ls(steps).map((x, i) => <li key={i} className="text-emerald-800"><b className="num">{i + 1}.</b> <MathText text={x} /></li>)}</ol>

@@ -107,7 +107,7 @@ export default async function StudentHome() {
 
       {upcoming.length > 1 && (
         <Section title="Coming up" action={<Link href="/tasks" className="text-[12px] text-brand-700 font-medium">All tasks</Link>}>
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {upcoming.filter((t) => t !== next).slice(0, 3).map((t) => (
               <Link key={t.id} href={`/tasks/${t.id}`} className="row flex items-center gap-3 px-3.5 py-3">
                 <KindIcon kind={t.kind} size={32} />
@@ -124,7 +124,7 @@ export default async function StudentHome() {
 
       {returned.length > 0 && (
         <Section title="Recently marked" action={<Link href="/marks" className="text-[12px] text-brand-700 font-medium">Performance</Link>}>
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {[...returned].sort((a, b) => +new Date(b.returned_at) - +new Date(a.returned_at)).slice(0, 3).map((t) => {
               const p = pct(t.mark, t.max_mark) ?? 0;
               return (

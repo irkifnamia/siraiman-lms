@@ -19,7 +19,7 @@ export default async function Absences() {
         <Stat label="Replaced" value={<span className={done ? "text-emerald-700" : ""}>{done}</span>} />
       </div>
       {rows.length ? (
-        <div className="card divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-200">
           {rows.map((r: any) => (
             <Link key={r.id} href={`/admin/absences/${r.id}`} className="row flex items-center gap-3 px-3.5 py-3 hover:bg-slate-50">
               <div className="min-w-0 flex-1">

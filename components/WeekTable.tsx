@@ -25,7 +25,7 @@ export async function WeekTable() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-200">
               {times.map((t) => (
                 <tr key={t}>
                   <td className="py-1.5 pl-1.5 text-left align-top text-[10.5px] leading-tight text-slate-500 num whitespace-nowrap">{hm(t).replace(":00", "")}</td>
@@ -51,7 +51,7 @@ export async function WeekTable() {
               ))}
             </tbody>
           </table>
-          <div className="px-3 py-1.5 border-t border-slate-100 text-[11px] text-slate-500">{slots.length} sessions · {hours % 1 ? hours.toFixed(1) : hours} h a week</div>
+          <div className="px-3 py-1.5 border-t border-slate-200 text-[11px] text-slate-500">{slots.length} sessions · {hours % 1 ? hours.toFixed(1) : hours} h a week</div>
         </div>
       ) : (
         <div className="card px-3.5 py-3 text-[13px] text-slate-500">No timetable yet. <Link href="/admin/timetable" className="text-brand-700 font-medium">Add sessions</Link></div>

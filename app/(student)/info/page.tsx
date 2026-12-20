@@ -34,7 +34,7 @@ export default async function MyInfo() {
       <PageHeader title="My info" sub={`Your record with ${BRAND.teacher}, plus anything you are asked to fill in`} />
 
       <Section title="Basic info">
-        <Card className="divide-y divide-slate-100">
+        <Card className="divide-y divide-slate-200">
           {basic.map(([k, v]) => (
             <div key={k} className="flex items-baseline gap-3 px-4 py-2.5">
               <div className="w-32 shrink-0 text-[12.5px] text-slate-500">{k}</div>
@@ -84,7 +84,7 @@ export default async function MyInfo() {
 
       <Section title={`Requested info${todo ? ` · ${todo} to fill in` : ""}`}>
         {rows.length ? (
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {rows.map((r) => (
               <Link key={r.id} href={`/info/${r.id}`} className="row flex items-center gap-3 px-3.5 py-3 hover:bg-slate-50">
                 {r.answered_at ? <CheckCircle2 size={22} className="text-emerald-600 shrink-0" /> : <CircleDashed size={22} className="text-amber-500 shrink-0" />}

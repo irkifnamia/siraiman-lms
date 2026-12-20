@@ -18,7 +18,7 @@ export default async function MyAbsence() {
       <Section title="Report an absence"><Card className="p-4"><AbsenceNoteForm reasons={NOTE_REASONS} canUpload={drive} label={sp ? `Record for ${s.name}` : undefined} /></Card></Section>
       <Section title="Sent">
         {notes.length ? (
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {notes.map((n: any) => {
               const [label, tone] = NOTE_STATUS[n.status] ?? NOTE_STATUS.pending;
               return (

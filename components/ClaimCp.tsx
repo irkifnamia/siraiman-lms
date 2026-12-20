@@ -20,7 +20,7 @@ export function ClaimCp({ waiting }: { waiting: number }) {
         <ChevronDown size={16} className={`text-slate-400 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="border-t border-slate-100 p-3.5">
+        <div className="border-t border-slate-200 p-3.5">
           <CpRequestForm />
           <Link href="/cp" className="block mt-3 text-[12px] font-medium text-brand-700">See my class points</Link>
         </div>

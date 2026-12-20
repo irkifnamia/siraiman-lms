@@ -69,7 +69,7 @@ export default async function ArenaAdmin({ searchParams }: { searchParams: Promi
           {rooms.length > 0 && (
             <section>
               <h2 className="text-[13px] font-semibold text-ink mb-2">Recent games</h2>
-              <div className="card divide-y divide-slate-100">
+              <div className="card divide-y divide-slate-200">
                 {(rooms as any[]).map((r) => (
                   <Link key={r.id} href={`/admin/arena/${r.id}`} className="row flex items-center gap-3 px-3.5 py-3">
                     <Projector size={17} className="text-brand-600 shrink-0" />
@@ -170,7 +170,7 @@ function Bank({ kind, rows, sp, chip, form, render, meta, onDelete }: {
         )}
       </div>
       {shown.length ? (
-        <div className="card divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-200">
           {shown.map((r: any, k: number) => (
             <div key={r.id} className="px-3.5 py-3">
               <div className="flex items-start gap-2">

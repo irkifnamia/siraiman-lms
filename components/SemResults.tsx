@@ -15,7 +15,7 @@ export type SemRow = {
 export function SemResults({ sid, rows }: { sid: number; rows: SemRow[] }) {
   const blank: SemRow = { sem: `SEM ${rows.length + 1}`, course: null, trial_mark: null, trial_grade: null, pspm_grade: null, pspm_ng: null, gabungan: null, pngs: null };
   return (
-    <div className="card divide-y divide-slate-100">
+    <div className="card divide-y divide-slate-200">
       {rows.map((r) => <Block key={r.sem} sid={sid} r={r} />)}
       <Block key={`new-${rows.length}`} sid={sid} r={blank} isNew />
     </div>

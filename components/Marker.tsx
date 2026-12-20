@@ -344,7 +344,7 @@ export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos, 
       </div>
 
       {/* toolbar */}
-      <div className="bg-white border-b border-slate-200 shrink-0">
+      <div className="bg-white border-b border-slate-300 shadow-sm shrink-0">
         <div className="flex items-center gap-1 px-2 py-1.5 overflow-x-auto">
           {toolBtn("pen", <PenLine size={17} />, "Pen")}
           {toolBtn("hl", <Highlighter size={17} />, "Highlighter")}
@@ -413,7 +413,7 @@ export function Marker({ sub, student, task, prevHref, nextHref, backHref, pos, 
       </div>
 
       {/* bottom bar */}
-      <div className="bg-white border-t border-slate-200 shrink-0 pb-safe">
+      <div className="bg-white border-t border-slate-300 shadow-[0_-2px_6px_rgba(15,23,42,0.08)] shrink-0 pb-safe">
         {ai && <AiDraftPanel status={ai.status} detail={ai.detail} />}
         {showFb && (
           <div className="px-3 pt-2">

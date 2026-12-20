@@ -60,7 +60,7 @@ export function AbsenceNoteForm({ reasons, canUpload, onDone, label }: { reasons
             <input ref={cam} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
             <input ref={pick} type="file" accept=".pdf,image/*" multiple className="hidden" onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
             {files.length > 0 && (
-              <div className="card divide-y divide-slate-100 mt-2">
+              <div className="card divide-y divide-slate-200 mt-2">
                 {files.map((f, i) => (
                   <div key={i} className="flex items-center gap-2 px-3 py-2 text-[12.5px]">
                     <span className="truncate flex-1">{f.name}</span>

@@ -30,7 +30,7 @@ export function ChapterMap() {
         <thead className="bg-slate-50 text-[11px] text-slate-500">
           <tr><th className="py-2 pl-3.5 text-left font-medium">Chapter</th><th className="font-medium">PSPM</th><th className="font-medium">UPS</th><th className="font-medium">Ind. asg.</th><th className="pr-3 font-medium">Group asg.</th></tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-slate-200">
           {CHAPTERS.map((r) => (
             <tr key={r.chap}>
               <td className="py-2 pl-3.5 text-left"><span className="font-semibold text-ink">{r.chap}</span> <span className="text-[11.5px] text-slate-500">{r.name}</span></td>
@@ -42,7 +42,7 @@ export function ChapterMap() {
           ))}
         </tbody>
       </table>
-      <p className="px-3.5 py-2 border-t border-slate-100 text-[11.5px] text-slate-500">PSPM column shows the exam section (A, B or both) where the chapter is tested.</p>
+      <p className="px-3.5 py-2 border-t border-slate-200 text-[11.5px] text-slate-500">PSPM column shows the exam section (A, B or both) where the chapter is tested.</p>
     </div>
   );
 }

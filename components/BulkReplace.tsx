@@ -25,7 +25,7 @@ export function BulkReplace({ sessions }: { sessions: any[] }) {
         <ChevronDown size={16} className={`text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <form onSubmit={keep(action)} className="border-t border-slate-100 p-3.5 space-y-3">
+        <form onSubmit={keep(action)} className="border-t border-slate-200 p-3.5 space-y-3">
           <div>
             <div className="flex items-center justify-between mb-1">
               <span className="label mb-0">Classes to replace · {on.size} of {sessions.length}</span>
@@ -34,7 +34,7 @@ export function BulkReplace({ sessions }: { sessions: any[] }) {
                 <button type="button" onClick={() => setOn(new Set())}>None</button>
               </span>
             </div>
-            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-100">
+            <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
               {sessions.map((s) => (
                 <li key={s.id}>
                   <label className="flex items-center gap-2.5 px-2.5 py-2 text-[12.5px]">

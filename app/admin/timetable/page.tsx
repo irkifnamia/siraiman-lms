@@ -27,7 +27,7 @@ export default async function TimetablePage({ searchParams }: { searchParams: Pr
         <Card className="p-4 mt-4">
           <SlotForm s={e} classes={classes} />
           {e && (
-            <form action={deleteSlot} className="mt-3 pt-3 border-t border-slate-100"><input type="hidden" name="id" value={e.id} />
+            <form action={deleteSlot} className="mt-3 pt-3 border-t border-slate-200"><input type="hidden" name="id" value={e.id} />
               <ConfirmButton message={`Remove ${e.label} from the timetable?`}><Trash2 size={14} /> Remove this session</ConfirmButton></form>
           )}
         </Card>

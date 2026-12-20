@@ -83,7 +83,7 @@ export default async function Performance() {
       <Section title="1. Assessments" action={wMax ? <span className="text-[12px] text-slate-500"><b className="text-ink num">{r1(wGot)}</b>/{r1(wMax)}% of course so far</span> : undefined}>
         <div className="mb-3"><CourseWeights /></div>
         {assessList.length ? (
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {assessList.map((a) => {
               const p = a.mark != null ? (a.mark / a.max) * 100 : null;
               const r = p != null ? rankOf(aRows, a.key) : null;
@@ -119,7 +119,7 @@ export default async function Performance() {
 
       <Section title="2. Tasks">
         {returned.length ? (
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-slate-200">
             {returned.map((t) => {
               const r = rankOf(rows, `t${t.id}`);
               const p = (Number(t.mark) / Number(t.max_mark)) * 100;

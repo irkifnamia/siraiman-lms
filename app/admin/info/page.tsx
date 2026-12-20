@@ -16,7 +16,7 @@ export default async function InfoRequests() {
       <PageHeader title="Info requests" sub="Ask students for information"
         action={<Link href="/admin/info/new" className="btn-primary"><Plus size={15} /> New</Link>} />
       {rows.length ? (
-        <div className="card divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-200">
           {rows.map((r) => (
             <Link key={r.id} href={`/admin/info/${r.id}`} className="row flex items-center gap-3 px-3.5 py-3 hover:bg-slate-50">
               <div className="min-w-0 flex-1">

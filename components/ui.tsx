@@ -22,7 +22,7 @@ export function Section({ title, action, children }: { title: string; action?: R
   return (
     <section className="mb-5">
       <div className="flex items-center justify-between mb-2">
-        <h2 className="text-[14px] font-semibold">{title}</h2>
+        <h2 className="text-[14px] font-semibold flex items-center gap-2"><span className="w-1 h-4 rounded-full bg-brand-500" aria-hidden />{title}</h2>
         {action}
       </div>
       {children}

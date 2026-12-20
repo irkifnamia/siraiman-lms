@@ -73,14 +73,14 @@ export function ReturnBar({ aid, hasScheme }: { aid: number; hasScheme: boolean 
 
   const btn = "h-8 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-[12px] font-medium border disabled:opacity-40";
   return (
-    <div className="mb-3 rounded-xl border border-slate-200 bg-white px-3 py-2">
+    <div className="mb-3 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={toggleAll} className="btn-ghost h-8 px-2 text-[12px]">Select all shown</button>
         <span className="text-[12px] text-slate-500">{count} selected</span>
         <span className="flex-1" />
         <button type="button" disabled={!count || !!busy} onClick={() => run("mark")} className={`${btn} bg-brand-600 border-brand-600 text-white`}><Send size={13} />{LABEL.mark}</button>
         <button type="button" disabled={!count || !!busy} onClick={() => run("annotated")} className={`${btn} border-brand-200 text-brand-700 bg-brand-50`}><FileCheck2 size={13} />{LABEL.annotated}</button>
-        <button type="button" disabled={!count || !!busy || !hasScheme} title={hasScheme ? "" : "Attach a marking scheme first (Edit → Marking scheme)"} onClick={() => run("scheme")} className={`${btn} border-slate-200 text-slate-700`}><ClipboardCheck size={13} />{LABEL.scheme}</button>
+        <button type="button" disabled={!count || !!busy || !hasScheme} title={hasScheme ? "" : "Attach a marking scheme first (Edit → Marking scheme)"} onClick={() => run("scheme")} className={`${btn} border-slate-300 bg-white text-slate-700`}><ClipboardCheck size={13} />{LABEL.scheme}</button>
       </div>
       {busy && <p className="mt-1.5 text-[11.5px] text-slate-500 inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" />{busy}</p>}
       {msg && <p className="mt-1.5 text-[11.5px] text-slate-600">{msg}</p>}

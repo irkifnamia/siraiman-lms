@@ -90,7 +90,7 @@ export function CpKeyIn({ students, classes }: { students: Stu[]; classes: strin
           {classes.map((c) => <button key={c} type="button" onClick={() => { setCls(c); setQ(""); }} className={chip(!q && c === cls)}>{c}</button>)}
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="input h-7 w-28 text-[12px]" />
         </div>
-        <ul className="card divide-y divide-slate-100 max-h-80 overflow-y-auto">
+        <ul className="card divide-y divide-slate-200 max-h-80 overflow-y-auto">
           {list.map((s) => (
             <li key={s.id}><label className="flex items-center gap-2.5 px-3 py-2 text-[13px]">
               <input type="checkbox" checked={on.has(s.id)} onChange={() => flip(s.id)} className="accent-brand-600 size-4" />

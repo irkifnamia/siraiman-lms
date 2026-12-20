@@ -81,11 +81,11 @@ export function InfoRequestForm({ r, classes, students }: {
         )}
         {mode === "students" && (
           <div className="card">
-            <div className="relative border-b border-slate-100">
+            <div className="relative border-b border-slate-200">
               <Search size={14} className="absolute left-3 top-3 text-slate-400" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, matric or class" className="w-full h-10 pl-8 pr-3 text-[13px] outline-none rounded-t-xl" />
             </div>
-            <div className="max-h-64 overflow-y-auto divide-y divide-slate-50">
+            <div className="max-h-64 overflow-y-auto divide-y divide-slate-200">
               {shown.map((s) => (
                 <label key={s.id} className="flex items-center gap-3 px-3 py-2 text-[13px] cursor-pointer hover:bg-slate-50">
                   <input type="checkbox" checked={studs.includes(s.id)} onChange={() => setStuds(studs.includes(s.id) ? studs.filter((x) => x !== s.id) : [...studs, s.id])} className="accent-brand-600 size-4" />
@@ -93,7 +93,7 @@ export function InfoRequestForm({ r, classes, students }: {
                 </label>
               ))}
             </div>
-            <div className="px-3 py-2 text-[12px] text-slate-500 border-t border-slate-100">{studs.length} selected</div>
+            <div className="px-3 py-2 text-[12px] text-slate-500 border-t border-slate-200">{studs.length} selected</div>
           </div>
         )}
       </div>

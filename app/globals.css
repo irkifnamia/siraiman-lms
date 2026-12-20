@@ -14,7 +14,7 @@
   --color-brand-900: #134442;
   --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --color-ink: #0f3d3a;       /* headings: deep teal ink */
-  --color-paper: #f5f9f8;     /* cool page background */
+  --color-paper: #e8f0ee;     /* cool page background, tinted so white panels stand out */
   --color-graph: #d6ebe6;     /* graph-paper rule */
   --color-marigold: #f2b33d;  /* highlighter accent: due soon, podium */
   --animate-draw: draw 900ms cubic-bezier(.2,.7,.2,1) both;
@@ -34,7 +34,7 @@ html[data-theme="pink"] {
   --color-brand-800: #9d174d;
   --color-brand-900: #831843;
   --color-ink: #111111;       /* headings: black */
-  --color-paper: #faf7f9;
+  --color-paper: #f4ebf0;
   --color-graph: #f3dbe7;
   --hero: #111111;            /* hero panels and login: black graph paper */
 }
@@ -58,20 +58,20 @@ h1, h2, h3 { color: var(--color-ink); letter-spacing: -0.015em; }
 }
 
 @layer components {
-  .card { @apply bg-white border border-slate-200/70 rounded-xl; }
+  .card { @apply bg-white border border-slate-300/80 rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.07)]; }
   .row { @apply transition-colors active:bg-brand-50/60; }
   .num { font-variant-numeric: tabular-nums; }
   .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 h-9 text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer; }
   .btn-primary { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 h-9 text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer bg-brand-600 text-white hover:bg-brand-700; }
   .btn-ghost { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 h-9 text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer text-slate-600 hover:bg-slate-100; }
-  .btn-outline { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 h-9 text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer border border-slate-200 bg-white text-slate-700 hover:bg-slate-50; }
+  .btn-outline { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 h-9 text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
   .btn-danger { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 h-9 text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer text-rose-600 hover:bg-rose-50; }
-  .input { @apply w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-[13px] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 placeholder:text-slate-400; }
+  .input { @apply w-full h-9 rounded-lg border border-slate-300 bg-white px-3 text-[13px] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 placeholder:text-slate-400; }
   textarea.input { @apply h-auto py-2 min-h-20; }
   .label { @apply block text-[12px] font-medium text-slate-500 mb-1; }
   .chip { @apply inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium; }
-  .th { @apply text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400 px-3 py-2; }
-  .td { @apply px-3 py-2.5 border-t border-slate-100; }
+  .th { @apply text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-50 px-3 py-2; }
+  .td { @apply px-3 py-2.5 border-t border-slate-200; }
 }
 
 .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }

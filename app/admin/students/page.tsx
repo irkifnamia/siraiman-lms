@@ -44,7 +44,7 @@ export default async function Students({ searchParams }: { searchParams: Promise
       </div>
 
       {rows.length ? (
-        <div className="card divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-200">
           {rows.map((s) => (
             <Link key={s.id} href={`/admin/students/${s.id}`} className={`flex items-center gap-3 px-3.5 py-2.5 hover:bg-slate-50 ${s.active ? "" : "opacity-50"}`}>
               <div className="min-w-0 flex-1">
