@@ -22,6 +22,8 @@ export function Shell({
   const bar = mobileNav(role);
   const mobile: Item[] = [...bar, { href: role === "admin" ? "/admin/more" : "/more", label: "More", icon: "Menu" as Icon }];
   const moreActive = !bar.some((n) => active(n.href));
+  // Wide tables (Student database) use the full screen width on laptops; other pages keep the reading width.
+  const wide = path === "/admin/database";
 
   return (
     <div className="min-h-dvh md:flex">
@@ -64,7 +66,7 @@ export function Shell({
         </div>
       </header>
 
-      <main className="flex-1 min-w-0 px-4 md:px-8 pt-4 md:pt-7 pb-24 md:pb-10 max-w-5xl w-full mx-auto">{children}</main>
+      <main className={`flex-1 min-w-0 px-4 md:px-8 pt-4 md:pt-7 pb-24 md:pb-10 ${wide ? "max-w-none" : "max-w-5xl"} w-full mx-auto`}>{children}</main>
 
       {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur border-t border-slate-300/70 pb-safe">
