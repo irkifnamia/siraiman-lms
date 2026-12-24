@@ -5,6 +5,7 @@ import { Check, Crown, Gift, Loader2, Play, SkipForward, Swords, UserX, X } from
 import { MathText } from "@/components/MathText";
 import { OPT_COLORS } from "@/lib/arenaUi";
 import { BRAND } from "@/lib/brand";
+import { FixAnswer } from "@/components/FixAnswer";
 import type { ShowdownView } from "@/lib/showdown";
 
 const L = ["A", "B", "C", "D"];
@@ -116,7 +117,14 @@ export function ShowdownHost({ room, s, act, busy, now }: { room: Room; s: Showd
 
       {room.status === "reveal" && (
         <div className={`rounded-2xl p-[1.2vw] text-center text-white font-extrabold text-[clamp(18px,2.2vw,42px)] ${s.winner ? "bg-marigold !text-ink" : "bg-ink"}`}>
-          {s.winner ? `👑 ${s.winner.name} wins the Showdown!` : whyLine(s)}
+          {s.winner ? `👑 ${s.winner.name} wins the Showdown!` : q?.answer === null ? "This question is cancelled, so nobody is out. Next question!" : whyLine(s)}
+        </div>
+      )}
+      {room.status === "reveal" && q && (
+        <div className="flex justify-center">
+          <FixAnswer options={q.options} answer={q.answer} fixed={q.fixed ? (q.answer === null ? "cancel" : "answer") : null} scored={false} busy={busy}
+            note="Anyone knocked out by this question comes back, and the round is decided again (a winner it crowned is taken off the reward day first)."
+            run={(answer, bank) => act("fix", { answer, bank })} />
         </div>
       )}
 
@@ -177,7 +185,7 @@ export function ShowdownPhone({ room, s, post, busy, preview, now }: { room: Roo
         {room.status === "question" && !me?.finalist && <div className="card p-6 text-center text-[14px] text-slate-600">Only the finalists answer. Cheer them on! 📣</div>}
         {room.status === "reveal" && (
           <div className={`rounded-2xl p-6 text-center ${s.winner ? "bg-marigold text-ink" : "bg-slate-700 text-white"}`}>
-            <p className="text-[19px] font-extrabold">{s.winner ? `👑 ${s.winner.name} wins the Showdown!` : whyLine(s)}</p>
+            <p className="text-[19px] font-extrabold">{s.winner ? `👑 ${s.winner.name} wins the Showdown!` : q.answer === null ? "This question is cancelled, so nobody is out." : whyLine(s)}</p>
             {q.answer !== null && <p className="text-[14px] mt-1">Answer: {L[q.answer]}. <MathText text={q.options[q.answer]} /></p>}
           </div>
         )}

@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { actingStudent, getSession, isAdmin } from "@/lib/auth";
-import { GRACE, getRoom, leaderboard, openRoomFor, questionAt, score, type Room } from "@/lib/arena";
+import { GRACE, answerFor, fixKind, getRoom, lastRevealed, leaderboard, openRoomFor, questionAt, score, type Room } from "@/lib/arena";
+import { fixQuestion } from "@/lib/arenaFix";
 import * as bridge from "@/lib/bridge";
 import * as tug from "@/lib/tug";
 import * as showdown from "@/lib/showdown";
@@ -41,14 +42,36 @@ async function hostView(r: Room) {
   ]);
   const dist = [0, 0, 0, 0];
   for (const c of counts as any[]) dist[c.choice] = c.n;
+  const over = r.status === "ended" || r.status === "closed";
   return {
     now: Date.now(),
-    room: { id: r.id, title: r.title, cls: r.class_code, status: r.status, mode: r.mode, index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at, cpGiven: r.cp_given },
-    question: q && r.status !== "lobby" ? { text: q.question, options: q.options, limit: q.time_limit, answer: showAnswer ? q.answer : null } : null,
+    room: { id: r.id, title: r.title, cls: r.class_code, status: r.status, mode: r.mode, index: r.q_index, total: r.q_ids.length, startedAt: r.q_started_at, cpGiven: r.cp_given,
+      canFix: (r.mode === "quiz" || r.mode === "tug") && !(r.mode === "tug" && r.duel) },
+    question: q && r.status !== "lobby" ? { text: q.question, options: q.options, limit: q.time_limit,
+      answer: showAnswer ? answerFor(r, r.q_index, q.answer) : null, fixed: showAnswer ? fixKind(r, r.q_index) : null, bank: showAnswer ? q.answer : null } : null,
+    // On the final screen: every question played, so a wrong answer key can still be fixed after the game.
+    rounds: over && (r.mode === "quiz" || r.mode === "tug") ? await rounds(r) : undefined,
     answered: dist.reduce((a, b) => a + b, 0),
     dist: showAnswer ? dist : null,
     players: board.map((b) => ({ id: b.student_id, name: b.nickname, score: b.score, correct: b.correct, rank: b.rank })),
   };
+}
+
+/** The questions of a game that have been revealed, with the answer that counts and how many picked each option. */
+async function rounds(r: Room) {
+  const upTo = Math.min(lastRevealed(r), r.q_ids.length - 1);
+  if (upTo < 0) return [];
+  const ids = r.q_ids.slice(0, upTo + 1);
+  const [qs, counts] = await Promise.all([
+    db()`SELECT id, question, options, answer FROM arena_questions WHERE id = ANY(${ids}::int[])`,
+    db()`SELECT q_index, choice, count(*)::int AS n FROM arena_answers WHERE room_id = ${r.id} AND q_index <= ${upTo} GROUP BY q_index, choice`,
+  ]);
+  return ids.map((id, i) => {
+    const q = (qs as any[]).find((x) => x.id === id);
+    const dist = [0, 0, 0, 0];
+    for (const c of counts as any[]) if (c.q_index === i) dist[c.choice] = c.n;
+    return q ? { index: i, text: q.question as string, options: q.options as string[], answer: answerFor(r, i, q.answer), bank: q.answer as number, fixed: fixKind(r, i), dist } : null;
+  }).filter(Boolean);
 }
 
 async function studentView(r: Room, sid: number) {
@@ -66,11 +89,15 @@ async function studentView(r: Room, sid: number) {
     joined: joined.length > 0,
     players: (await db()`SELECT count(*)::int AS n FROM arena_players WHERE room_id = ${r.id}`)[0].n,
     question: q && (r.status === "question" || r.status === "reveal")
-      ? { text: q.question, options: q.options, limit: q.time_limit, answer: r.status === "reveal" ? q.answer : null } : null,
+      ? { text: q.question, options: q.options, limit: q.time_limit, answer: r.status === "reveal" ? answerFor(r, r.q_index, q.answer) : null,
+          fixed: r.status === "reveal" ? fixKind(r, r.q_index) : null } : null,
     mine: a ? { choice: a.choice, correct: r.status === "question" ? null : a.correct, points: r.status === "question" ? null : a.points } : null,
     me: me ? { score: me.score, rank: me.rank, of: board.length, correct: me.correct } : null,
   };
 }
+
+/** The fix's answer: an option index, or null when the lecturer cancels the question. */
+const fixAnswer = (body: any): number | null => (body.answer === null || body.answer === undefined || body.answer === "cancel" ? null : Number(body.answer));
 
 /** POST { op, ... } — lecturer: start / reveal / next / end / close / award; student: join / answer. */
 export async function POST(req: NextRequest) {
@@ -117,7 +144,7 @@ export async function POST(req: NextRequest) {
     if (!q || !(choice >= 0 && choice < q.options.length)) return json({ error: "Invalid answer." }, 400);
     const ms = elapsedMs(r);
     if (ms > (q.time_limit + GRACE) * 1000) return json({ error: "Time's up for this question." }, 409);
-    const correct = choice === q.answer;
+    const correct = choice === answerFor(r, r.q_index, q.answer);
     await db()`INSERT INTO arena_players(room_id, student_id) VALUES (${r.id}, ${s.sid}) ON CONFLICT DO NOTHING`;
     const ins = await db()`INSERT INTO arena_answers(room_id, student_id, q_index, choice, correct, ms, points)
       VALUES (${r.id}, ${s.sid}, ${r.q_index}, ${choice}, ${correct}, ${Math.min(ms, q.time_limit * 1000)}, ${correct ? score(ms, q.time_limit) : 0})
@@ -153,6 +180,7 @@ export async function POST(req: NextRequest) {
       case "start": case "next": e = await showdown.nextQuestion(r); break;
       case "reveal": await showdown.reveal(r); break;
       case "absent": e = await showdown.toggleAbsent(r, Number(body.sid)); break;
+      case "fix": e = await showdown.fixRound(r, fixAnswer(body), !!body.bank); break;
       case "end": await showdown.end(r); break;
       case "close": await db()`UPDATE arena_rooms SET status = 'closed' WHERE id = ${r.id}`; break;
       default: return json({ error: "Unknown action" }, 400);
@@ -170,7 +198,7 @@ export async function POST(req: NextRequest) {
         break; // then start like a quiz, below
       case "reveal": {
         // Only the request that actually flips question → reveal moves the rope, so a round pulls once.
-        const flipped = await db()`UPDATE arena_rooms SET status = 'reveal' WHERE id = ${r.id} AND status = 'question' RETURNING 1`;
+        const flipped = await db()`UPDATE arena_rooms SET status = 'reveal', revealed = q_index WHERE id = ${r.id} AND status = 'question' RETURNING 1`;
         if (flipped.length) await tug.pull({ ...r, status: "reveal" });
         return json({ ok: true });
       }
@@ -189,6 +217,10 @@ export async function POST(req: NextRequest) {
       case "duelReveal":
         await tug.duelReveal(r);
         return json({ ok: true });
+      case "duelFix": {
+        const e = await tug.duelFix(r, fixAnswer(body), !!body.bank);
+        return e ? json({ error: e }, 409) : json({ ok: true });
+      }
       case "duelFinish":
         if (r.status === "duel") await db()`UPDATE arena_rooms SET status = 'ended' WHERE id = ${r.id}`;
         return json({ ok: true });
@@ -206,8 +238,13 @@ export async function POST(req: NextRequest) {
       if (r.status === "lobby") await db()`UPDATE arena_rooms SET status = 'question', q_index = 0, q_started_at = now() WHERE id = ${r.id}`;
       break;
     case "reveal":
-      if (r.status === "question") await db()`UPDATE arena_rooms SET status = 'reveal' WHERE id = ${r.id}`;
+      if (r.status === "question") await db()`UPDATE arena_rooms SET status = 'reveal', revealed = q_index WHERE id = ${r.id} AND status = 'question'`;
       break;
+    case "fix": {
+      // A wrong answer key: mark that question again for everyone (body.answer = right option, or null to cancel it).
+      const e = await fixQuestion(r, Number(body.index), fixAnswer(body), !!body.bank);
+      return e ? json({ error: e }, 409) : json({ ok: true });
+    }
     case "next":
       if (r.status === "reveal" && !last) await db()`UPDATE arena_rooms SET status = 'question', q_index = q_index + 1, q_started_at = now() WHERE id = ${r.id}`;
       else if (r.status === "reveal") await db()`UPDATE arena_rooms SET status = 'ended' WHERE id = ${r.id}`;

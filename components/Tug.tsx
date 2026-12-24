@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Gift, Loader2, Play, RotateCcw, Shuffle, Swords, Trophy, X } from "lucide-react";
 import { MathText } from "@/components/MathText";
 import { OPT_COLORS } from "@/lib/arenaUi";
+import { FixAnswer } from "@/components/FixAnswer";
 
 export type TugInfo = {
   rope: number; lastPull: number; line: number; last: boolean;
@@ -15,7 +16,7 @@ type Champ = { name: string; sid: number; answered: boolean; choice: number | nu
 export type DuelInfo = {
   phase: "pick" | "question" | "reveal"; round: number; result: "a" | "b" | "none" | null; startedAt: string | null;
   a: Champ; b: Champ;
-  question: { text: string; options: string[]; limit: number; answer: number | null } | null;
+  question: { text: string; options: string[]; limit: number; answer: number | null; fixed?: boolean } | null;
   me?: { champion: "a" | "b" | null; answered: boolean };
 };
 const L = ["A", "B", "C", "D"];
@@ -252,10 +253,15 @@ export function TugDuel({ info, busy, act, now }: { info: TugInfo; busy: boolean
             <div className="font-extrabold text-[clamp(22px,2.8vw,54px)]" style={{ color: win.color }}>🏆 {d.result === "a" ? d.a?.name : d.b?.name} wins it for Team {win.name}!</div>
             <button onClick={() => act("duelFinish")} disabled={busy} className="btn-primary h-12 px-6 text-[16px]"><Trophy size={18} /> See final results</button>
           </>) : (<>
-            <div className="font-bold text-ink text-[clamp(18px,2vw,38px)]">Nobody got it right. Another question!</div>
+            <div className="font-bold text-ink text-[clamp(18px,2vw,38px)]">{q.answer === null ? "This question is cancelled. Another question!" : "Nobody got it right. Another question!"}</div>
             <button onClick={() => act("duelQuestion")} disabled={busy} className="btn-primary h-12 px-6 text-[16px]"><RotateCcw size={18} /> Next duel question</button>
             <button onClick={() => confirm("End the game as a draw?") && act("duelFinish")} disabled={busy} className="btn-ghost h-12">End as a draw</button>
           </>)}
+          <div className="w-full flex justify-center">
+            <FixAnswer options={q.options} answer={q.answer} fixed={q.fixed ? (q.answer === null ? "cancel" : "answer") : null} what="the duel question" scored={false}
+              note="The winner is decided again; if it's cancelled, ask the next duel question." busy={busy}
+              run={(answer, bank) => act("duelFix", { answer, bank })} />
+          </div>
         </div>
       )}
     </div>
@@ -297,7 +303,7 @@ export function TugDuelPhone({ info, post, busy, preview, now }: { info: TugInfo
         {d.phase === "question" && !me && <div className="card p-6 text-center text-[14px] text-slate-600">Only the champions answer now. Cheer for your champion! 📣</div>}
         {d.phase === "reveal" && (
           <div className={`rounded-2xl p-6 text-center text-white ${win ? "" : "bg-slate-600"}`} style={win ? { background: win.color } : undefined}>
-            <p className="text-[20px] font-extrabold">{win ? `${d.result === "a" ? d.a?.name : d.b?.name} wins it for Team ${win.name}!` : "Nobody got it. Another question!"}</p>
+            <p className="text-[20px] font-extrabold">{win ? `${d.result === "a" ? d.a?.name : d.b?.name} wins it for Team ${win.name}!` : q.answer === null ? "Question cancelled. Another question!" : "Nobody got it. Another question!"}</p>
             {q.answer !== null && <p className="text-[14px] mt-1">Answer: {L[q.answer]}. <MathText text={q.options[q.answer]} /></p>}
           </div>
         )}

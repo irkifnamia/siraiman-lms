@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { ensureArena, GRACE, type Room } from "./arena";
+import { answerFor, ensureArena, GRACE, remark, saveFix, type Room } from "./arena";
 
 /**
  * Reward Showdown: settles a tie for a class's reward (two or more students with the same top CP in a round).
@@ -149,6 +149,39 @@ export async function reveal(room: Room) {
   if (!(await crown(room, s, "reveal"))) await db()`UPDATE arena_rooms SET duel = ${JSON.stringify(s)}::jsonb WHERE id = ${room.id}`;
 }
 
+/**
+ * Fix the answer key of the round on screen (answer = the right option, null = cancel the question). The finalists'
+ * answers are marked again and the round decided again: anyone knocked out by it comes back first, and a winner
+ * saved by it is taken off the reward day, then the new result is applied (which may crown someone else).
+ * Only while this round's answer is on screen.
+ */
+export async function fixRound(room: Room, answer: number | null, bank: boolean) {
+  if (room.status !== "reveal") return "You can fix a question only while its answer is on screen.";
+  const qid = room.q_ids[room.q_index];
+  const q = (await db()`SELECT options, time_limit FROM arena_questions WHERE id = ${qid}`)[0];
+  if (!q) return "Question not found.";
+  if (answer !== null && !(Number.isInteger(answer) && answer >= 0 && answer < q.options.length)) return "Invalid answer.";
+  const s = sd(room);
+  if (s.winner && s.saved) {
+    const row = (await db()`SELECT winners FROM reward_dates WHERE id = ${s.rewardId}`)[0];
+    const all = (row?.winners ?? {}) as Winners;
+    const cur = all[room.class_code];
+    if (cur?.settled?.room === room.id) {
+      all[room.class_code] = { names: s.finalists.map((f) => f.name), ids: s.finalists.map((f) => f.sid), total: cur.total };
+      await db()`UPDATE reward_dates SET winners = ${JSON.stringify(all)}::jsonb WHERE id = ${s.rewardId}`;
+    }
+  }
+  s.winner = null; s.saved = false;
+  for (const f of s.finalists) if (f.out === room.q_index + 1) f.out = null;
+  await saveFix(room.id, room.q_index, qid, answer, bank);
+  await remark(room.id, room.q_index, answer, q.time_limit, false);
+  const ans = (await db()`SELECT student_id, correct, ms FROM arena_answers WHERE room_id = ${room.id} AND q_index = ${room.q_index}`) as { student_id: number; correct: boolean; ms: number }[];
+  s.result = decide(still(s), ans);
+  for (const f of s.finalists) if (s.result.outs.includes(f.sid)) f.out = room.q_index + 1;
+  const fresh = { ...room, fixes: { ...(room.fixes ?? {}), [String(room.q_index)]: { answer } } };
+  if (!(await crown(fresh, s, "reveal"))) await db()`UPDATE arena_rooms SET duel = ${JSON.stringify(s)}::jsonb WHERE id = ${room.id}`;
+}
+
 /** Projector: after the winner is shown → the final screen. Before that → end without a winner (the tie stays open). */
 export async function end(room: Room) {
   if (room.status === "closed" || room.status === "ended") return;
@@ -176,7 +209,8 @@ export async function view(room: Room, sid?: number) {
       return { sid: f.sid, name: f.name, out: f.out, answered: !!x,
         choice: shown ? x?.choice ?? null : null, correct: shown ? !!x?.correct : null, ms: shown ? x?.ms ?? null : null };
     }),
-    question: Q ? { text: Q.question, options: Q.options as string[], limit: Q.time_limit as number, answer: shown ? (Q.answer as number) : null } : null,
+    question: Q ? { text: Q.question, options: Q.options as string[], limit: Q.time_limit as number, answer: shown ? answerFor(room, room.q_index, Q.answer as number) : null,
+      fixed: shown && !!room.fixes?.[String(room.q_index)] } : null,
     me: me === undefined ? (sid === undefined ? undefined : { finalist: false, out: false, answered: false, won: false, choice: null as number | null })
       : { finalist: true, out: me.out !== null, answered: A.some((y) => y.student_id === sid), won: s.winner?.sid === sid,
           choice: A.find((y) => y.student_id === sid)?.choice ?? null },

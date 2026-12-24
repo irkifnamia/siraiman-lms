@@ -14,7 +14,7 @@ type View = {
   room: { id: number; title: string; status: string; mode?: string; index: number; total: number; startedAt: string | null } | null;
   joined?: boolean;
   players?: number;
-  question?: { text: string; options: string[]; limit: number; answer: number | null } | null;
+  question?: { text: string; options: string[]; limit: number; answer: number | null; fixed?: "answer" | "cancel" | null } | null;
   mine?: { choice: number; correct: boolean | null; points: number | null } | null;
   me?: { score: number; rank: number; of: number; correct: number } | null;
 };
@@ -181,8 +181,16 @@ export function ArenaPlay({ preview }: { preview: boolean }) {
         </div>
       )}
 
-      {room.status === "reveal" && (
+      {room.status === "reveal" && q.fixed === "cancel" && (
+        <div className="rounded-2xl p-6 text-center text-white bg-slate-600">
+          <p className="text-[20px] font-extrabold">Question cancelled</p>
+          <p className="text-[14px] mt-1">Your lecturer cancelled this question, so nobody gets points for it.</p>
+          {v.me && !tg && <p className="text-[13px] mt-3 opacity-90 num">{v.me.score} points · #{v.me.rank} of {v.me.of}</p>}
+        </div>
+      )}
+      {room.status === "reveal" && q.fixed !== "cancel" && (
         <div className={`rounded-2xl p-6 text-center text-white ${v.mine?.correct ? "bg-emerald-600" : "bg-rose-600"}`}>
+          {q.fixed === "answer" && <p className="text-[12.5px] font-semibold mb-1 opacity-90">Answer corrected by your lecturer</p>}
           {v.mine ? (v.mine.correct ? <Check size={44} className="mx-auto" /> : <X size={44} className="mx-auto" />) : <X size={44} className="mx-auto" />}
           <p className="text-[22px] font-extrabold mt-1">{v.mine ? (v.mine.correct ? "Correct!" : "Not this time") : "Time's up"}</p>
           {v.mine?.correct && <p className="text-[15px] num">+{v.mine.points} points</p>}

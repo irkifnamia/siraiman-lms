@@ -348,6 +348,11 @@ CREATE TABLE IF NOT EXISTS arena_puzzles (
 ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS mode TEXT NOT NULL DEFAULT 'quiz'; -- quiz / bridge (q_ids = puzzle ids for bridge) / tug / showdown (reward tie-break; duel holds the finalists and the reward id)
 ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS target INT NOT NULL DEFAULT 3;     -- bridges to win
 ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS teams INT NOT NULL DEFAULT 4;
+-- Answer-key fixes (lib/arenaFix.ts): {"<q_index>": {"answer": n | null}} (null = cancelled; duel rounds 1000 + round),
+-- the last revealed question, and Tarik Tali's pull per round ({d, na, nb}) so a fix can move the rope again exactly.
+ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS fixes JSONB NOT NULL DEFAULT '{}';
+ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS revealed INT;
+ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS pulls JSONB NOT NULL DEFAULT '[]';
 ALTER TABLE arena_players ADD COLUMN IF NOT EXISTS team INT;
 ALTER TABLE arena_players ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ NOT NULL DEFAULT now();
 CREATE TABLE IF NOT EXISTS arena_teams (

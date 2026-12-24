@@ -71,6 +71,11 @@ export function ensureArena() {
     await q`ALTER TABLE arena_questions ADD COLUMN IF NOT EXISTS level TEXT NOT NULL DEFAULT 'medium'`;
     await q`ALTER TABLE arena_puzzles ADD COLUMN IF NOT EXISTS level TEXT NOT NULL DEFAULT 'medium'`;
     await q`ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS level TEXT`; // the setup's level pick (null = mix)
+    // Answer-key fixes made during or after a game: {"<q_index>": {"answer": n | null}} (null = question cancelled),
+    // and the last question index that was revealed (so a fix knows which rounds have been played).
+    await q`ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS fixes JSONB NOT NULL DEFAULT '{}'`;
+    await q`ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS revealed INT`;
+    await q`ALTER TABLE arena_rooms ADD COLUMN IF NOT EXISTS pulls JSONB NOT NULL DEFAULT '[]'`; // Tarik Tali: each round's pull
     await q`CREATE TABLE IF NOT EXISTS arena_teams (
       id SERIAL PRIMARY KEY,
       room_id INT NOT NULL REFERENCES arena_rooms(id) ON DELETE CASCADE,
@@ -146,7 +151,42 @@ export const GRACE = 1.5;
 /** Correct answer: 500 points, plus up to 500 more for speed. */
 export const score = (ms: number, limit: number) => 500 + Math.round(500 * Math.max(0, 1 - ms / (limit * 1000)));
 
-export type Room = { id: number; class_code: string; title: string; status: "lobby" | "question" | "reveal" | "duel" | "ended" | "closed"; mode: "quiz" | "bridge" | "tug" | "showdown"; level: string | null; target: number; teams: number; rope: number; last_pull: number; duel: any; q_ids: number[]; q_index: number; q_started_at: string | null; cp_given: boolean };
+export type Room = { id: number; class_code: string; title: string; status: "lobby" | "question" | "reveal" | "duel" | "ended" | "closed"; mode: "quiz" | "bridge" | "tug" | "showdown"; level: string | null; target: number; teams: number; rope: number; last_pull: number; duel: any; q_ids: number[]; q_index: number; q_started_at: string | null; cp_given: boolean; fixes?: Fixes | null; revealed?: number | null; pulls?: ({ d: number; na: number; nb: number } | null)[] | null };
+
+/** The lecturer's answer-key fixes for one game, keyed by question index (duel rounds use 1000 + round). */
+export type Fixes = Record<string, { answer: number | null }>;
+/** The answer that counts in this game: the fix if there is one (null = cancelled), otherwise the bank's. */
+export const answerFor = (r: { fixes?: Fixes | null }, key: number, bank: number): number | null => {
+  const f = r.fixes?.[String(key)];
+  return f ? f.answer : bank;
+};
+/** "answer" (a different right answer), "cancel" (no points for anyone) or null (as in the bank). */
+export const fixKind = (r: { fixes?: Fixes | null }, key: number) => {
+  const f = r.fixes?.[String(key)];
+  return !f ? null : f.answer === null ? ("cancel" as const) : ("answer" as const);
+};
+/** Re-mark one question of a game for every answer, from each answer's own saved time. */
+export async function remark(roomId: number, key: number, answer: number | null, limit: number, scored = true) {
+  const rows = (await db()`SELECT student_id, choice, ms FROM arena_answers WHERE room_id = ${roomId} AND q_index = ${key}`) as { student_id: number; choice: number; ms: number }[];
+  if (!rows.length) return 0;
+  const ok = rows.map((x) => answer !== null && x.choice === answer);
+  const pts = rows.map((x, i) => (ok[i] && scored ? score(x.ms, limit) : 0));
+  await db()`UPDATE arena_answers a SET correct = u.ok, points = u.pts
+    FROM unnest(${rows.map((x) => x.student_id)}::int[], ${ok}::boolean[], ${pts}::int[]) AS u(sid, ok, pts)
+    WHERE a.room_id = ${roomId} AND a.q_index = ${key} AND a.student_id = u.sid`;
+  return rows.length;
+}
+/** Save a fix for one question of a game, and (if asked) in the Quiz bank too. */
+export async function saveFix(roomId: number, key: number, qid: number, answer: number | null, bank: boolean) {
+  await db()`UPDATE arena_rooms SET fixes = coalesce(fixes, '{}'::jsonb) || jsonb_build_object(${String(key)}::text, jsonb_build_object('answer', ${answer}::int))
+    WHERE id = ${roomId}`;
+  if (!bank) return;
+  if (answer === null) await db()`UPDATE arena_questions SET status = 'pending' WHERE id = ${qid} AND status = 'approved'`;
+  else await db()`UPDATE arena_questions SET answer = ${answer} WHERE id = ${qid}`;
+}
+/** Last question index that has been revealed (games from before Dec 24 2026 didn't record it). */
+export const lastRevealed = (r: Room) =>
+  r.revealed ?? (r.status === "reveal" || r.status === "duel" || (r.mode === "tug" && Math.abs(r.rope) >= 100) ? r.q_index : r.q_index - 1);
 
 export async function getRoom(id: number): Promise<Room | null> {
   await ensureArena();

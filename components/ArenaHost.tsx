@@ -8,15 +8,18 @@ import { OPT_COLORS } from "@/lib/arenaUi";
 import { BridgeHost } from "@/components/Bridge";
 import { TugBoard, TugDuel, TugFinal, TugLobby, type TugInfo } from "@/components/Tug";
 import { ShowdownHost } from "@/components/Showdown";
+import { FixAnswer } from "@/components/FixAnswer";
 import type { ShowdownView } from "@/lib/showdown";
 
 const L = ["A", "B", "C", "D"];
 
+type Round = { index: number; text: string; options: string[]; answer: number | null; bank: number; fixed: "answer" | "cancel" | null; dist: number[] };
 type Player = { id: number; name: string; score: number; correct: number; rank: number };
 type View = {
   now: number;
-  room: { id: number; title: string; cls: string; status: string; mode?: string; index: number; total: number; startedAt: string | null; cpGiven: boolean };
-  question: { text: string; options: string[]; limit: number; answer: number | null } | null;
+  room: { id: number; title: string; cls: string; status: string; mode?: string; index: number; total: number; startedAt: string | null; cpGiven: boolean; canFix?: boolean };
+  question: { text: string; options: string[]; limit: number; answer: number | null; fixed?: "answer" | "cancel" | null; bank?: number | null } | null;
+  rounds?: Round[];
   answered: number;
   dist: number[] | null;
   players: Player[];
@@ -157,9 +160,20 @@ export function ArenaHost({ roomId }: { roomId: number }) {
                 );
               })}
             </div>
+            {room.status === "reveal" && q.fixed === "cancel" && (
+              <div className="rounded-2xl bg-ink text-white text-center font-bold p-[1vw] text-[clamp(16px,1.8vw,34px)]">This question is cancelled. No points for anyone.</div>
+            )}
+            {room.status === "reveal" && q.fixed === "answer" && (
+              <div className="rounded-2xl bg-amber-100 text-amber-900 text-center font-bold p-[0.8vw] text-[clamp(14px,1.5vw,28px)]">Answer corrected to {L[q.answer!]}. Points worked out again.</div>
+            )}
             {tg && <TugBoard info={tg} reveal={room.status === "reveal"} />}
             {!tg && room.status === "reveal" && <TopList players={v.players.slice(0, 5)} />}
-            <div className="flex justify-end gap-2 pb-2">
+            <div className="flex flex-wrap justify-end items-start gap-2 pb-2">
+              {room.status === "reveal" && room.canFix && (
+                <FixAnswer options={q.options} answer={q.answer} bank={q.bank} fixed={q.fixed} cpGiven={room.cpGiven} busy={busy}
+                  note={tg ? "The rope moves again to match." : "The leaderboard follows."}
+                  run={(answer, bank) => act("fix", { index: room.index, answer, bank })} />
+              )}
               {room.status === "question" && <button onClick={() => act("reveal")} disabled={busy} className="btn-outline h-11 px-5">Show answer now</button>}
               {room.status === "reveal" && (
                 <button onClick={() => act("next")} disabled={busy} className="btn-primary h-12 px-6 text-[16px]">
@@ -175,7 +189,46 @@ export function ArenaHost({ roomId }: { roomId: number }) {
         {!bridge && !tg && (room.status === "ended" || room.status === "closed") && <Final v={v} busy={busy} act={act} />}
         {tg && room.status === "duel" && tg.duel && <TugDuel info={tg} busy={busy} act={act} now={now + offset.current} />}
         {tg && (room.status === "ended" || room.status === "closed") && <TugFinal info={tg} cpGiven={room.cpGiven} closed={room.status === "closed"} busy={busy} act={act} />}
+        {!bridge && (room.status === "ended" || room.status === "closed") && !!v.rounds?.length && (
+          <Rounds rounds={v.rounds} canFix={!!room.canFix} cpGiven={room.cpGiven} tug={!!tg} busy={busy} act={act} />
+        )}
       </div>
+    </div>
+  );
+}
+
+/** Final screen: every question played, so a wrong answer key found after the game can still be fixed. */
+function Rounds({ rounds, canFix, cpGiven, tug, busy, act }: { rounds: Round[]; canFix: boolean; cpGiven: boolean; tug: boolean; busy: boolean; act: (op: string, extra?: Record<string, unknown>) => Promise<any> }) {
+  const [open, setOpen] = useState(false);
+  const fixedN = rounds.filter((r) => r.fixed).length;
+  return (
+    <div className="card mt-2">
+      <button onClick={() => setOpen((o) => !o)} className="w-full flex items-center gap-2 px-3.5 py-2.5 text-left">
+        <span className="font-semibold text-ink text-[14px] flex-1">Questions in this game ({rounds.length}){fixedN ? ` · ${fixedN} fixed` : ""}</span>
+        <span className="text-[12px] text-slate-500">{open ? "Hide" : "Check or fix the answers"}</span>
+      </button>
+      {open && (
+        <div className="divide-y divide-slate-200 border-t border-slate-200">
+          {!canFix && <p className="px-3.5 py-2 text-[12.5px] text-slate-500">The champion duel has started, so these questions can't be changed now. If an answer was wrong, give class points by hand on the CP page.</p>}
+          {rounds.map((r) => (
+            <div key={r.index} className="px-3.5 py-2.5 flex flex-wrap items-start gap-3">
+              <span className="num font-semibold text-slate-500 w-6 text-right">{r.index + 1}</span>
+              <div className="flex-1 min-w-[14rem] text-[13px] text-ink">
+                <MathText text={r.text} />
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-slate-500">
+                  {r.options.map((o, i) => (
+                    <span key={i} className={r.answer === i ? "font-semibold text-emerald-700" : ""}>{L[i]} · {r.dist[i] ?? 0}{r.answer === i ? " ✓" : ""}</span>
+                  ))}
+                  {r.answer === null && <span className="font-semibold text-rose-700">Cancelled</span>}
+                </div>
+              </div>
+              {canFix && <FixAnswer compact options={r.options} answer={r.answer} bank={r.bank} fixed={r.fixed} what={`question ${r.index + 1}`} cpGiven={cpGiven} busy={busy}
+                note={tug ? "The rope and the winning team are worked out again." : "The leaderboard and podium follow."}
+                run={(answer, bank) => act("fix", { index: r.index, answer, bank })} />}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
