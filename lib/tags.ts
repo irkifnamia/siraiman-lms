@@ -14,13 +14,16 @@ export const TAGS = {
 export type TagField = keyof typeof TAGS;
 export const TAG_FIELDS = Object.keys(TAGS) as TagField[];
 
-/** Colour for a zone or PKA value (Tailwind classes for the dropdown). */
+/** Colour for a zone or PKA value (Tailwind classes for the dropdown and the My status card). PKA: Aim A purple, Booster orange, CoMath grey. */
 export function tagTone(v: string | null | undefined) {
   switch ((v ?? "").toLowerCase()) {
     case "blue": return "bg-sky-50 text-sky-700 border-sky-200";
     case "green": return "bg-emerald-50 text-emerald-700 border-emerald-200";
     case "yellow": return "bg-amber-50 text-amber-700 border-amber-200";
     case "red": return "bg-rose-50 text-rose-700 border-rose-200";
+    case "aim a": return "bg-purple-100 text-purple-800 border-purple-300";
+    case "booster": return "bg-orange-100 text-orange-800 border-orange-300";
+    case "comath": return "bg-slate-200 text-slate-700 border-slate-400";
     case "": return "bg-white text-slate-400 border-slate-200";
     default: return "bg-brand-50 text-brand-700 border-brand-200";
   }
