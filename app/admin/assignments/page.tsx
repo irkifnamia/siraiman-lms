@@ -16,7 +16,7 @@ export default async function Assignments() {
 
   return (
     <>
-      <PageHeader title="Tasks" sub={<>Mini tasks, zone tasks, ole-ole and others · AMAT, UPS, Ultimate Spark go under <Link href="/admin/assessments" className="text-brand-700 font-medium">Assessments</Link></>}
+      <PageHeader title="Tasks" sub={<>Mini tasks, zone tasks, PKA tasks, ole-ole and others · AMAT, UPS, Ultimate Spark go under <Link href="/admin/assessments" className="text-brand-700 font-medium">Assessments</Link></>}
         action={<Link href="/admin/assignments/new" className="btn-primary"><Plus size={15} /> New</Link>} />
       {rows.length ? (
         <div className="card divide-y divide-slate-200">
